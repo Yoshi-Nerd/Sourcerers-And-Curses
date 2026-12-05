@@ -1,0 +1,837 @@
+package com.sorcerersandcurses.client;
+
+import com.sorcerersandcurses.client.gui.FlatButton;
+import com.sorcerersandcurses.client.gui.TechIcons;
+import com.sorcerersandcurses.client.gui.Ui;
+import com.sorcerersandcurses.logic.ClassTree;
+import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.Origins;
+import com.sorcerersandcurses.logic.SorcererData;
+import com.sorcerersandcurses.logic.TechniqueDamage;
+import com.sorcerersandcurses.logic.Techniques;
+import com.sorcerersandcurses.net.ActionPayload;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+/**
+ * Tela "Técnicas e Classe" (J).
+ *
+ * Aba Técnicas: lista agrupada à esquerda (Fundamentos / Técnica inata), detalhe à direita (ícone,
+ * custo, recarga, dano médio, descrição, requisito) com a maestria da técnica inata e seus 5 marcos,
+ * e a faixa dos 4 slots embaixo. Escolha uma técnica e clique num slot para montá-lo.
+ *
+ * Aba Classe: sub-abas "Classe" (escolha de classe e especialização) e "Árvore" (pontos de classe).
+ *
+ * Valores (custo, dano, árvore) vêm do espelho {@link ClientSorcererState#mirror()} com a mesma lógica
+ * do servidor. Textos são refeitos só quando o estado muda (assinatura barata), nunca por frame.
+ */
+public final class PathScreen extends SorcererTabs {
+	private static final int LIST_W = 160;
+	private static final int BODY = HEADER_H + 10;
+	private static final int[] CLASS_COLORS = {0xFF8C96AC, 0xFFE5484D, 0xFF4AA8F0, 0xFF9B6BF2, 0xFF6BE07A, 0xFFB46BF2, 0xFFF0913A};
+
+	// ---------- Técnicas: geometria ----------
+	private static final int LIST_X = 10;
+	private static final int LIST_Y = HEADER_H + 6;
+	private static final int ROW_H = 16;
+	/** Linha do passivo da técnica inata na lista (não é uma técnica: id próprio, negativo). */
+	private static final int PASSIVE = -2;
+	private static final int GROUP_H = 12;
+	private static final int STRIP_H = 26;
+	private static final int STRIP_Y = H - STRIP_H - 18;
+	private static final int SLOT_GAP = 6;
+	private static final int SLOT_W = (W - 20 - 3 * SLOT_GAP) / 4;
+	private static final int DETAIL_X = LIST_X + LIST_W + 10;
+	private static final int DETAIL_W = W - DETAIL_X - 10;
+	private static final int BAND_H = 46;
+
+	// ---------- Árvore: geometria (relativa à moldura) ----------
+	private static final int TREE_X = 168;
+	private static final int NODE_W = 24;
+	private static final int NODE_H = 30;
+	private static final int[] NODE_X = {TREE_X + 80, TREE_X + 80, TREE_X + 10, TREE_X + 10, TREE_X + 10, TREE_X + 150, TREE_X + 150, TREE_X + 150};
+	private static final int[] NODE_ROW = {0, 1, 2, 3, 4, 2, 3, 4};
+	private static final int TREE_TOP = HEADER_H + 8;
+	private static final int ROW_STEP = 44;
+
+	private static int selectedTech = -1;
+	private static int selectedClass = Origins.COMBAT;
+	private static int selectedSpec = 1;
+	/** Sub-aba da aba Classe: 0 = Classe, 1 = Árvore. */
+	private static int classSub;
+
+	private final List<FormattedCharSequence> lines = new ArrayList<>();
+	/** Técnicas da lista e a linha de cada uma (y relativo à moldura). */
+	private final int[] listed = new int[Techniques.FUNDAMENTAL_COUNT + Techniques.ABILITIES_PER_INNATE + 1];
+	private final int[] listedY = new int[listed.length];
+	private int listedCount;
+	private int groupInnateY = -1;
+	private long builtSignature = Long.MIN_VALUE;
+	private int builtDetail = Integer.MIN_VALUE;
+	private float builtAttack = Float.NaN;
+	/** Tooltips por técnica e por nó, montados sob demanda e descartados quando o estado muda. */
+	@SuppressWarnings("unchecked")
+	private final List<Component>[] techTips = new List[Techniques.COUNT];
+	@SuppressWarnings("unchecked")
+	private final List<Component>[] nodeTips = new List[ClassTree.NODES];
+	private Component damageLine;
+	private Component costLine;
+	private Component masteryLine;
+
+	public PathScreen(int tab, boolean animate) {
+		super(Component.translatable(tab == TAB_CLASS ? "screen.sorcerers.title.class" : "screen.sorcerers.title.techniques"),
+				tab == TAB_CLASS ? TAB_CLASS : TAB_TECHNIQUES, animate);
+	}
+
+	private boolean techTab() {
+		return tab() == TAB_TECHNIQUES;
+	}
+
+	private boolean treeView() {
+		return !techTab() && classSub == 1 && ClassTree.hasTree(ClientSorcererState.sorcererClass);
+	}
+
+	@Override
+	protected void initContent() {
+		if (techTab()) {
+			initTechniques();
+		} else {
+			initClass();
+		}
+		builtSignature = signature();
+		builtDetail = Integer.MIN_VALUE;
+		invalidateTips();
+		refreshDetail();
+	}
+
+	private void invalidateTips() {
+		for (int i = 0; i < techTips.length; i++) {
+			techTips[i] = null;
+		}
+		for (int i = 0; i < nodeTips.length; i++) {
+			nodeTips[i] = null;
+		}
+	}
+
+	// =====================================================================================
+	// Técnicas
+	// =====================================================================================
+
+	private void initTechniques() {
+		listedCount = 0;
+		int y = LIST_Y + GROUP_H;
+		for (int t = 0; t < Techniques.FUNDAMENTAL_COUNT; t++) {
+			listedY[listedCount] = y;
+			listed[listedCount++] = t;
+			y += ROW_H;
+		}
+		groupInnateY = -1;
+		int innate = ClientSorcererState.innate;
+		if (innate >= 0 && innate < Origins.INNATE_COUNT) {
+			groupInnateY = y + 2;
+			y += GROUP_H + 2;
+			for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
+				listedY[listedCount] = y;
+				listed[listedCount++] = Techniques.innateTech(innate, a);
+				y += ROW_H;
+			}
+			listedY[listedCount] = y;
+			listed[listedCount++] = PASSIVE;
+		}
+		boolean found = false;
+		for (int i = 0; i < listedCount; i++) {
+			found |= listed[i] == selectedTech;
+		}
+		if (!found) {
+			selectedTech = -1;
+		}
+	}
+
+	private static boolean slottable(int tech) {
+		return tech != Techniques.REINFORCE && tech != Techniques.DODGE;
+	}
+
+	/** Monta o slot com a técnica escolhida; botão direito (ou nada escolhido) esvazia. */
+	private void assign(int slot, boolean clear) {
+		if (!ClientPlayNetworking.canSend(ActionPayload.TYPE) || (!clear && selectedTech == PASSIVE)) {
+			return;
+		}
+		int tech = !clear && selectedTech >= 0 && slottable(selectedTech) && ClientSorcererState.knows(selectedTech)
+				? selectedTech : Techniques.NONE;
+		ClientPlayNetworking.send(new ActionPayload(ActionPayload.SET_SLOT, (byte) slot, tech));
+	}
+
+	private float attackDamage() {
+		return minecraft != null && minecraft.player != null
+				? (float) minecraft.player.getAttributeValue(Attributes.ATTACK_DAMAGE) : 1f;
+	}
+
+	private static String fmt(float v) {
+		return String.format("%.1f", v);
+	}
+
+	/** "Dano médio: X" / "X por pulso · Y por segundo" / efeito principal. */
+	private Component damageText(int tech) {
+		SorcererData m = ClientSorcererState.mirror();
+		float atk = attackDamage();
+		float avg = TechniqueDamage.average(m, tech, atk);
+		if (avg <= 0f) {
+			return Component.translatable("screen.sorcerers.path.effect",
+					Component.translatable("technique.sorcerers." + Techniques.KEYS[tech] + ".effect")).withColor(0xFFB8E0A0);
+		}
+		if (TechniqueDamage.mode(tech) == TechniqueDamage.ZONE) {
+			return Component.translatable("screen.sorcerers.path.damage_zone", fmt(avg),
+					fmt(TechniqueDamage.perSecond(m, tech, atk))).withColor(0xFFFF9A7A);
+		}
+		return Component.translatable("screen.sorcerers.path.damage", fmt(avg)).withColor(0xFFFF9A7A);
+	}
+
+	private Component costText(int tech) {
+		SorcererData m = ClientSorcererState.mirror();
+		int cost = Techniques.cost(m, tech);
+		String cd = fmt(Techniques.cooldown(m, tech) / 20f);
+		return cost > 0
+				? Component.translatable("screen.sorcerers.path.cost", cost / 100, cd).withColor(0xFF8FC8FF)
+				: Component.translatable("screen.sorcerers.path.cost_free", cd).withColor(0xFF8FC8FF);
+	}
+
+	/** Requisito de descoberta (null se já conhecida). */
+	private static Component requirement(int tech) {
+		if (ClientSorcererState.knows(tech)) {
+			return null;
+		}
+		if (!Techniques.isInnate(tech)) {
+			return Component.translatable("screen.sorcerers.path.req_learn").withColor(Ui.RED);
+		}
+		int ability = Techniques.abilityIndex(tech);
+		String roman = Techniques.ROMAN[Techniques.unlockLevel(ability) - 1];
+		return (ability == Techniques.ABILITIES_PER_INNATE - 1
+				? Component.translatable("screen.sorcerers.path.req_mastery_grade", roman)
+				: Component.translatable("screen.sorcerers.path.req_mastery", roman)).withColor(Ui.RED);
+	}
+
+	private static Component name(int tech) {
+		return Component.translatable("technique.sorcerers." + Techniques.KEYS[tech]);
+	}
+
+	private List<Component> techTip(int tech) {
+		List<Component> tip = techTips[tech];
+		if (tip == null) {
+			tip = new ArrayList<>(5);
+			tip.add(name(tech).copy().withColor(Ui.GOLD).append(Component.literal(" " + Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1]).withColor(Ui.TEXT_DIM)));
+			tip.add(costText(tech));
+			tip.add(damageText(tech));
+			Component req = requirement(tech);
+			if (req != null) {
+				tip.add(req);
+			}
+			techTips[tech] = tip;
+		}
+		return tip;
+	}
+
+	// =====================================================================================
+	// Classe
+	// =====================================================================================
+
+	private void initClass() {
+		int cls = ClientSorcererState.sorcererClass;
+		if (ClassTree.hasTree(cls)) {
+			for (int s = 0; s < 2; s++) {
+				final int value = s;
+				FlatButton b = addRenderableWidget(new FlatButton(left + W - 178 + s * 84, top + 6, 80, 16,
+						Component.translatable(s == 0 ? "screen.sorcerers.path.sub_class" : "screen.sorcerers.path.sub_tree"),
+						Ui.GOLD, () -> {
+							classSub = value;
+							rebuildWidgets();
+						}));
+				b.setSelected(classSub == s);
+			}
+		}
+		if (treeView()) {
+			return; // a árvore é desenhada e clicada à mão
+		}
+		int y = top + BODY + 4;
+		if (cls == Origins.CLASS_NONE) {
+			for (int k = 1; k < Origins.CLASS_COUNT; k++) {
+				final int value = k;
+				FlatButton b = addRenderableWidget(new FlatButton(left + 10, y + (k - 1) * 22, LIST_W, 18,
+						Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[k]), CLASS_COLORS[k], () -> {
+							selectedClass = value;
+							rebuildWidgets();
+						}));
+				b.setSelected(selectedClass == k);
+				b.active = Origins.classAllowed(ClientSorcererState.race, k);
+			}
+			FlatButton choose = addRenderableWidget(new FlatButton(left + W - 166, top + H - 28, 150, 18,
+					Component.translatable("screen.sorcerers.path.choose_class"), Ui.GOLD, () -> send(ActionPayload.CHOOSE_CLASS, selectedClass)));
+			choose.active = ClientSorcererState.originChosen() && ClientSorcererState.level >= Origins.CLASS_MIN_LEVEL
+					&& Origins.classAllowed(ClientSorcererState.race, selectedClass);
+			return;
+		}
+		for (int s = 1; s <= 2; s++) {
+			final int value = s;
+			FlatButton b = addRenderableWidget(new FlatButton(left + 10, y + 26 + (s - 1) * 22, LIST_W, 18,
+					Component.translatable("spec.sorcerers." + Origins.specKey(cls, s)), CLASS_COLORS[cls], () -> {
+						selectedSpec = value;
+						rebuildWidgets();
+					}));
+			int spec = ClientSorcererState.specialization;
+			b.setSelected(spec == s || (spec == 0 && selectedSpec == s));
+			b.active = spec == 0;
+		}
+		if (ClientSorcererState.specialization == 0) {
+			FlatButton choose = addRenderableWidget(new FlatButton(left + W - 166, top + H - 28, 150, 18,
+					Component.translatable("screen.sorcerers.path.choose_spec"), Ui.GOLD, () -> send(ActionPayload.CHOOSE_SPEC, selectedSpec)));
+			choose.active = ClientSorcererState.level >= Origins.SPEC_MIN_LEVEL;
+		}
+	}
+
+	private void send(byte action, int arg) {
+		if (ClientPlayNetworking.canSend(ActionPayload.TYPE)) {
+			ClientPlayNetworking.send(new ActionPayload(action, (byte) arg, 0));
+		}
+	}
+
+	/** Valor de um nó formatado ("+4%", "−5%", "+1"). */
+	private static String nodeValue(int effect, float v) {
+		boolean neg = effect == ClassTree.TECH_COST || effect == ClassTree.DMG_TAKEN || effect == ClassTree.COOLDOWN
+				|| effect == ClassTree.REINFORCE_DRAIN;
+		String n = ClassTree.percent(effect) ? Math.round(v * 100f) + "%" : Integer.toString(Math.round(v));
+		return (neg ? "−" : "+") + n;
+	}
+
+	private List<Component> nodeTip(int node) {
+		List<Component> tip = nodeTips[node];
+		if (tip == null) {
+			SorcererData m = ClientSorcererState.mirror();
+			int cls = m.sorcererClass;
+			int effect = ClassTree.effect(cls, node);
+			float per = ClassTree.value(cls, node);
+			int rank = m.treeRanks[node];
+			int max = ClassTree.MAX_RANKS[node];
+			tip = new ArrayList<>(7);
+			MutableComponent title = Component.translatable("tree.sorcerers.effect." + effect).withColor(Ui.GOLD);
+			if (ClassTree.isApex(node)) {
+				title = Component.translatable("screen.sorcerers.tree.apex", title).withColor(Ui.GOLD);
+			}
+			tip.add(title);
+			tip.add(Component.translatable("screen.sorcerers.tree.rank", rank, max).withColor(Ui.TEXT_DIM));
+			tip.add(Component.translatable("screen.sorcerers.tree.per_rank", nodeValue(effect, per)).withColor(0xFFB8E0A0));
+			if (rank > 0) {
+				tip.add(Component.translatable("screen.sorcerers.tree.current", nodeValue(effect, per * rank)).withColor(0xFFB8E0A0));
+			}
+			tip.add(Component.translatable("screen.sorcerers.tree.cost").withColor(0xFF8FC8FF));
+			if (rank >= max) {
+				tip.add(Component.translatable("screen.sorcerers.tree.maxed").withColor(Ui.GOLD));
+			} else if (!ClassTree.unlocked(m.treeRanks, node)) {
+				int parent = ClassTree.parent(node);
+				if (parent >= 0 && m.treeRanks[parent] <= 0) {
+					tip.add(Component.translatable("screen.sorcerers.tree.req_parent",
+							Component.translatable("tree.sorcerers.effect." + ClassTree.effect(cls, parent))).withColor(Ui.RED));
+				}
+				if (ClassTree.isApex(node)) {
+					tip.add(Component.translatable("screen.sorcerers.tree.req_apex", ClassTree.APEX_BRANCH_POINTS).withColor(Ui.RED));
+				}
+			} else if (ClassTree.availablePoints(m) <= 0) {
+				tip.add(Component.translatable("screen.sorcerers.tree.no_points").withColor(Ui.RED));
+			} else {
+				tip.add(Component.translatable("screen.sorcerers.tree.click").withColor(Ui.GREEN));
+			}
+			nodeTips[node] = tip;
+		}
+		return tip;
+	}
+
+	private static int nodeY(int node) {
+		return TREE_TOP + NODE_ROW[node] * ROW_STEP;
+	}
+
+	// =====================================================================================
+	// Estado
+	// =====================================================================================
+
+	/** Assinatura do que a tela mostra: muda quando um pacote do servidor muda algo relevante. */
+	private static long signature() {
+		long h = ClientSorcererState.innate * 31L + ClientSorcererState.sorcererClass;
+		h = h * 31 + ClientSorcererState.specialization;
+		h = h * 31 + ClientSorcererState.level;
+		h = h * 31 + ClientSorcererState.grade;
+		h = h * 31 + ClientSorcererState.knownTechniques;
+		h = h * 31 + ClientSorcererState.sheetVersion;
+		for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
+			h = h * 31 + ClientSorcererState.slots[s];
+		}
+		for (int t = 0; t < Techniques.COUNT; t++) {
+			h = h * 31 + ClientSorcererState.masteryXp[t];
+		}
+		return h;
+	}
+
+	@Override
+	public void tick() {
+		if (signature() != builtSignature) {
+			rebuildWidgets();
+		}
+		float atk = attackDamage();
+		if (atk != builtAttack) {
+			builtAttack = atk;
+			builtDetail = Integer.MIN_VALUE;
+			invalidateTips();
+		}
+		refreshDetail();
+	}
+
+	/** Texto do painel da direita, refeito só quando a seleção ou o estado muda. */
+	private void refreshDetail() {
+		int detail = techTab() ? selectedTech : 1000 + (ClientSorcererState.sorcererClass == 0 ? selectedClass : 100 + selectedSpec) + classSub * 10000;
+		if (detail == builtDetail) {
+			return;
+		}
+		builtDetail = detail;
+		lines.clear();
+		damageLine = costLine = masteryLine = null;
+		if (techTab()) {
+			refreshTechDetail();
+			return;
+		}
+		if (treeView()) {
+			return;
+		}
+		int w = W - LIST_W - 40;
+		int cls = ClientSorcererState.sorcererClass;
+		if (cls == Origins.CLASS_NONE) {
+			add(Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[selectedClass]).withColor(CLASS_COLORS[selectedClass]), w);
+			add(Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[selectedClass] + ".desc"), w);
+			lines.add(FormattedCharSequence.EMPTY);
+			if (!Origins.classAllowed(ClientSorcererState.race, selectedClass)) {
+				add(Component.translatable("screen.sorcerers.path.class_race").withColor(Ui.RED), w);
+			} else if (ClientSorcererState.level < Origins.CLASS_MIN_LEVEL) {
+				add(Component.translatable("screen.sorcerers.path.class_level", Origins.CLASS_MIN_LEVEL).withColor(Ui.RED), w);
+			}
+			return;
+		}
+		add(Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[cls]).withColor(CLASS_COLORS[cls]), w);
+		add(Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[cls] + ".desc"), w);
+		lines.add(FormattedCharSequence.EMPTY);
+		int spec = ClientSorcererState.specialization != 0 ? ClientSorcererState.specialization : selectedSpec;
+		add(Component.translatable("spec.sorcerers." + Origins.specKey(cls, spec)).withColor(Ui.GOLD), w);
+		add(Component.translatable("spec.sorcerers." + Origins.specKey(cls, spec) + ".desc"), w);
+		if (ClientSorcererState.specialization == 0 && ClientSorcererState.level < Origins.SPEC_MIN_LEVEL) {
+			add(Component.translatable("screen.sorcerers.path.spec_level", Origins.SPEC_MIN_LEVEL).withColor(Ui.RED), w);
+		}
+		lines.add(FormattedCharSequence.EMPTY);
+		add(Component.translatable("screen.sorcerers.path.tree_hint").withColor(Ui.TEXT_DIM), w);
+	}
+
+	private void refreshTechDetail() {
+		int innate = ClientSorcererState.innate;
+		if (innate >= 0 && innate < Origins.INNATE_COUNT) {
+			int xp = ClientSorcererState.masteryXp[Techniques.masteryRoot(Techniques.innateTech(innate, 0))];
+			int lvl = Techniques.masteryLevel(xp);
+			masteryLine = lvl >= Techniques.MAX_MASTERY
+					? Component.translatable("screen.sorcerers.path.mastery_max", Component.translatable("innate.sorcerers." + Origins.innateKey(innate)))
+					: Component.translatable("screen.sorcerers.path.mastery", Component.translatable("innate.sorcerers." + Origins.innateKey(innate)),
+							Techniques.ROMAN[lvl - 1], xp, Techniques.xpForLevel(lvl + 1));
+		}
+		int textW = DETAIL_W - 16;
+		if (selectedTech == PASSIVE && innate >= 0) {
+			String key = "passive.sorcerers." + Origins.innateKey(innate);
+			add(Component.translatable(key + ".desc"), textW);
+			lines.add(FormattedCharSequence.EMPTY);
+			add(Component.translatable("screen.sorcerers.path.passive_hint").withColor(Ui.TEXT_DIM), textW);
+			return;
+		}
+		if (selectedTech < 0) {
+			add(Component.translatable("screen.sorcerers.path.origin",
+					Component.translatable("race.sorcerers." + Origins.key(Origins.RACE_KEYS, ClientSorcererState.race)),
+					Component.translatable(Origins.originLangKey(ClientSorcererState.race, ClientSorcererState.clan)),
+					Component.translatable("innate.sorcerers." + Origins.innateKey(innate))).withColor(Ui.TEXT_DIM), textW);
+			lines.add(FormattedCharSequence.EMPTY);
+			add(Component.translatable("screen.sorcerers.path.slots_hint"), textW);
+			if (innate >= 0) {
+				lines.add(FormattedCharSequence.EMPTY);
+				add(Component.translatable("innate.sorcerers." + Origins.innateKey(innate) + ".desc").withColor(Ui.TEXT_DIM), textW);
+			}
+			return;
+		}
+		int tech = selectedTech;
+		costLine = costText(tech);
+		damageLine = damageText(tech);
+		add(Component.translatable("technique.sorcerers." + Techniques.KEYS[tech] + ".desc"), textW);
+		Component req = requirement(tech);
+		if (req != null) {
+			add(req, textW);
+		} else if (!slottable(tech)) {
+			add(Component.translatable("screen.sorcerers.path.own_key").withColor(Ui.TEXT_DIM), textW);
+		}
+	}
+
+	private void add(Component text, int width) {
+		lines.addAll(font.split(text, width));
+	}
+
+	// =====================================================================================
+	// Cliques
+	// =====================================================================================
+
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (super.mouseClicked(mouseX, mouseY, button)) {
+			return true;
+		}
+		int mx = Math.round(toLocalX(mouseX)) - left;
+		int my = Math.round(toLocalY(mouseY)) - top;
+		if (techTab()) {
+			for (int i = 0; i < listedCount; i++) {
+				if (inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1)) {
+					selectedTech = selectedTech == listed[i] ? -1 : listed[i];
+					click();
+					return true;
+				}
+			}
+			for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
+				if (inside(mx, my, 10 + s * (SLOT_W + SLOT_GAP), STRIP_Y, SLOT_W, STRIP_H)) {
+					assign(s, button == 1);
+					click();
+					return true;
+				}
+			}
+		} else if (treeView()) {
+			for (int n = 0; n < ClassTree.NODES; n++) {
+				if (inside(mx, my, NODE_X[n], nodeY(n), NODE_W, NODE_H)) {
+					if (ClassTree.canSpend(ClientSorcererState.mirror(), n)) {
+						send(ActionPayload.SPEND_CLASS_NODE, n);
+						click();
+					}
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private void click() {
+		if (minecraft != null) {
+			minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+					net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+		}
+	}
+
+	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
+		return mx >= x && mx < x + w && my >= y && my < y + h;
+	}
+
+	// =====================================================================================
+	// Desenho
+	// =====================================================================================
+
+	@Override
+	protected void drawPanels(GuiGraphics g) {
+		if (techTab()) {
+			Ui.panel(g, left + DETAIL_X, top + LIST_Y, DETAIL_W, STRIP_Y - LIST_Y - 6, Ui.BG_SOFT, Ui.BORDER, Ui.CURSED_BLUE);
+			return;
+		}
+		if (treeView()) {
+			Ui.panel(g, left + 10, top + LIST_Y, TREE_X - 18, H - LIST_Y - 26, Ui.BG_SOFT, Ui.BORDER, Ui.GOLD);
+			return;
+		}
+		int x = left + LIST_W + 26;
+		int y = top + BODY + 4;
+		Ui.panel(g, x - 6, y - 4, W - (x - left) - 10, H - (y - top) - 34, Ui.BG_SOFT, Ui.BORDER, Ui.GOLD);
+	}
+
+	@Override
+	protected void drawContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		int mx = mouseX - left;
+		int my = mouseY - top;
+		if (techTab()) {
+			drawTechniques(g, mx, my);
+		} else if (treeView()) {
+			drawTree(g, mx, my);
+		} else {
+			int x = left + LIST_W + 26;
+			int y = top + BODY + 8;
+			for (int i = 0; i < lines.size() && y < top + H - 44; i++, y += 10) {
+				g.drawString(font, lines.get(i), x, y, Ui.TEXT, false);
+			}
+			if (ClientSorcererState.sorcererClass != Origins.CLASS_NONE) {
+				g.drawString(font, Component.translatable("screen.sorcerers.path.your_class",
+						Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[ClientSorcererState.sorcererClass])),
+						left + 12, top + BODY + 8, Ui.TEXT, false);
+			}
+		}
+		if (!techTab()) {
+			Component grade = Component.translatable("grade.sorcerers." + Grade.KEYS[Grade.clamp(ClientSorcererState.grade)]);
+			g.drawString(font, Component.translatable("screen.sorcerers.path.footer", ClientSorcererState.level, grade),
+					left + 12, top + H - 14, Ui.TEXT_DIM, false);
+		}
+	}
+
+	private void drawTechniques(GuiGraphics g, int mx, int my) {
+		// ----- Lista agrupada -----
+		Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_fund"), left + LIST_X, top + LIST_Y + 1, LIST_W, Ui.CURSED_BLUE);
+		if (groupInnateY >= 0) {
+			Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_innate"), left + LIST_X, top + groupInnateY + 1, LIST_W, Ui.GOLD);
+		}
+		for (int i = 0; i < listedCount; i++) {
+			int tech = listed[i];
+			int x = left + LIST_X;
+			int y = top + listedY[i];
+			if (tech == PASSIVE) {
+				drawPassiveRow(g, x, y, inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1));
+				continue;
+			}
+			boolean known = ClientSorcererState.knows(tech);
+			boolean hover = inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1);
+			boolean sel = tech == selectedTech;
+			int accent = TechMarkers.color(tech);
+			if (sel || hover) {
+				Ui.cutRect(g, x, y, LIST_W, ROW_H - 1, 4, sel ? Ui.alpha(accent, 0x50) : 0x30FFFFFF);
+			}
+			if (sel) {
+				g.fill(x, y + 2, x + 2, y + ROW_H - 3, accent);
+			}
+			if (known) {
+				TechIcons.draw(g, tech, x + 4, y, 16);
+			} else {
+				TechIcons.drawDim(g, tech, x + 4, y, 16, 0.3f);
+			}
+			g.drawString(font, name(tech), x + 24, y + 4, known ? Ui.TEXT : 0xFF5A5262, false);
+			String roman = known ? Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1] : "?";
+			g.drawString(font, roman, x + LIST_W - 4 - font.width(roman), y + 4, known ? Ui.GOLD : 0xFF5A5262, false);
+			if (hover) {
+				tooltip = techTip(tech);
+			}
+		}
+
+		// ----- Detalhe -----
+		int dx = left + DETAIL_X + 8;
+		int dy = top + LIST_Y + 6;
+		int innate = ClientSorcererState.innate;
+		if (masteryLine != null) {
+			drawMasteryBand(g, dx, dy, DETAIL_W - 16, innate, mx, my);
+			dy += BAND_H;
+		}
+		int bottom = top + STRIP_Y - 10;
+		if (selectedTech == PASSIVE && innate >= 0) {
+			int accent = TechMarkers.familyColor(innate);
+			g.fill(dx, dy, dx + 36, dy + 36, 0xFF120E16);
+			Ui.border(g, dx, dy, 36, 36, accent);
+			TechIcons.drawPassive(g, innate, dx + 2, dy + 2, 32);
+			Ui.scaledText(g, font, passiveName(innate), dx + 42, dy + 1, 1.15f, Ui.GOLD, true);
+			g.drawString(font, Component.translatable("screen.sorcerers.path.passive"), dx + 42, dy + 16, accent, false);
+			dy += 42;
+		} else if (selectedTech >= 0) {
+			int tech = selectedTech;
+			boolean known = ClientSorcererState.knows(tech);
+			g.fill(dx, dy, dx + 36, dy + 36, 0xFF120E16);
+			Ui.border(g, dx, dy, 36, 36, TechMarkers.color(tech));
+			if (known) {
+				TechIcons.draw(g, tech, dx + 2, dy + 2, 32);
+			} else {
+				TechIcons.drawDim(g, tech, dx + 2, dy + 2, 32, 0.35f);
+			}
+			Ui.scaledText(g, font, name(tech), dx + 42, dy + 1, 1.15f, Ui.GOLD, true);
+			if (costLine != null) {
+				g.drawString(font, costLine, dx + 42, dy + 14, 0xFFFFFFFF, false);
+			}
+			if (damageLine != null) {
+				g.drawString(font, damageLine, dx + 42, dy + 25, 0xFFFFFFFF, false);
+			}
+			dy += 42;
+		}
+		for (int i = 0; i < lines.size() && dy + 9 <= bottom; i++, dy += 10) {
+			g.drawString(font, lines.get(i), dx, dy, Ui.TEXT, false);
+		}
+
+		// ----- Faixa dos slots -----
+		for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
+			drawSlot(g, s, mx, my);
+		}
+		Ui.scaledText(g, font, Component.translatable("screen.sorcerers.path.slot_hint"), left + 10, top + STRIP_Y + STRIP_H + 4,
+				0.75f, Ui.TEXT_DIM, false);
+	}
+
+	private static Component passiveName(int innate) {
+		return Component.translatable("passive.sorcerers." + Origins.innateKey(innate));
+	}
+
+	/** Linha do passivo: sempre ativo, sem nível (o rótulo "Passivo" fica no lugar do numeral). */
+	private void drawPassiveRow(GuiGraphics g, int x, int y, boolean hover) {
+		int innate = ClientSorcererState.innate;
+		int accent = TechMarkers.familyColor(innate);
+		boolean sel = selectedTech == PASSIVE;
+		if (sel || hover) {
+			Ui.cutRect(g, x, y, LIST_W, ROW_H - 1, 4, sel ? Ui.alpha(accent, 0x50) : 0x30FFFFFF);
+		}
+		if (sel) {
+			g.fill(x, y + 2, x + 2, y + ROW_H - 3, accent);
+		}
+		TechIcons.drawPassive(g, innate, x + 4, y, 16);
+		g.drawString(font, passiveName(innate), x + 24, y + 4, Ui.TEXT, false);
+		Component tag = Component.translatable("screen.sorcerers.path.passive");
+		float tw = font.width(tag) * 0.7f;
+		Ui.scaledText(g, font, tag, x + LIST_W - 4 - tw, y + 5, 0.7f, accent, false);
+	}
+
+	/** Maestria da técnica inata: barra de XP e os 5 marcos com o ícone de cada habilidade. */
+	private void drawMasteryBand(GuiGraphics g, int x, int y, int w, int innate, int mx, int my) {
+		g.drawString(font, masteryLine, x, y, Ui.TEXT, false);
+		int xp = ClientSorcererState.masteryXp[Techniques.masteryRoot(Techniques.innateTech(innate, 0))];
+		float prog = Techniques.masteryLevel(xp) >= Techniques.MAX_MASTERY ? 1f : Techniques.masteryProgress(xp);
+		int by = y + 11;
+		g.fill(x, by, x + w, by + 4, 0xFF1A141E);
+		g.fillGradient(x, by, x + Math.round(w * prog), by + 4, 0xFFFFD976, 0xFFC8102E);
+		Ui.border(g, x - 1, by - 1, w + 2, 6, 0xFF3A2C36);
+		int step = w / Techniques.ABILITIES_PER_INNATE;
+		for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
+			int tech = Techniques.innateTech(innate, a);
+			boolean lit = ClientSorcererState.knows(tech);
+			int cx = x + step * a + step / 2;
+			int iy = by + 8;
+			// Marco: losango na barra e ícone embaixo.
+			Ui.diamond(g, cx, by + 2, 3, lit ? Ui.GOLD : 0xFF4A3E50);
+			if (lit) {
+				g.fill(cx - 10, iy - 1, cx + 10, iy + 19, Ui.alpha(TechMarkers.color(tech), 0x40));
+				TechIcons.draw(g, tech, cx - 8, iy + 1, 16);
+			} else {
+				TechIcons.drawDim(g, tech, cx - 8, iy + 1, 16, 0.25f);
+			}
+			String roman = Techniques.ROMAN[Techniques.unlockLevel(a) - 1];
+			Ui.scaledText(g, font, roman, cx + 9, iy + 12, 0.6f, lit ? Ui.GOLD : 0xFF6A6072, false);
+			if (inside(mx, my, cx - 10 - left, iy - 1 - top, 20, 20)) {
+				tooltip = techTip(tech);
+			}
+		}
+	}
+
+	private void drawSlot(GuiGraphics g, int s, int mx, int my) {
+		int rx = 10 + s * (SLOT_W + SLOT_GAP);
+		int x = left + rx;
+		int y = top + STRIP_Y;
+		int tech = ClientSorcererState.slots[s];
+		boolean hover = inside(mx, my, rx, STRIP_Y, SLOT_W, STRIP_H);
+		boolean target = selectedTech >= 0 && slottable(selectedTech) && ClientSorcererState.knows(selectedTech);
+		int border = hover ? (target ? Ui.GOLD : Ui.CURSED_BLUE) : Ui.BORDER_LIGHT;
+		Ui.cutFrame(g, x, y, SLOT_W, STRIP_H, 6, 0xFF15111A, border);
+		// Selo com a tecla.
+		Ui.ofuda(g, x + 4, y + 3, 12, STRIP_H - 6, Ui.SEAL_RED, false);
+		Component key = SorcererKeys.SLOTS[s].getTranslatedKeyMessage();
+		Ui.scaledText(g, font, key, x + 10 - font.width(key) * 0.35f, y + 13, 0.7f, 0xFF1A1014, false);
+		if (Techniques.valid(tech)) {
+			TechIcons.draw(g, tech, x + 20, y + 5, 16);
+			Component n = Component.translatable("technique.sorcerers." + Techniques.KEYS[tech] + ".short");
+			g.drawString(font, n, x + 40, y + 9, Ui.TEXT, false);
+			if (hover && !target) {
+				tooltip = techTip(tech);
+			}
+		} else {
+			g.drawString(font, "—", x + 40, y + 9, 0xFF5A5262, false);
+		}
+		if (hover && target) {
+			// Mostra o que vai entrar no slot.
+			float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 160f);
+			Ui.border(g, x + 19, y + 4, 18, 18, Ui.alpha(Ui.GOLD, 0x60 + Math.round(pulse * 0x9F)));
+		}
+	}
+
+	private void drawTree(GuiGraphics g, int mx, int my) {
+		SorcererData m = ClientSorcererState.mirror();
+		int cls = m.sorcererClass;
+		int classColor = CLASS_COLORS[cls];
+
+		// ----- Painel de pontos -----
+		int px = left + 18;
+		int py = top + LIST_Y + 8;
+		g.drawString(font, Component.translatable("class.sorcerers." + Origins.CLASS_KEYS[cls]), px, py, classColor, false);
+		py += 14;
+		int avail = ClassTree.availablePoints(m);
+		Ui.scaledText(g, font, Integer.toString(avail), px, py, 2f, avail > 0 ? Ui.GOLD : Ui.TEXT_DIM, true);
+		g.drawString(font, Component.translatable("screen.sorcerers.tree.points"), px + 8 + font.width(Integer.toString(avail)) * 2, py + 4, Ui.TEXT, false);
+		py += 22;
+		Ui.scaledText(g, font, Component.translatable("screen.sorcerers.tree.earned", ClassTree.earnedPoints(m), ClassTree.spentPoints(m)),
+				px, py, 0.75f, Ui.TEXT_DIM, false);
+		py += 9;
+		int next = m.classLevel + (ClassTree.earnedPoints(m) + 1) * ClassTree.LEVELS_PER_POINT;
+		Ui.scaledText(g, font, Component.translatable("screen.sorcerers.tree.next", next), px, py, 0.75f, Ui.TEXT_DIM, false);
+		py += 16;
+		for (int b = 1; b <= 2; b++) {
+			int color = b == 1 ? 0xFFE5484D : 0xFF4AA8F0;
+			g.fill(px, py + 1, px + 3, py + 8, color);
+			Ui.scaledText(g, font, Component.translatable(b == 1 ? "screen.sorcerers.tree.branch_a" : "screen.sorcerers.tree.branch_b"),
+					px + 6, py, 0.75f, color, false);
+			py += 9;
+			Ui.scaledText(g, font, Component.translatable("spec.sorcerers." + Origins.specKey(cls, b)), px + 6, py, 0.75f, Ui.TEXT, false);
+			py += 13;
+		}
+		py += 4;
+		for (FormattedCharSequence line : font.split(Component.translatable("screen.sorcerers.tree.hint"), Math.round((TREE_X - 34) / 0.75f))) {
+			if (py > top + H - 40) {
+				break;
+			}
+			Ui.scaledText(g, font, line, px, py, 0.75f, Ui.TEXT_DIM);
+			py += 8;
+		}
+
+		// ----- Ligações (pincel) -----
+		for (int n = 1; n < ClassTree.NODES; n++) {
+			int parent = ClassTree.parent(n);
+			boolean lit = ClassTree.unlocked(m.treeRanks, n) || m.treeRanks[n] > 0;
+			int color = lit ? (ClassTree.branch(n) == 2 ? 0xFF4AA8F0 : ClassTree.branch(n) == 1 ? 0xFFE5484D : Ui.GOLD) : 0xFF3A2C36;
+			int x0 = left + NODE_X[parent] + NODE_W / 2;
+			int y0 = top + nodeY(parent) + NODE_H;
+			int x1 = left + NODE_X[n] + NODE_W / 2;
+			int y1 = top + nodeY(n);
+			if (x0 == x1) {
+				g.fill(x0 - 1, y0, x0 + 2, y1, color);
+			} else {
+				int mid = (y0 + y1) / 2;
+				g.fill(x0 - 1, y0, x0 + 2, mid, color);
+				Ui.brush(g, Math.min(x0, x1) - 1, mid - 1, Math.abs(x1 - x0) + 3, 3, color, n * 13);
+				g.fill(x1 - 1, mid, x1 + 2, y1, color);
+			}
+		}
+
+		// ----- Nós (talismãs) -----
+		long now = Util.getMillis();
+		float pulse = 0.5f + 0.5f * Mth.sin(now / 180f);
+		for (int n = 0; n < ClassTree.NODES; n++) {
+			int x = left + NODE_X[n];
+			int y = top + nodeY(n);
+			int rank = m.treeRanks[n];
+			int max = ClassTree.MAX_RANKS[n];
+			boolean open = ClassTree.unlocked(m.treeRanks, n);
+			boolean can = ClassTree.canSpend(m, n);
+			int seal = ClassTree.branch(n) == 2 ? 0xFF4AA8F0 : ClassTree.branch(n) == 1 ? 0xFFE5484D : Ui.GOLD;
+			if (rank > 0) {
+				Ui.border(g, x - 2, y - 2, NODE_W + 4, NODE_H + 4, Ui.alpha(Ui.GOLD, 0xC0));
+			} else if (can) {
+				Ui.border(g, x - 2, y - 2, NODE_W + 4, NODE_H + 4, Ui.alpha(Ui.GREEN, 0x50 + Math.round(pulse * 0xAF)));
+			}
+			Ui.ofuda(g, x, y, NODE_W, NODE_H, seal, !open && rank == 0);
+			if (ClassTree.isApex(n)) {
+				Ui.diamond(g, x + NODE_W / 2, y + NODE_H - 7, 3, rank > 0 ? Ui.GOLD : 0xFF6E6656);
+			}
+			String r = rank + "/" + max;
+			Ui.scaledText(g, font, r, x + (NODE_W - font.width(r) * 0.7f) / 2f, y + NODE_H + 2, 0.7f, rank >= max ? Ui.GOLD : Ui.TEXT, true);
+			// Rótulo curto ao lado: efeito por ranque.
+			int effect = ClassTree.effect(cls, n);
+			Ui.scaledText(g, font, Component.translatable("tree.sorcerers.effect." + effect), x + NODE_W + 5, y + 6, 0.65f,
+					open || rank > 0 ? Ui.TEXT : 0xFF6A6072, false);
+			Ui.scaledText(g, font, nodeValue(effect, ClassTree.value(cls, n)) + (max > 1 ? " ×" + max : ""), x + NODE_W + 5, y + 15, 0.65f,
+					open || rank > 0 ? 0xFFB8E0A0 : 0xFF5A5262, false);
+			if (inside(mx, my, NODE_X[n], nodeY(n), NODE_W, NODE_H)) {
+				tooltip = nodeTip(n);
+			}
+		}
+	}
+}

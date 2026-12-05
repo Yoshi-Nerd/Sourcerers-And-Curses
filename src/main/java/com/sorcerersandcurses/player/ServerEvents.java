@@ -1,0 +1,186 @@
+package com.sorcerersandcurses.player;
+
+import com.sorcerersandcurses.logic.EnergyLogic;
+import com.sorcerersandcurses.logic.SorcererData;
+import com.sorcerersandcurses.logic.Techniques;
+import com.sorcerersandcurses.net.DamageNumberPayload;
+import com.sorcerersandcurses.technique.DelayedHits;
+import com.sorcerersandcurses.technique.HeavyAttacks;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.sorcerersandcurses.technique.PlayerTechniques;
+import com.sorcerersandcurses.technique.InnateTechniques;
+import com.sorcerersandcurses.technique.Marks;
+import com.sorcerersandcurses.technique.Zones;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import java.util.List;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.monster.Enemy;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+
+/** Ganchos do servidor: tick espalhado, dano, ataque corpo a corpo, login e respawn. */
+public final class ServerEvents {
+	/** Custo medido do módulo de energia e atributos com jogadores reais. */
+	public static final PerfMonitor PERF = new PerfMonitor();
+	private static final float MIN_ATTACK_STRENGTH = 0.85f;
+
+	private ServerEvents() {}
+
+	public static void init() {
+		ServerTickEvents.END_SERVER_TICK.register(ServerEvents::onServerTick);
+
+		// Marca combate e Ímpeto; cancela só o dano que cai nos i-frames da esquiva. Evento, não polling.
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			// Invocações amigas e velas (Fase 3).
+			if (OriginRules.onAnyDamage(entity, source)) {
+				return false;
+			}
+			if (entity instanceof ServerPlayer victim) {
+				SorcererData d = SorcererAttachments.get(victim);
+				long now = PlayerSorcerer.now(victim);
+				if (PlayerTechniques.dodged(victim, d, source, now) || PlayerTechniques.tryParry(victim, d, source, now)
+						|| OriginRules.onPlayerHurt(victim, d, source, amount, now)) {
+					return false;
+				}
+				PlayerSorcerer.onCombatHit(victim, false);
+			}
+			Entity attacker = source.getEntity();
+			if (attacker instanceof ServerPlayer player && attacker != entity) {
+				PlayerSorcerer.onCombatHit(player, true);
+				// Maestria do reforço: golpes corpo a corpo reforçados em alvos hostis.
+				if (source.getDirectEntity() == player && entity instanceof Enemy) {
+					SorcererData d = SorcererAttachments.get(player);
+					if (d.reinforcing && !d.resolvingTechnique) {
+						PlayerTechniques.grantMastery(player, Techniques.REINFORCE, Techniques.xpPerHit(Techniques.REINFORCE));
+						com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.REINFORCE_HIT,
+								com.sorcerersandcurses.logic.Quests.ANY);
+					}
+				}
+			}
+			return true;
+		});
+
+		// Golpe corpo a corpo, antes do dano: Impacto Ressonante e Punho Divergente.
+		// Só conta golpe com a barra de ataque quase cheia (spam de clique não ressoa).
+		AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> {
+			if (!world.isClientSide() && player instanceof ServerPlayer sp && !sp.isSpectator()) {
+				SorcererData d = SorcererAttachments.get(sp);
+				if (d.blocking) {
+					return InteractionResult.FAIL; // braços cruzados não atacam
+				}
+				if (sp.getAttackStrengthScale(0.5f) >= MIN_ATTACK_STRENGTH) {
+					PlayerTechniques.onMeleeAttack(sp, d, target, PlayerSorcerer.now(sp));
+				}
+			}
+			return InteractionResult.PASS;
+		});
+
+		// Braço-Lâmina: a mão principal virou lâmina e não usa itens.
+		UseItemCallback.EVENT.register((player, world, hand) -> {
+			if (hand == InteractionHand.MAIN_HAND && !world.isClientSide() && player instanceof ServerPlayer sp
+					&& SorcererAttachments.get(sp).bladeArm) {
+				return InteractionResultHolder.fail(player.getItemInHand(hand));
+			}
+			return InteractionResultHolder.pass(player.getItemInHand(hand));
+		});
+
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			DelayedHits.clear();
+			HeavyAttacks.clear();
+			Marks.clear();
+			Zones.clear();
+			Summons.clear();
+			InnateTechniques.clear();
+			com.sorcerersandcurses.technique.TechIndicators.clear();
+		});
+
+		// Número de dano flutuante para quem bateu, com o dano que realmente entrou.
+		// Morte por um jogador: Maldição Desperta se alimenta, Invocador doma, Lâmina Única conta.
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (source.getEntity() instanceof ServerPlayer player && player != entity) {
+				OriginRules.onKill(player, entity);
+			}
+			// Mob hostil eliminado: XP de personagem e fumaça do exorcismo.
+			KillRewards.onDeath(entity, source);
+		});
+
+		// Maldição domada salva com o chunk numa sessão anterior: some ao carregar.
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (Summons.staleOnLoad(entity)) {
+				entity.discard();
+			}
+		});
+
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseTaken, taken, blocked) -> {
+			OriginRules.afterDamage(entity, source, taken);
+			if (entity instanceof com.sorcerersandcurses.technique.TrainingDummyEntity dummy) {
+				dummy.record(taken);
+			}
+			if (taken > 0f && source.getEntity() instanceof ServerPlayer player && player != entity) {
+				SorcererData d = SorcererAttachments.get(player);
+				byte style = d.hitStyleTick == PlayerSorcerer.now(player) ? d.hitStyle : DamageNumberPayload.NORMAL;
+				ServerPlayNetworking.send(player, new DamageNumberPayload((float) entity.getX(),
+						(float) (entity.getY() + entity.getBbHeight() + 0.25), (float) entity.getZ(), taken, style));
+			}
+		});
+
+		// Quem passa a enxergar um jogador recebe a aura / bloqueio dele (só se houver algo ligado).
+		EntityTrackingEvents.START_TRACKING.register((tracked, watcher) -> {
+			if (tracked instanceof ServerPlayer sp) {
+				PlayerSorcerer.onStartTracking(sp, watcher);
+			}
+		});
+
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> OriginRules.onDisconnect(handler.player));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> PlayerSorcerer.onSpawn(handler.player, false));
+		// Morte e volta do End: a ficha inteira passa para o novo jogador (além do copyOnDeath do attachment),
+		// para nunca nascer de novo com a ficha zerada.
+		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+			SorcererData old = oldPlayer.getAttached(SorcererAttachments.SORCERER_DATA);
+			if (old != null) {
+				SorcererData now = SorcererAttachments.get(newPlayer);
+				if (now != old) {
+					now.copyPersistentFrom(old);
+				}
+			}
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> PlayerSorcerer.onSpawn(newPlayer, !alive));
+	}
+
+	private static void onServerTick(MinecraftServer server) {
+		long start = System.nanoTime();
+		long now = server.getTickCount();
+		List<ServerPlayer> players = server.getPlayerList().getPlayers();
+		// Laço indexado: sem iterador. Cada jogador só é processado 1 tick a cada 5, deslocado pelo id.
+		for (int i = 0, n = players.size(); i < n; i++) {
+			ServerPlayer player = players.get(i);
+			if ((now + player.getId()) % EnergyLogic.UPDATE_INTERVAL != 0) {
+				continue;
+			}
+			PlayerSorcerer.update(player, SorcererAttachments.get(player), now);
+		}
+		DelayedHits.tick(now);
+		HeavyAttacks.tick(now);
+		// Fase 3: marcas a cada 5 ticks, zonas espalhadas em 10, invocações a cada 20. Vazias = um teste.
+		if (now % EnergyLogic.UPDATE_INTERVAL == 0 && Marks.count() > 0) {
+			Marks.tick(now);
+		}
+		if (Zones.count() > 0) {
+			Zones.tick(now);
+		}
+		Summons.tick(now);
+		PERF.record(System.nanoTime() - start);
+		EnergyBench.tick(now);
+	}
+}

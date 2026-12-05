@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "sorcerers",
+  "version": "${version}",
+  "name": "Sorcerers and Curses",
+  "description": "Mod RPG de feiticeiros e maldições: energia amaldiçoada, técnicas, graus e questlines.",
+  "authors": ["Yoshi"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.sorcerersandcurses.SorcerersMod"],
+    "client": ["com.sorcerersandcurses.client.SorcerersClient"],
+    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests"]
+  },
+  "mixins": [
+    "sorcerers.mixins.json",
+    { "config": "sorcerers.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

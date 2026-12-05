@@ -1,0 +1,17 @@
+{
+  "model": "opusplan",
+  "effortLevel": "medium",
+  "permissions": {
+    "deny": [
+      "Read(./build/**)",
+      "Read(./run/**)",
+      "Read(./.gradle/**)",
+      "Read(./out/**)",
+      "Read(./bin/**)",
+      "Read(./logs/**)",
+      "Read(./**/*.png)",
+      "Read(./**/*.ogg)",
+      "Read(./**/*.jar)"
+    ]
+  }
+}

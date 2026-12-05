@@ -1,0 +1,319 @@
+package com.sorcerersandcurses.client;
+
+import com.sorcerersandcurses.net.FxPayload;
+import com.sorcerersandcurses.net.EntityFlagsPayload;
+import java.util.List;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import org.joml.Vector3f;
+
+/** Partículas e sons das técnicas, montados no cliente a partir de um único pacote por efeito. */
+public final class ClientFx {
+	private static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.45f, 0.72f, 1f), 1.2f);
+	private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(0.85f, 0.05f, 0.1f), 1.6f);
+	private static final DustParticleOptions BLACK = new DustParticleOptions(new Vector3f(0.05f, 0.02f, 0.04f), 1.8f);
+	/** Aura do reforço: azul clara; no Grau 4, avermelhada (pouco domínio da energia). */
+	private static final DustParticleOptions AURA_BLUE = new DustParticleOptions(new Vector3f(0.55f, 0.82f, 1f), 0.7f);
+	private static final DustParticleOptions AURA_RED = new DustParticleOptions(new Vector3f(1f, 0.35f, 0.32f), 0.7f);
+	private static final DustParticleOptions FP_WISP_BLUE = new DustParticleOptions(new Vector3f(0.5f, 0.8f, 1f), 0.45f);
+	private static final DustParticleOptions FP_WISP_RED = new DustParticleOptions(new Vector3f(1f, 0.32f, 0.28f), 0.45f);
+	private static final DustParticleOptions FP_HAND_BLUE = new DustParticleOptions(new Vector3f(0.45f, 0.78f, 1f), 0.3f);
+	private static final DustParticleOptions FP_HAND_RED = new DustParticleOptions(new Vector3f(1f, 0.38f, 0.3f), 0.3f);
+	private static final DustParticleOptions AURA_PURPLE = new DustParticleOptions(new Vector3f(0.7f, 0.4f, 1f), 0.7f);
+	private static final DustParticleOptions FP_WISP_PURPLE = new DustParticleOptions(new Vector3f(0.68f, 0.38f, 1f), 0.45f);
+	private static final DustParticleOptions FP_HAND_PURPLE = new DustParticleOptions(new Vector3f(0.72f, 0.42f, 1f), 0.3f);
+	/** Por tom de AuraRender (azul, vermelho, roxo). */
+	private static final DustParticleOptions[] AURA_TONE = {AURA_BLUE, AURA_RED, AURA_PURPLE};
+	private static final DustParticleOptions[] FP_WISP_TONE = {FP_WISP_BLUE, FP_WISP_RED, FP_WISP_PURPLE};
+	private static final DustParticleOptions[] FP_HAND_TONE = {FP_HAND_BLUE, FP_HAND_RED, FP_HAND_PURPLE};
+	private static final DustParticleOptions FIST_GLOW = new DustParticleOptions(new Vector3f(0.35f, 0.65f, 1f), 0.55f);
+	private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1f, 0.8f, 0.35f), 1.4f);
+
+	private ClientFx() {}
+
+	public static void play(FxPayload p) {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) {
+			return;
+		}
+		double x = p.x();
+		double y = p.y();
+		double z = p.z();
+		switch (p.kind()) {
+			case FxPayload.PULSE_CAST -> sound(level, x, y, z, SoundEvents.ILLUSIONER_CAST_SPELL, 0.5f, 1.7f);
+			case FxPayload.PULSE_HIT -> {
+				burst(level, BLUE, x, y, z, 10, 0.35);
+				burst(level, ParticleTypes.ENCHANTED_HIT, x, y, z, 5, 0.3);
+				sound(level, x, y, z, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 1.4f);
+			}
+			case FxPayload.IMPACT -> {
+				// Impacto Ressonante (super crítico): clarão duplo, onda sônica, dois anéis de choque,
+				// espiral de faíscas pretas e vermelhas, estalo e trovão agudo.
+				level.addParticle(ParticleTypes.FLASH, x, y, z, 0, 0, 0);
+				level.addParticle(ParticleTypes.FLASH, x, y + 0.2, z, 0, 0, 0);
+				level.addParticle(ParticleTypes.SONIC_BOOM, x, y, z, 0, 0, 0);
+				level.addParticle(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 0, 0, 0);
+				shockRing(level, RED, x, y, z, 28, 0.55);
+				shockRing(level, BLACK, x, y - 0.3, z, 28, 0.4);
+				spiral(level, x, y, z);
+				burst(level, ParticleTypes.CRIT, x, y, z, 24, 0.9);
+				burst(level, ParticleTypes.ENCHANTED_HIT, x, y, z, 16, 0.8);
+				sound(level, x, y, z, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.8f);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_CRIT, 1.2f, 0.6f);
+				sound(level, x, y, z, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.35f, 2.0f);
+				sound(level, x, y, z, SoundEvents.ANVIL_LAND, 0.35f, 1.6f);
+			}
+			case FxPayload.DIVERGENT -> {
+				level.addParticle(ParticleTypes.SWEEP_ATTACK, x, y, z, 0, 0, 0);
+				burst(level, BLUE, x, y, z, 14, 0.5);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.6f);
+			}
+			case FxPayload.DODGE -> {
+				burst(level, ParticleTypes.CLOUD, x, y, z, 6, 0.3);
+				sound(level, x, y, z, SoundEvents.PHANTOM_FLAP, 0.6f, 1.7f);
+			}
+			case FxPayload.FIST_PRIME -> {
+				burst(level, BLUE, x, y, z, 8, 0.4);
+				sound(level, x, y, z, SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.5f);
+			}
+			case FxPayload.BLOCK_HIT -> {
+				burst(level, ParticleTypes.CRIT, x, y, z, 6, 0.6);
+				sound(level, x, y, z, SoundEvents.SHIELD_BLOCK, 0.8f, 1.3f);
+			}
+			case FxPayload.DASH_STRIKE -> {
+				// Investida: estouro, anel de poeira dourada e estrondo grave.
+				level.addParticle(ParticleTypes.EXPLOSION, x, y, z, 0, 0, 0);
+				ring(level, GOLD, x, y - 0.4, z, 18, 1.1);
+				burst(level, ParticleTypes.CRIT, x, y, z, 14, 0.8);
+				sound(level, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.6f);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_STRONG, 1f, 0.7f);
+			}
+			case FxPayload.PARRY -> {
+				// Aparada: clarão branco, faíscas e um "clang" metálico agudo.
+				level.addParticle(ParticleTypes.FLASH, x, y, z, 0, 0, 0);
+				shockRing(level, ParticleTypes.END_ROD, x, y, z, 16, 0.3);
+				burst(level, ParticleTypes.ELECTRIC_SPARK, x, y, z, 18, 0.7);
+				sound(level, x, y, z, SoundEvents.ANVIL_PLACE, 0.6f, 2.0f);
+				sound(level, x, y, z, SoundEvents.BELL_BLOCK, 0.8f, 1.8f);
+			}
+			case FxPayload.PARRY_PUNISH -> {
+				burst(level, ParticleTypes.ELECTRIC_SPARK, x, y, z, 14, 0.8);
+				burst(level, RED, x, y, z, 12, 0.6);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.5f);
+			}
+			case FxPayload.GUARD_BREAK -> {
+				burst(level, ParticleTypes.CRIT, x, y, z, 16, 0.8);
+				burst(level, ParticleTypes.SMOKE, x, y, z, 10, 0.6);
+				sound(level, x, y, z, SoundEvents.SHIELD_BREAK, 1f, 0.8f);
+			}
+			case FxPayload.HEAVY_HIT -> {
+				level.addParticle(ParticleTypes.SWEEP_ATTACK, x, y, z, 0, 0, 0);
+				burst(level, ParticleTypes.CRIT, x, y, z, 10, 0.7);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_STRONG, 1f, 0.6f);
+			}
+			case FxPayload.COMBO_FINISH -> {
+				shockRing(level, GOLD, x, y, z, 20, 0.35);
+				burst(level, ParticleTypes.ENCHANTED_HIT, x, y, z, 14, 0.8);
+				sound(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 0.8f);
+				sound(level, x, y, z, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 0.6f);
+			}
+			case FxPayload.SHAKE -> startShake(x);
+			case FxPayload.FOCUS_LOST -> {
+				burst(level, ParticleTypes.SMOKE, x, y, z, 8, 0.5);
+				sound(level, x, y, z, SoundEvents.BEACON_DEACTIVATE, 0.5f, 1.8f);
+			}
+			default -> {
+			}
+		}
+	}
+
+	/**
+	 * Por tick do cliente: aura do reforço e brilho do Punho Divergente preparado.
+	 * Laço indexado pelos jogadores do mundo; o estado vem de um mapa de int (sem alocação).
+	 */
+	public static void tick(Minecraft mc) {
+		ClientLevel level = mc.level;
+		LocalPlayer self = mc.player;
+		if (level == null || self == null || !ClientSorcererState.hasAnyEntityFlags()) {
+			return;
+		}
+		long t = ClientSorcererState.clientTick;
+		boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+		RandomSource r = level.random;
+		List<AbstractClientPlayer> players = level.players();
+		for (int i = 0, n = players.size(); i < n; i++) {
+			AbstractClientPlayer p = players.get(i);
+			int flags = ClientSorcererState.entityFlags(p.getId());
+			if (flags == 0 || p.isInvisible() || p.isSpectator()) {
+				continue;
+			}
+			boolean isSelfFp = p == self && firstPerson;
+			if ((flags & EntityFlagsPayload.REINFORCE) != 0 && (t & 1) == 0) {
+				DustParticleOptions aura = AURA_TONE[AuraRender.tone(flags)];
+				int count = isSelfFp ? 1 : 2;
+				float maxY = isSelfFp ? 1.1f : p.getBbHeight();
+				for (int k = 0; k < count; k++) {
+					double a = r.nextDouble() * Math.PI * 2;
+					double radius = 0.45 + r.nextDouble() * 0.15;
+					level.addParticle(aura, p.getX() + Math.cos(a) * radius, p.getY() + r.nextDouble() * maxY,
+							p.getZ() + Math.sin(a) * radius, 0, 0.04, 0);
+				}
+			}
+			if (isSelfFp && (flags & EntityFlagsPayload.REINFORCE) != 0) {
+				firstPersonAura(level, p, AuraRender.tone(flags), r);
+			}
+			if ((flags & EntityFlagsPayload.FIST) != 0) {
+				fistGlow(level, p, isSelfFp, r);
+			}
+		}
+	}
+
+	/**
+	 * Reforço em primeira pessoa: fiapos de energia entrando pelas bordas do campo de visão (perto da
+	 * câmera, nunca no centro) e um brilho na mão. Poucas partículas por tick, e pequenas.
+	 */
+	private static void firstPersonAura(ClientLevel level, AbstractClientPlayer p, int tone, RandomSource r) {
+		float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+		float pitch = p.getXRot() * Mth.DEG_TO_RAD;
+		double fx = -Mth.sin(yaw) * Mth.cos(pitch);
+		double fy = -Mth.sin(pitch);
+		double fz = Mth.cos(yaw) * Mth.cos(pitch);
+		double rx = -Mth.cos(yaw);
+		double rz = -Mth.sin(yaw);
+		// "Cima" da câmera = direita × frente.
+		double ux = -rz * fy;
+		double uy = rz * fx - rx * fz;
+		double uz = rx * fy;
+		DustParticleOptions wisp = FP_WISP_TONE[tone];
+		double ex = p.getX();
+		double ey = p.getEyeY();
+		double ez = p.getZ();
+		for (int k = 0; k < 2; k++) {
+			double side = r.nextBoolean() ? 1 : -1;
+			double lat = side * (0.55 + r.nextDouble() * 0.35);
+			double up = (r.nextDouble() - 0.5) * 0.9;
+			double fwd = 0.8 + r.nextDouble() * 0.5;
+			double x = ex + fx * fwd + rx * lat + ux * up;
+			double y = ey + fy * fwd + uy * up - 0.1;
+			double z = ez + fz * fwd + rz * lat + uz * up;
+			// Sobe e puxa de leve para fora da tela, como a energia escorrendo.
+			level.addParticle(wisp, x, y, z, rx * lat * 0.03, 0.035 + r.nextDouble() * 0.02, rz * lat * 0.03);
+		}
+		double hx = ex + fx * 0.55 + rx * 0.32;
+		double hy = ey + fy * 0.55 - 0.32;
+		double hz = ez + fz * 0.55 + rz * 0.32;
+		level.addParticle(FP_HAND_TONE[tone], hx + (r.nextDouble() - 0.5) * 0.16,
+				hy + (r.nextDouble() - 0.5) * 0.12, hz + (r.nextDouble() - 0.5) * 0.16, 0, 0.025, 0);
+	}
+
+	/** Partículas azuis na mão direita enquanto o Punho Divergente estiver preparado. */
+	private static void fistGlow(ClientLevel level, AbstractClientPlayer p, boolean firstPerson, RandomSource r) {
+		double hx;
+		double hy;
+		double hz;
+		if (firstPerson) {
+			// Diante da câmera, embaixo à direita, onde a mão aparece em primeira pessoa.
+			float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+			float pitch = p.getXRot() * Mth.DEG_TO_RAD;
+			double fx = -Mth.sin(yaw) * Mth.cos(pitch);
+			double fy = -Mth.sin(pitch);
+			double fz = Mth.cos(yaw) * Mth.cos(pitch);
+			double rx = -Mth.cos(yaw);
+			double rz = -Mth.sin(yaw);
+			hx = p.getX() + fx * 0.55 + rx * 0.32;
+			hy = p.getEyeY() + fy * 0.55 - 0.32;
+			hz = p.getZ() + fz * 0.55 + rz * 0.32;
+		} else {
+			float yaw = p.yBodyRot * Mth.DEG_TO_RAD;
+			double fx = -Mth.sin(yaw);
+			double fz = Mth.cos(yaw);
+			double rx = -Mth.cos(yaw);
+			double rz = -Mth.sin(yaw);
+			hx = p.getX() + rx * 0.38 + fx * 0.1;
+			hy = p.getY() + p.getBbHeight() * 0.42;
+			hz = p.getZ() + rz * 0.38 + fz * 0.1;
+		}
+		for (int k = 0; k < 2; k++) {
+			level.addParticle(FIST_GLOW, hx + (r.nextDouble() - 0.5) * 0.12, hy + (r.nextDouble() - 0.5) * 0.12,
+					hz + (r.nextDouble() - 0.5) * 0.12, 0, 0.02, 0);
+		}
+	}
+
+	// ---------- Tremor de câmera ----------
+	private static long shakeStart;
+	private static float shakeIntensity;
+	private static final long SHAKE_MS = 260L;
+
+	private static void startShake(double intensity) {
+		shakeStart = Util.getMillis();
+		shakeIntensity = (float) intensity;
+	}
+
+	public static boolean shaking() {
+		return shakeIntensity > 0f && Util.getMillis() - shakeStart < SHAKE_MS;
+	}
+
+	private static float shakeAmount() {
+		float t = (Util.getMillis() - shakeStart) / (float) SHAKE_MS;
+		return shakeIntensity * (1f - t) * (1f - t);
+	}
+
+	public static float shakeYaw() {
+		return Mth.sin(Util.getMillis() * 0.09f) * shakeAmount();
+	}
+
+	public static float shakePitch() {
+		return Mth.cos(Util.getMillis() * 0.11f) * shakeAmount();
+	}
+
+	/** Anel que se expande na horizontal (onda de choque). */
+	private static void shockRing(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double speed) {
+		for (int i = 0; i < count; i++) {
+			double a = i * (Math.PI * 2 / count);
+			level.addParticle(particle, x, y, z, Math.cos(a) * speed, 0.01, Math.sin(a) * speed);
+		}
+	}
+
+	/** Espiral subindo de faíscas pretas e vermelhas. */
+	private static void spiral(ClientLevel level, double x, double y, double z) {
+		for (int i = 0; i < 24; i++) {
+			double a = i * 0.55;
+			double r = 0.25 + i * 0.03;
+			level.addParticle((i & 1) == 0 ? RED : BLACK, x + Math.cos(a) * r, y - 0.5 + i * 0.05, z + Math.sin(a) * r,
+					Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15);
+		}
+	}
+
+	private static void ring(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double radius) {
+		for (int i = 0; i < count; i++) {
+			double a = i * (Math.PI * 2 / count);
+			double cx = Math.cos(a);
+			double cz = Math.sin(a);
+			level.addParticle(particle, x + cx * radius * 0.3, y, z + cz * radius * 0.3, cx * 0.25, 0.02, cz * 0.25);
+		}
+	}
+
+	private static void burst(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double spread) {
+		RandomSource r = level.random;
+		for (int i = 0; i < count; i++) {
+			level.addParticle(particle, x + (r.nextDouble() - 0.5) * spread, y + (r.nextDouble() - 0.5) * spread,
+					z + (r.nextDouble() - 0.5) * spread, (r.nextDouble() - 0.5) * 0.3, (r.nextDouble() - 0.5) * 0.3,
+					(r.nextDouble() - 0.5) * 0.3);
+		}
+	}
+
+	private static void sound(ClientLevel level, double x, double y, double z, SoundEvent sound, float volume, float pitch) {
+		level.playLocalSound(x, y, z, sound, SoundSource.PLAYERS, volume, pitch, false);
+	}
+}

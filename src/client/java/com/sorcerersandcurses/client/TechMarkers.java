@@ -1,0 +1,298 @@
+package com.sorcerersandcurses.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.sorcerersandcurses.SorcerersMod;
+import com.sorcerersandcurses.client.gui.Ui;
+import com.sorcerersandcurses.logic.Origins;
+import com.sorcerersandcurses.logic.Techniques;
+import com.sorcerersandcurses.net.TechHitPayload;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.Util;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import org.joml.Vector3f;
+
+/**
+ * Indicador de efeito das técnicas.
+ *
+ * <ul>
+ *   <li>Num alvo: o nome da técnica, na cor da família, sobe sobre a cabeça e some em ~1 s; um anel de
+ *       partículas marca o chão do alvo.</li>
+ *   <li>Em si mesmo: um flash curto nas bordas da tela e um selo no HUD (acima dos slots) com o tempo
+ *       restante.</li>
+ * </ul>
+ * Pools fixos em arrays primitivos; textos por técnica montados uma vez. Por quadro, só aritmética.
+ */
+public final class TechMarkers {
+	private static final int CAPACITY = 24;
+	private static final long LIFE_MS = 1050L;
+	private static final int SELF_SLOTS = 6;
+	private static final long FLASH_MS = 320L;
+	private static final ResourceLocation VIGNETTE = SorcerersMod.id("textures/gui/aura_vignette.png");
+
+	/** Cor de cada família de técnica inata. */
+	private static final int[] FAMILY_COLORS = {0xFFD6D9E0, 0xFFFF8A3A, 0xFF9BC46A, 0xFFE8C547, 0xFF9FE3FF, 0xFFB7A6C4,
+			0xFFB8F0D8, 0xFFFF4D5E, 0xFF8FD8FF, 0xFFC9A27A, 0xFF6FCF5A, 0xFFD97A9A, 0xFFFFC85A, 0xFF9CD23A, 0xFFF0703A};
+	private static final FormattedCharSequence[] NAMES = new FormattedCharSequence[Techniques.COUNT];
+	private static final int[] NAME_W = new int[Techniques.COUNT];
+	private static final Component[] SHORT = new Component[Techniques.COUNT];
+	private static final DustParticleOptions[] DUST = new DustParticleOptions[Techniques.COUNT];
+
+	// Rótulos no mundo
+	private static final int[] ENTITY = new int[CAPACITY];
+	private static final byte[] TECH = new byte[CAPACITY];
+	private static final long[] START = new long[CAPACITY];
+	private static final float[] LX = new float[CAPACITY];
+	private static final float[] LY = new float[CAPACITY];
+	private static final float[] LZ = new float[CAPACITY];
+	private static final boolean[] LIVE = new boolean[CAPACITY];
+	private static int next;
+	private static int alive;
+
+	// Efeitos em si mesmo
+	private static final int[] SELF_TECH = new int[SELF_SLOTS];
+	private static final long[] SELF_START = new long[SELF_SLOTS];
+	private static final long[] SELF_END = new long[SELF_SLOTS];
+	private static final int[] SELF_SHOWN = new int[SELF_SLOTS];
+	private static final String[] SELF_TEXT = new String[SELF_SLOTS];
+	private static long flashStart = -FLASH_MS;
+	private static int flashColor;
+
+	private TechMarkers() {}
+
+	/** Cor da técnica: família para as inatas, azul amaldiçoado/dourado para os fundamentos. */
+	/** Cor de uma família de técnica inata. */
+	public static int familyColor(int f) {
+		return f >= 0 && f < FAMILY_COLORS.length ? FAMILY_COLORS[f] : Ui.CURSED_BLUE;
+	}
+
+	public static int color(int tech) {
+		if (Techniques.isInnate(tech)) {
+			int f = Techniques.family(tech);
+			return f >= 0 && f < Origins.INNATE_COUNT ? FAMILY_COLORS[f] : Ui.CURSED_BLUE;
+		}
+		return switch (tech) {
+			case Techniques.DIVERGENT_FIST -> Ui.GOLD;
+			case Techniques.REINFORCE -> 0xFF6FD3FF;
+			case Techniques.DODGE -> 0xFFB8C4D8;
+			default -> Ui.CURSED_BLUE;
+		};
+	}
+
+	public static Component shortName(int tech) {
+		if (SHORT[tech] == null) {
+			SHORT[tech] = Component.translatable("technique.sorcerers." + Techniques.KEYS[tech] + ".short");
+		}
+		return SHORT[tech];
+	}
+
+	public static void handle(TechHitPayload p) {
+		Minecraft mc = Minecraft.getInstance();
+		int tech = p.tech();
+		if (mc.player == null || mc.level == null || !Techniques.valid(tech)) {
+			return;
+		}
+		long now = Util.getMillis();
+		if (p.entityId() == mc.player.getId()) {
+			addSelf(tech, now, p.ticks());
+			return;
+		}
+		Entity e = mc.level.getEntity(p.entityId());
+		if (e == null) {
+			return;
+		}
+		if (NAMES[tech] == null) {
+			int c = color(tech);
+			NAMES[tech] = Component.literal("◈ ").append(Component.translatable("technique.sorcerers." + Techniques.KEYS[tech]))
+					.getVisualOrderText();
+			NAME_W[tech] = mc.font.width(NAMES[tech]);
+			DUST[tech] = new DustParticleOptions(new Vector3f(((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f), 1.1f);
+		}
+		int i = next;
+		next = (next + 1) % CAPACITY;
+		ENTITY[i] = e.getId();
+		TECH[i] = (byte) tech;
+		START[i] = now;
+		LX[i] = (float) e.getX();
+		LY[i] = (float) (e.getY() + e.getBbHeight());
+		LZ[i] = (float) e.getZ();
+		LIVE[i] = true;
+		alive = CAPACITY;
+		// Selo no chão: anel de partículas na cor da técnica.
+		double r = e.getBbWidth() * 0.6 + 0.45;
+		for (int k = 0; k < 18; k++) {
+			double a = k * (Math.PI * 2 / 18);
+			mc.level.addParticle(DUST[tech], e.getX() + Math.cos(a) * r, e.getY() + 0.08, e.getZ() + Math.sin(a) * r, 0, 0.01, 0);
+		}
+	}
+
+	private static void addSelf(int tech, long now, int ticks) {
+		flashStart = now;
+		flashColor = color(tech);
+		if (ticks <= 0) {
+			return;
+		}
+		// Mesma técnica renova; senão ocupa um selo livre ou o que acaba primeiro.
+		int slot = -1;
+		long soonest = Long.MAX_VALUE;
+		int soonestSlot = 0;
+		for (int s = 0; s < SELF_SLOTS; s++) {
+			if (SELF_END[s] > now && SELF_TECH[s] == tech) {
+				slot = s;
+				break;
+			}
+			if (SELF_END[s] <= now && slot < 0) {
+				slot = s;
+			}
+			if (SELF_END[s] < soonest) {
+				soonest = SELF_END[s];
+				soonestSlot = s;
+			}
+		}
+		if (slot < 0) {
+			slot = soonestSlot;
+		}
+		SELF_TECH[slot] = tech;
+		SELF_START[slot] = now;
+		SELF_END[slot] = now + ticks * 50L;
+		SELF_SHOWN[slot] = -1;
+	}
+
+	/** WorldRenderEvents.AFTER_ENTITIES: rótulos sobre os alvos. */
+	public static void render(WorldRenderContext context) {
+		if (alive == 0) {
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		PoseStack pose = context.matrixStack();
+		if (pose == null || mc.level == null) {
+			return;
+		}
+		Camera camera = context.camera();
+		var cam = camera.getPosition();
+		Font font = mc.font;
+		MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+		long now = Util.getMillis();
+		float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+		int live = 0;
+		for (int i = 0; i < CAPACITY; i++) {
+			if (!LIVE[i]) {
+				continue;
+			}
+			float t = (now - START[i]) / (float) LIFE_MS;
+			if (t >= 1f) {
+				LIVE[i] = false;
+				continue;
+			}
+			live++;
+			// Acompanha o alvo enquanto ele existir.
+			Entity e = mc.level.getEntity(ENTITY[i]);
+			if (e != null) {
+				LX[i] = (float) Mth.lerp(partial, e.xOld, e.getX());
+				LY[i] = (float) (Mth.lerp(partial, e.yOld, e.getY()) + e.getBbHeight());
+				LZ[i] = (float) Mth.lerp(partial, e.zOld, e.getZ());
+			}
+			int tech = TECH[i];
+			float rise = 0.35f + 0.55f * (1f - (1f - t) * (1f - t));
+			float pop = t < 0.1f ? 1f + (0.1f - t) / 0.1f * 0.5f : 1f;
+			float alpha = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+			int a = Mth.clamp(Math.round(alpha * 255f), 8, 255);
+			float scale = 0.022f * pop;
+			pose.pushPose();
+			pose.translate(LX[i] - cam.x, LY[i] + rise - cam.y, LZ[i] - cam.z);
+			pose.mulPose(camera.rotation());
+			pose.scale(scale, -scale, scale);
+			font.drawInBatch8xOutline(NAMES[tech], -NAME_W[tech] / 2f, 0f, (a << 24) | (color(tech) & 0xFFFFFF),
+					(a << 24) | 0x140608, pose.last().pose(), buffers, 0xF000F0);
+			pose.popPose();
+		}
+		buffers.endBatch();
+		alive = live;
+	}
+
+	/** Flash nas bordas da tela ao ativar um efeito em si mesmo. */
+	public static void drawFlash(GuiGraphics g) {
+		long dt = Util.getMillis() - flashStart;
+		if (dt >= FLASH_MS) {
+			return;
+		}
+		float k = 1f - dt / (float) FLASH_MS;
+		int w = g.guiWidth();
+		int h = g.guiHeight();
+		RenderSystem.enableBlend();
+		RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+		RenderSystem.depthMask(false);
+		g.setColor(((flashColor >> 16) & 0xFF) / 255f, ((flashColor >> 8) & 0xFF) / 255f, (flashColor & 0xFF) / 255f, 0.55f * k * k);
+		g.blit(VIGNETTE, 0, 0, w, h, 0f, 0f, 256, 256, 256, 256);
+		g.setColor(1f, 1f, 1f, 1f);
+		RenderSystem.depthMask(true);
+		RenderSystem.defaultBlendFunc();
+		RenderSystem.disableBlend();
+	}
+
+	/**
+	 * Selos dos efeitos ativos em si mesmo, da direita para a esquerda terminando em {@code right}, com a
+	 * base em {@code bottom}. Retorna quantos foram desenhados.
+	 */
+	public static int drawSelf(GuiGraphics g, Font font, int right, int bottom) {
+		long now = Util.getMillis();
+		int x = right;
+		int count = 0;
+		for (int s = 0; s < SELF_SLOTS; s++) {
+			if (SELF_END[s] <= now) {
+				continue;
+			}
+			int tech = SELF_TECH[s];
+			int color = color(tech);
+			long left = SELF_END[s] - now;
+			int tenths = (int) ((left + 99) / 100);
+			if (tenths != SELF_SHOWN[s]) {
+				SELF_SHOWN[s] = tenths;
+				SELF_TEXT[s] = tenths >= 100 ? (tenths / 10) + "s" : (tenths / 10) + "." + (tenths % 10);
+			}
+			int size = 16;
+			x -= size;
+			int y = bottom - size;
+			float frac = (float) left / Math.max(1L, SELF_END[s] - SELF_START[s]);
+			// Selo redondo (losango) com a técnica e o tempo embaixo; pisca no último segundo.
+			boolean blink = left < 1000 && (now / 120) % 2 == 0;
+			Ui.diamond(g, x + size / 2, y + size / 2, size / 2, 0xE00B0B10);
+			Ui.diamond(g, x + size / 2, y + size / 2, size / 2 - 1, Ui.alpha(color, blink ? 0x50 : 0xB0));
+			Ui.diamond(g, x + size / 2, y + size / 2, size / 2 - 3, 0xF00B0B10);
+			// Arco de tempo restante: barra fina embaixo.
+			g.fill(x, bottom + 1, x + size, bottom + 2, 0x80000000);
+			g.fill(x, bottom + 1, x + Math.round(size * frac), bottom + 2, color);
+			Component name = shortName(tech);
+			float nw = font.width(name) * 0.5f;
+			Ui.scaledText(g, font, name, x + (size - nw) / 2f, y + 6, 0.5f, 0xFFFFFFFF, false);
+			String text = SELF_TEXT[s];
+			float tw = font.width(text) * 0.5f;
+			Ui.scaledText(g, font, text, x + (size - tw) / 2f, bottom + 3, 0.5f, color, true);
+			x -= 3;
+			count++;
+		}
+		return count;
+	}
+
+	public static void clear() {
+		for (int i = 0; i < CAPACITY; i++) {
+			LIVE[i] = false;
+		}
+		for (int s = 0; s < SELF_SLOTS; s++) {
+			SELF_END[s] = 0;
+		}
+		alive = 0;
+		flashStart = -FLASH_MS;
+	}
+}
