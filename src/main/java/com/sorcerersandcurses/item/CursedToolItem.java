@@ -46,11 +46,25 @@ public final class CursedToolItem extends SwordItem {
 	}
 
 	@Override
+	public Component getName(ItemStack stack) {
+		int refine = CursedTools.refineLevel(stack);
+		if (refine > 0) {
+			return super.getName(stack).copy().append(Component.literal(" [+" + refine + "]").withStyle(ChatFormatting.GOLD));
+		}
+		return super.getName(stack);
+	}
+
+	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		tooltip.add(Component.translatable("item.sorcerers." + CursedTools.KEYS[tool] + ".desc").withStyle(ChatFormatting.GRAY));
 		tooltip.add(Component.translatable("item.sorcerers.cursed_tool.grade",
 				Component.translatable("grade.sorcerers." + com.sorcerersandcurses.logic.Grade.KEYS[CursedTools.MIN_GRADE[tool]]))
 				.withStyle(ChatFormatting.DARK_PURPLE));
+		int refine = CursedTools.refineLevel(stack);
+		if (refine > 0) {
+			tooltip.add(Component.translatable("item.sorcerers.cursed_tool.refine", refine, Math.round(refine * CursedTools.REFINE_STEP * 100f))
+					.withStyle(ChatFormatting.AQUA));
+		}
 		int kills = CursedTools.kills(stack);
 		if (kills > 0) {
 			tooltip.add(Component.translatable("item.sorcerers.cursed_tool.kills", kills).withStyle(ChatFormatting.GOLD));

@@ -55,6 +55,24 @@ public final class SorcererEntities {
 					.clientTrackingRange(8)
 					.build("quest_npc"));
 
+	/** Espírito Amaldiçoado próprio (Errante, Elite Marcada e Portador de Dedo). */
+	public static final EntityType<CursedSpiritEntity> CURSED_SPIRIT = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE, SorcerersMod.id("cursed_spirit"),
+			EntityType.Builder.<CursedSpiritEntity>of(CursedSpiritEntity::new, MobCategory.MONSTER)
+					.sized(0.6f, 1.95f)
+					.clientTrackingRange(8)
+					.build("cursed_spirit"));
+
+	/** Parceiro de Sparring não-letal na Escola Jujutsu (não salvo no mundo). */
+	public static final EntityType<com.sorcerersandcurses.quest.SparringEntity> SPARRING_PARTNER = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE, SorcerersMod.id("sparring_partner"),
+			EntityType.Builder.<com.sorcerersandcurses.quest.SparringEntity>of(
+					com.sorcerersandcurses.quest.SparringEntity::new, MobCategory.MISC)
+					.sized(0.6f, 1.8f)
+					.noSave()
+					.clientTrackingRange(8)
+					.build("sparring_partner"));
+
 	private SorcererEntities() {}
 
 	public static void init() {
@@ -62,5 +80,11 @@ public final class SorcererEntities {
 		FabricDefaultAttributeRegistry.register(DECOY, DecoyEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(TRAINING_DUMMY, TrainingDummyEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(QUEST_NPC, com.sorcerersandcurses.quest.QuestNpcEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(CURSED_SPIRIT, CursedSpiritEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SPARRING_PARTNER, com.sorcerersandcurses.quest.SparringEntity.createAttributes());
+		net.minecraft.world.entity.SpawnPlacements.register(CURSED_SPIRIT,
+				net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+				net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules);
 	}
 }

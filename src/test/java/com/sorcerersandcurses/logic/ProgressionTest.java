@@ -101,7 +101,7 @@ class ProgressionTest {
 	@Test
 	void healthRegenScalesWithEndurance() {
 		assertEquals(0.25f, AttrFormulas.healthRegenPerSecond(0f), 1e-6);
-		assertEquals(0.85f, AttrFormulas.healthRegenPerSecond(50f), 1e-6);
+		assertEquals(1.15f, AttrFormulas.healthRegenPerSecond(50f), 1e-6);
 		assertTrue(AttrFormulas.healthRegenPerSecond(Progression.effective(100)) > AttrFormulas.healthRegenPerSecond(50f));
 	}
 
@@ -114,5 +114,7 @@ class ProgressionTest {
 		assertEquals(40 * Progression.BOSS_XP_MULT, Progression.killXp(100f, true), "chefe vale mais");
 		assertEquals(Progression.BOSS_XP_CAP, Progression.killXp(600f, true), "teto de chefe");
 		assertTrue(Progression.killXp(80f, false) > Progression.killXp(20f, false));
+		assertEquals(2, Progression.killXp(20f, false, true), "spawner dá 25% do XP (8 * 0.25 = 2)");
+		assertEquals(1, Progression.killXp(4f, false, true), "mínimo de 1 XP para mob fraco de spawner");
 	}
 }

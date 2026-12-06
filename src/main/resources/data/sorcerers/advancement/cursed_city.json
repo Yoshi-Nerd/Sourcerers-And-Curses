@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "sorcerers:mission_board"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.cursed_city.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.cursed_city.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -3,10 +3,14 @@ package com.sorcerersandcurses.player;
 import com.mojang.serialization.Codec;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.ClassTree;
+import com.sorcerersandcurses.logic.Fame;
 import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.Karma;
+import com.sorcerersandcurses.logic.MissionBoard;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.Progression;
 import com.sorcerersandcurses.logic.Quests;
+import com.sorcerersandcurses.logic.SkillTree;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.Techniques;
 import net.minecraft.nbt.CompoundTag;
@@ -17,7 +21,7 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class SorcererDataNbt {
 	/** Versão do formato salvo, para migrações futuras. */
-	public static final int FORMAT_VERSION = 7;
+	public static final int FORMAT_VERSION = 18;
 
 	public static final Codec<SorcererData> CODEC = CompoundTag.CODEC.xmap(SorcererDataNbt::read, SorcererDataNbt::write);
 
@@ -30,6 +34,7 @@ public final class SorcererDataNbt {
 		t.putInt("xp", d.xp);
 		t.putInt("unspent", d.unspentPoints);
 		t.putInt("tp", d.trainingPoints);
+		t.putInt("yen", d.yen);
 		t.putInt("purchased", d.purchasedPoints);
 		t.putIntArray("attrs", d.attributes);
 		t.putByte("race", d.race);
@@ -51,6 +56,30 @@ public final class SorcererDataNbt {
 		t.putIntArray("questProg", d.questProgress);
 		t.putLong("questsDone", d.questsDone);
 		t.putIntArray("questAnchor", new int[] {d.questAnchorX, d.questAnchorY, d.questAnchorZ, d.questAnchorSet ? 1 : 0});
+		t.putLong("boardDay", d.boardDay);
+		t.putInt("boardNonce", d.boardNonce);
+		byte[] offers = new byte[MissionBoard.OFFERS * 4];
+		for (int i = 0; i < MissionBoard.OFFERS; i++) {
+			offers[i * 4] = d.boardType[i];
+			offers[i * 4 + 1] = d.boardGrade[i];
+			offers[i * 4 + 2] = d.boardMods[i];
+			offers[i * 4 + 3] = d.boardArg[i];
+		}
+		t.putByteArray("boardOffers", offers);
+		t.putByteArray("boardState", d.boardState);
+		t.putIntArray("boardProg", new int[] {d.boardActive, d.boardStage, d.boardProgress});
+		t.putIntArray("boardAnchor", new int[] {d.boardAnchorX, d.boardAnchorY, d.boardAnchorZ, d.boardAnchorSet ? 1 : 0});
+		t.putInt("boardRerolls", d.boardRerolls);
+		t.putBoolean("boardBonus", d.boardBonusClaimed);
+		t.putInt("karma", d.karma);
+		t.putInt("fame", d.fame);
+		t.putInt("bonusSkillPts", d.bonusSkillPoints);
+		t.putByteArray("skillRanks", d.skillRanks);
+		t.putByte("activeVows", d.activeVows);
+		t.putByteArray("mentorStage", d.mentorStage);
+		t.putIntArray("mentorProg", d.mentorProgress);
+		t.putByte("trackedSide", d.trackedSideQuest);
+		t.putInt("dialogChoices", d.dialogChoices);
 		return t;
 	}
 
@@ -63,6 +92,7 @@ public final class SorcererDataNbt {
 		d.xp = Math.max(0, t.getInt("xp"));
 		d.unspentPoints = Math.max(0, t.getInt("unspent"));
 		d.trainingPoints = Math.max(0, t.getInt("tp"));
+		d.yen = Math.max(0, t.getInt("yen"));
 		d.purchasedPoints = Math.max(0, t.getInt("purchased"));
 		int[] attrs = t.getIntArray("attrs");
 		for (int i = 0; i < Attr.COUNT && i < attrs.length; i++) {
@@ -130,6 +160,83 @@ public final class SorcererDataNbt {
 				d.questAnchorSet = anchor[3] != 0;
 			}
 		}
+		// Formato 8 (Fase 4.5): quadro de missões. Formato anterior fica com boardDay = -1 e sorteia no próximo passo.
+		if (t.contains("boardDay")) {
+			d.boardDay = t.getLong("boardDay");
+			d.boardNonce = t.getInt("boardNonce");
+			byte[] offers = t.getByteArray("boardOffers");
+			byte[] states = t.getByteArray("boardState");
+			int[] bProg = t.getIntArray("boardProg");
+			boolean valid = offers.length == MissionBoard.OFFERS * 4 && states.length == MissionBoard.OFFERS && bProg.length == 3;
+			if (valid) {
+				for (int i = 0; i < MissionBoard.OFFERS; i++) {
+					byte type = offers[i * 4];
+					byte grade = offers[i * 4 + 1];
+					byte mods = offers[i * 4 + 2];
+					byte arg = offers[i * 4 + 3];
+					byte st = states[i];
+					if (!MissionBoard.validType(type) || !MissionBoard.validState(st)) {
+						valid = false;
+						break;
+					}
+					d.boardType[i] = type;
+					d.boardGrade[i] = (byte) Grade.clamp(grade);
+					d.boardMods[i] = (byte) (mods & 0x0F);
+					d.boardArg[i] = arg;
+					d.boardState[i] = st;
+				}
+			}
+			if (valid) {
+				int active = bProg[0];
+				if (active != MissionBoard.NONE && (!MissionBoard.validSlot(active) || d.boardState[active] != MissionBoard.ACTIVE)) {
+					valid = false;
+				} else {
+					d.boardActive = active;
+					d.boardStage = (byte) Math.max(0, Math.min(1, bProg[1]));
+					d.boardProgress = Math.max(0, bProg[2]);
+				}
+			}
+			if (valid) {
+				int[] bAnchor = t.getIntArray("boardAnchor");
+				if (bAnchor.length == 4) {
+					d.boardAnchorX = bAnchor[0];
+					d.boardAnchorY = bAnchor[1];
+					d.boardAnchorZ = bAnchor[2];
+					d.boardAnchorSet = bAnchor[3] != 0;
+				}
+				d.boardRerolls = Math.max(0, t.getInt("boardRerolls"));
+				d.boardBonusClaimed = t.getBoolean("boardBonus");
+			} else {
+				MissionBoard.reset(d);
+			}
+		}
+		// Formato 9 (Fase 4.5 v1): Karma (padrão 50 Neutro) e Fama/Reconhecimento (padrão 0).
+		d.karma = t.contains("karma") ? Karma.clamp(t.getInt("karma")) : Karma.DEFAULT;
+		d.fame = Fame.clamp(t.getInt("fame"));
+		// Formato 10 (Fase 10): Árvore de Habilidades Completa (44 nós + pontos bônus).
+		d.bonusSkillPoints = Math.max(0, t.getInt("bonusSkillPts"));
+		byte[] skills = t.getByteArray("skillRanks");
+		for (int i = 0; i < SkillTree.TOTAL_NODES && i < skills.length; i++) {
+			d.skillRanks[i] = (byte) Math.max(0, Math.min(SkillTree.def(i).maxRank(), skills[i]));
+		}
+		// Formato 12 (Fase 6.5): bitmask de Votos Vinculantes ativos.
+		d.activeVows = (byte) (t.getByte("activeVows") & ((1 << com.sorcerersandcurses.logic.BindingVows.COUNT) - 1));
+		// Formato 13 (Fase 6.5 Bloco B): progresso independente das 3 side-quests de Professores NPC.
+		byte[] mStage = t.getByteArray("mentorStage");
+		int[] mProg = t.getIntArray("mentorProg");
+		for (int i = 0; i < com.sorcerersandcurses.logic.MentorQuests.COUNT; i++) {
+			if (i < mStage.length) {
+				d.mentorStage[i] = (byte) Math.max(0, Math.min(com.sorcerersandcurses.logic.MentorQuests.STAGE_DONE, mStage[i]));
+			}
+			if (i < mProg.length) {
+				d.mentorProgress[i] = Math.max(0, mProg[i]);
+			}
+		}
+		if (t.contains("trackedSide")) {
+			byte tr = t.getByte("trackedSide");
+			d.trackedSideQuest = com.sorcerersandcurses.logic.MentorQuests.valid(tr) ? tr : com.sorcerersandcurses.logic.MentorQuests.NONE;
+		}
+		d.dialogChoices = t.getInt("dialogChoices"); // formato 18; saves antigos = nenhuma escolha feita
 		d.markAttributesDirty();
 		if (format <= 5) {
 			Origins.migrateCurse(d);

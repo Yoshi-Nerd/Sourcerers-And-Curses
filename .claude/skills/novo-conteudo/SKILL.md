@@ -11,6 +11,6 @@ description: Checklist para adicionar técnica, habilidade inata, item, ferramen
 4. **Rede**: novo efeito visual = novo kind em `FxPayload`; mudou payload ou formato salvo = subir `PROTOCOL_VERSION` / `FORMAT_VERSION`.
 5. **Recursos**: delegue ao `gerador-json` (lang pt_br + en_us, models de item). Ícone de técnica: 16x16 em `assets/sorcerers/textures/gui/technique/<chave>.png`, gerado pelo script em `tools/`.
 6. **Docs e testes**: números em `docs/BALANCEAMENTO.md`, gametest se roda no mundo, README se muda o jeito de testar.
-7. **Verificar**: delegue ao `verificador-build` (`gradlew.bat build` e `gradlew.bat runGametest`).
+7. **Verificar**: delegue ao `verificador-build` (`.\gradlew.bat build` e `.\gradlew.bat runGametest`).
 
 Vários itens de uma vez: faça todos os registros Java numa só edição e mande todos os IDs ao `gerador-json` numa só chamada.

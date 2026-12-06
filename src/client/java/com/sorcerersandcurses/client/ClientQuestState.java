@@ -72,4 +72,26 @@ public final class ClientQuestState {
 	public static Component name(int q) {
 		return Component.translatable("quest.sorcerers." + Quests.get(q).key);
 	}
+
+	/** Verdadeiro se o objetivo atual da história pede conversar ou duelar com o NPC deste papel (desenha "!" dourado). */
+	public static boolean wantsTalkWith(int role) {
+		if (!Quests.valid(quest)) {
+			return false;
+		}
+		int o = objective();
+		if (o < 0) {
+			return false;
+		}
+		Quests.Quest def = Quests.get(quest);
+		return (def.type[o] == Quests.TALK || def.type[o] == Quests.SPARRING_WIN) && def.arg[o] == role;
+	}
+
+	/** Verdadeiro se o objetivo atual da história é chegar a uma área marcada (mostra feixe de partículas). */
+	public static boolean isReachObjective() {
+		if (!Quests.valid(quest) || !anchorSet) {
+			return false;
+		}
+		int o = objective();
+		return o >= 0 && Quests.get(quest).type[o] == Quests.REACH;
+	}
 }

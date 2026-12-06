@@ -42,6 +42,16 @@ public final class InnateFx {
 	private static final DustParticleOptions FEVER = new DustParticleOptions(new Vector3f(0.95f, 0.45f, 0.25f), 1.0f);
 	private static final DustParticleOptions EXORCISE_GLOW = new DustParticleOptions(new Vector3f(0.72f, 0.5f, 1f), 0.9f);
 	private static final DustParticleOptions EXORCISE_LIGHT = new DustParticleOptions(new Vector3f(0.95f, 0.92f, 1f), 0.6f);
+	// Fase 10: habilidades ativas das árvores
+	private static final DustParticleOptions SLAM_ORANGE = new DustParticleOptions(new Vector3f(0.95f, 0.44f, 0.22f), 1.45f);
+	private static final DustParticleOptions SIPHON_CRIMSON = new DustParticleOptions(new Vector3f(0.88f, 0.14f, 0.36f), 0.95f);
+	private static final DustParticleOptions COUNTER_GOLD = new DustParticleOptions(new Vector3f(1.0f, 0.78f, 0.28f), 0.85f);
+	private static final DustParticleOptions SENSE_TEAL = new DustParticleOptions(new Vector3f(0.35f, 0.88f, 0.75f), 1.05f);
+	// Fase 6.5 (Bloco A): Barreira Simples, Técnica Reversa e Votos
+	private static final DustParticleOptions SIMPLE_CYAN = new DustParticleOptions(new Vector3f(0.42f, 0.85f, 1.0f), 0.95f);
+	private static final DustParticleOptions RCT_GOLD = new DustParticleOptions(new Vector3f(0.55f, 1.0f, 0.74f), 0.9f);
+	private static final DustParticleOptions RCT_WHITE = new DustParticleOptions(new Vector3f(0.95f, 1.0f, 0.88f), 1.35f);
+	private static final DustParticleOptions VOW_RED = new DustParticleOptions(new Vector3f(0.90f, 0.12f, 0.28f), 1.3f);
 
 	private InnateFx() {}
 
@@ -280,6 +290,70 @@ public final class InnateFx {
 				burst(level, r, FLESH, x, y, z, 30, 1.6);
 				ring(level, SOUL, x, y - 0.5, z, 2.5, 32);
 				burst(level, r, ParticleTypes.SCULK_SOUL, x, y, z, 12, 1.5);
+			}
+			case FxPayload.AURA_SLAM -> {
+				ring(level, SLAM_ORANGE, x, y + 0.1, z, 1.6, 14);
+				ring(level, STONE, x, y + 0.12, z, 3.2, 22);
+				ring(level, SLAM_ORANGE, x, y + 0.14, z, 4.6, 28);
+				burst(level, r, ParticleTypes.POOF, x, y + 0.25, z, 10, 1.6);
+				sound(level, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), 0.55f, 0.65f);
+				sound(level, x, y, z, SoundEvents.ANVIL_LAND, 0.35f, 0.75f);
+			}
+			case FxPayload.SIPHON_MARK -> {
+				ring(level, SIPHON_CRIMSON, x, y, z, 0.65, 10);
+				rise(level, r, SIPHON_CRIMSON, x, y, z, 5, 0.55, 0.06);
+			}
+			case FxPayload.COUNTER_STANCE -> {
+				ring(level, COUNTER_GOLD, x, y + 0.15, z, 0.95, 14);
+				burst(level, r, ParticleTypes.ELECTRIC_SPARK, x, y + 0.3, z, 4, 0.6);
+			}
+			case FxPayload.SENSE_WAVE -> {
+				ring(level, SENSE_TEAL, x, y + 0.1, z, 2.0, 18);
+				ring(level, SENSE_TEAL, x, y + 0.2, z, 4.5, 28);
+				ring(level, SENSE_TEAL, x, y + 0.3, z, 7.0, 36);
+				sound(level, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, 0.85f, 1.35f);
+			}
+			case FxPayload.SIMPLE_DOMAIN -> {
+				ring(level, SIMPLE_CYAN, x, y + 0.08, z, 3.5, 28);
+				ring(level, ParticleTypes.END_ROD, x, y + 0.15, z, 3.5, 8);
+			}
+			case FxPayload.RCT_HEAL -> {
+				rise(level, r, RCT_GOLD, x, y, z, 8, 0.75, 0.08);
+				burst(level, r, ParticleTypes.END_ROD, x, y + 0.2, z, 3, 0.6);
+			}
+			case FxPayload.RCT_PULSE -> {
+				ring(level, RCT_WHITE, x, y + 0.15, z, 2.2, 20);
+				ring(level, RCT_GOLD, x, y + 0.25, z, 4.0, 28);
+				burst(level, r, ParticleTypes.END_ROD, x, y + 0.3, z, 14, 1.4);
+				sound(level, x, y, z, SoundEvents.BEACON_POWER_SELECT, 0.85f, 1.65f);
+			}
+			case FxPayload.VOW_BREAK -> {
+				ring(level, VOW_RED, x, y + 0.2, z, 1.5, 20);
+				burst(level, r, VOW_RED, x, y + 0.4, z, 18, 1.0);
+				sound(level, x, y, z, SoundEvents.GLASS_BREAK, 0.9f, 0.55f);
+				sound(level, x, y, z, SoundEvents.ANVIL_LAND, 0.45f, 0.6f);
+			}
+			case FxPayload.DOMAIN_OPEN -> {
+				ring(level, ORIGIN, x, y, z, 4.0, 28);
+				ring(level, ORIGIN, x, y + 0.5, z, 8.0, 36);
+				burst(level, r, ParticleTypes.END_ROD, x, y + 1.0, z, 24, 3.0);
+				sound(level, x, y, z, SoundEvents.BEACON_ACTIVATE, 1.0f, 0.65f);
+			}
+			case FxPayload.DOMAIN_CLASH -> {
+				burst(level, r, ParticleTypes.FLASH, x, y + 0.5, z, 2, 0.4);
+				burst(level, r, ParticleTypes.ELECTRIC_SPARK, x, y + 0.5, z, 26, 2.4);
+				sound(level, x, y, z, SoundEvents.TRIDENT_THUNDER.value(), 0.7f, 1.2f);
+			}
+			case FxPayload.DOMAIN_SHATTER -> {
+				ring(level, VOW_RED, x, y + 0.5, z, 5.0, 28);
+				burst(level, r, ParticleTypes.EXPLOSION, x, y + 0.8, z, 4, 2.0);
+				sound(level, x, y, z, SoundEvents.GLASS_BREAK, 1.0f, 0.5f);
+				sound(level, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 0.7f);
+			}
+			case FxPayload.DOMAIN_WALL -> {
+				ring(level, ORIGIN, x, y, z, 0.9, 12);
+				burst(level, r, ParticleTypes.ELECTRIC_SPARK, x, y, z, 8, 0.7);
+				sound(level, x, y, z, SoundEvents.AMETHYST_BLOCK_HIT, 0.75f, 0.75f);
 			}
 			default -> {
 			}

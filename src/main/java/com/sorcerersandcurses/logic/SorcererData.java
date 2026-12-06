@@ -18,6 +18,7 @@ public final class SorcererData {
 	public int xp;
 	public int unspentPoints = Progression.STARTING_POINTS;
 	public int trainingPoints;
+	public int yen;
 	public int purchasedPoints;
 	public final int[] attributes = new int[Attr.COUNT];
 	public byte race;
@@ -31,6 +32,9 @@ public final class SorcererData {
 	public int classLevel;
 	/** Ranques comprados na árvore de classe (8 nós). */
 	public final byte[] treeRanks = new byte[ClassTree.NODES];
+	/** Árvore de Habilidades Completa (Fase 10): pontos bônus e ranques dos 44 nós (4 árvores × 11). */
+	public int bonusSkillPoints;
+	public final byte[] skillRanks = new byte[SkillTree.TOTAL_NODES];
 	public long storyFlags;
 	public int energy;
 	public int momentum;
@@ -52,7 +56,52 @@ public final class SorcererData {
 	public int questAnchorZ;
 	public boolean questAnchorSet;
 
+	/** Quadro de Missões (Fase 4.5): 3 missões diárias em slot separado da história. */
+	public long boardDay = -1L;
+	public int boardNonce;
+	public final byte[] boardType = new byte[MissionBoard.OFFERS];
+	public final byte[] boardGrade = new byte[MissionBoard.OFFERS];
+	public final byte[] boardMods = new byte[MissionBoard.OFFERS];
+	public final byte[] boardArg = new byte[MissionBoard.OFFERS];
+	public final byte[] boardState = new byte[MissionBoard.OFFERS];
+	public int boardActive = MissionBoard.NONE;
+	public byte boardStage;
+	public int boardProgress;
+	public int boardAnchorX;
+	public int boardAnchorY;
+	public int boardAnchorZ;
+	public boolean boardAnchorSet;
+	public int boardRerolls;
+	public boolean boardBonusClaimed;
+	/** Alinhamento do feiticeiro (0 = Maligno .. 50 = Neutro .. 100 = Herói) e Reconhecimento (Fama). */
+	public int karma = Karma.DEFAULT;
+	public int fame;
+	/** Fase 6.5: bitmask dos Votos Vinculantes ativos (máx. 2, Grau 2+). */
+	public byte activeVows;
+	/** Missões Secundárias independentes dos NPCs da Escola Jujutsu + slot rastreado no HUD (-1 = auto). */
+	public final byte[] mentorStage = new byte[MentorQuests.COUNT];
+	public final int[] mentorProgress = new int[MentorQuests.COUNT];
+	public byte trackedSideQuest = MentorQuests.NONE;
+	/** Escolhas de diálogo com Karma (DialogChoices): bit c = feita; bit 16 + c = escolheu a opção B. */
+	public int dialogChoices;
+
 	// ---------- tempo de execução (não salvo) ----------
+	/** Fase 6.5: Barreira Simples (anel defensivo), Técnica Reversa (F), Domínio (B) e Votos. */
+	public long simpleDomainUntil;
+	public double simpleDomainX;
+	public double simpleDomainZ;
+	public long domainUntil;
+	/** Verdadeiro durante a exaustão/recarga pós-Domínio (acelerável por Fluxo Constante). */
+	public boolean domainBurnout;
+	public boolean rctChanneling;
+	public long rctAutoHealCooldownUntil;
+	public long rctPulseCooldownUntil;
+	public float rctHealMasteryAcc;
+	public long vowRevealAnnouncedUntil;
+	/** Peças do Uniforme da Escola Jujutsu equipadas agora (0..4, atualizado no passo de 5 ticks, não salvo). */
+	public byte uniformPieces;
+	/** Atualizado no passo de 5 ticks pelo servidor: verdadeiro se vida < 30% (para Pacto do Último Fôlego). */
+	public boolean lowHp;
 	/** Tick em que cada técnica sai da recarga. */
 	public final long[] cooldownUntil = new long[Techniques.COUNT];
 	/** Impacto Ressonante: tick em que o reforço foi ligado e se a janela já foi usada. */
@@ -65,6 +114,12 @@ public final class SorcererData {
 	/** Punho Divergente preparado até este tick, com a potência do momento do uso. */
 	public long fistPrimedUntil;
 	public float fistPotency = 1f;
+	/** Punho Vampírico (Auras + Reversa): preparado até este tick; marca de abate para sugar vida. */
+	public long siphonPrimedUntil;
+	public int siphonTargetId = -1;
+	public long siphonMarkUntil;
+	/** Postura de Contra-Golpe (Foco + Auras): ativa até este tick. */
+	public long focusedCounterUntil;
 	/** Esquiva: invulnerável até este tick; XP de maestria dado uma vez por esquiva. */
 	public long dodgeInvulnUntil;
 	public boolean dodgeRewarded;
@@ -186,6 +241,8 @@ public final class SorcererData {
 	public float critChance;
 	/** Bônus da árvore de classe por efeito (ClassTree), somados em recomputeDerived. */
 	public final float[] classBonus = new float[ClassTree.EFFECT_COUNT];
+	/** Bônus da árvore de habilidades completa (SkillTree), somados em recomputeDerived. */
+	public final float[] skillBonus = new float[SkillTree.EFFECT_COUNT];
 
 	// ---------- flags dirty ----------
 	/** Atributos mudaram: recalcular derivados e modificadores. */
@@ -198,6 +255,18 @@ public final class SorcererData {
 	public boolean techDirty = true;
 	/** Missão ativa ou progresso mudou: enviar QuestPayload. */
 	public boolean questDirty = true;
+	/** Quadro de missões mudou: enviar BoardPayload. */
+	public boolean boardDirty = true;
+	/** Árvore de habilidades completa mudou: enviar SkillTreePayload. */
+	public boolean skillDirty = true;
+	/** Contador de ciclos de 20 ticks para reconciliar mobs do quadro a cada 5 s (não salvo). */
+	public int boardReconcileTick;
+	/** Última região visitada (0=nenhuma, 1=Instituto, 2=Cidade), para aviso ao entrar (não salvo). */
+	public byte lastRegion;
+	/** Rastreadores de runtime para avisos de nível 10/40 e pontos da Árvore de Classe/Habilidades (não salvos). */
+	public int lastNotifiedLevel = -1;
+	public int lastNotifiedTreeEarned = -1;
+	public int lastNotifiedSkillEarned = -1;
 
 	// ---------- controle de sincronização de energia ----------
 	public int lastSentEnergy = -1;
@@ -231,6 +300,16 @@ public final class SorcererData {
 		sheetDirty = true;
 	}
 
+	/** Soma (ou subtrai) Ienes (¥) com limite seguro [0 .. 999.999.999]. */
+	public void addYen(int delta) {
+		long next = (long) yen + delta;
+		int clamped = (int) Math.max(0L, Math.min(999_999_999L, next));
+		if (clamped != yen) {
+			yen = clamped;
+			sheetDirty = true;
+		}
+	}
+
 	public boolean inCombat(long now) {
 		return now < combatUntil;
 	}
@@ -257,6 +336,8 @@ public final class SorcererData {
 		sheetDirty = true;
 		techDirty = true;
 		questDirty = true;
+		boardDirty = true;
+		skillDirty = true;
 	}
 
 	/** Zera estado de combate que não sobrevive a login ou respawn. */
@@ -294,6 +375,21 @@ public final class SorcererData {
 		pendingImpactTick = -1;
 		focusUntil = 0;
 		fistPrimedUntil = 0;
+		siphonPrimedUntil = 0;
+		siphonTargetId = -1;
+		siphonMarkUntil = 0;
+		focusedCounterUntil = 0;
+		simpleDomainUntil = 0;
+		simpleDomainX = 0;
+		simpleDomainZ = 0;
+		domainUntil = 0;
+		domainBurnout = false;
+		rctChanneling = false;
+		rctAutoHealCooldownUntil = 0;
+		rctPulseCooldownUntil = 0;
+		rctHealMasteryAcc = 0f;
+		vowRevealAnnouncedUntil = 0;
+		lowHp = false;
 		dodgeInvulnUntil = 0;
 		silencedUntil = 0;
 		reflectUntil = 0;
@@ -325,6 +421,7 @@ public final class SorcererData {
 		xp = o.xp;
 		unspentPoints = o.unspentPoints;
 		trainingPoints = o.trainingPoints;
+		yen = o.yen;
 		purchasedPoints = o.purchasedPoints;
 		System.arraycopy(o.attributes, 0, attributes, 0, Attr.COUNT);
 		race = o.race;
@@ -335,6 +432,8 @@ public final class SorcererData {
 		innate = o.innate;
 		classLevel = o.classLevel;
 		System.arraycopy(o.treeRanks, 0, treeRanks, 0, treeRanks.length);
+		bonusSkillPoints = o.bonusSkillPoints;
+		System.arraycopy(o.skillRanks, 0, skillRanks, 0, skillRanks.length);
 		storyFlags = o.storyFlags;
 		energy = o.energy;
 		momentum = o.momentum;
@@ -349,7 +448,32 @@ public final class SorcererData {
 		questAnchorY = o.questAnchorY;
 		questAnchorZ = o.questAnchorZ;
 		questAnchorSet = o.questAnchorSet;
+		boardDay = o.boardDay;
+		boardNonce = o.boardNonce;
+		System.arraycopy(o.boardType, 0, boardType, 0, boardType.length);
+		System.arraycopy(o.boardGrade, 0, boardGrade, 0, boardGrade.length);
+		System.arraycopy(o.boardMods, 0, boardMods, 0, boardMods.length);
+		System.arraycopy(o.boardArg, 0, boardArg, 0, boardArg.length);
+		System.arraycopy(o.boardState, 0, boardState, 0, boardState.length);
+		boardActive = o.boardActive;
+		boardStage = o.boardStage;
+		boardProgress = o.boardProgress;
+		boardAnchorX = o.boardAnchorX;
+		boardAnchorY = o.boardAnchorY;
+		boardAnchorZ = o.boardAnchorZ;
+		boardAnchorSet = o.boardAnchorSet;
+		boardRerolls = o.boardRerolls;
+		boardBonusClaimed = o.boardBonusClaimed;
+		karma = o.karma;
+		fame = o.fame;
+		activeVows = o.activeVows;
+		System.arraycopy(o.mentorStage, 0, mentorStage, 0, MentorQuests.COUNT);
+		System.arraycopy(o.mentorProgress, 0, mentorProgress, 0, MentorQuests.COUNT);
+		trackedSideQuest = o.trackedSideQuest;
+		dialogChoices = o.dialogChoices;
 		questDirty = true;
+		boardDirty = true;
+		skillDirty = true;
 		techDirty = true;
 		markAttributesDirty();
 	}

@@ -755,12 +755,17 @@ public final class Origins {
 		for (int i = 0; i < Attr.COUNT; i++) {
 			d.attributes[i] = 0;
 		}
-		d.unspentPoints = Progression.defaultPoints(d.level, d.grade) + d.purchasedPoints;
+		d.unspentPoints = Progression.defaultPoints(d.level, d.grade) + d.purchasedPoints + Quests.storyPointsEarned(d);
 		for (int i = 0; i < Techniques.COUNT; i++) {
 			d.masteryXp[i] = 0;
 		}
 		d.techDirty = true;
 		d.markAttributesDirty();
+	}
+
+	/** Verdadeiro se o id corresponde a uma técnica inata válida (0..INNATE_COUNT-1). */
+	public static boolean hasInnate(int innate) {
+		return innate >= 0 && innate < INNATE_COUNT;
 	}
 
 	/**

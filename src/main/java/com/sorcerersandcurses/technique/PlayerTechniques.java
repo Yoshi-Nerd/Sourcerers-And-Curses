@@ -54,11 +54,13 @@ public final class PlayerTechniques {
 		if (!Techniques.valid(tech)) {
 			return;
 		}
-		if (OriginRules.blocksTechniques(d)) {
+		boolean restrictedPhys = d.race == com.sorcerersandcurses.logic.Origins.RESTRICTED
+				&& Techniques.isPhysicalSkillArt(tech);
+		if (!restrictedPhys && OriginRules.blocksTechniques(d)) {
 			refuse(player, "message.sorcerers.restricted", tech);
 			return;
 		}
-		if (!d.hasFlag(StoryFlags.CE_UNLOCKED)) {
+		if (!restrictedPhys && !d.hasFlag(StoryFlags.CE_UNLOCKED)) {
 			refuse(player, "message.sorcerers.ce_locked", tech);
 			return;
 		}
@@ -69,7 +71,7 @@ public final class PlayerTechniques {
 		if (now < d.cooldownUntil[tech]) {
 			return;
 		}
-		if (d.energy < Techniques.cost(d, tech)) {
+		if (!restrictedPhys && d.energy < Techniques.cost(d, tech)) {
 			refuse(player, "message.sorcerers.no_energy", tech);
 			return;
 		}
@@ -78,7 +80,7 @@ public final class PlayerTechniques {
 				if (!pay(d, tech, now)) {
 					return;
 				}
-				float potency = potency(d, tech);
+				float potency = potency(d, tech) * (1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.PULSE_DAMAGE_MULT]);
 				PulseEntity.shoot(player, Techniques.pulseDamage(d, potency) * OriginRules.pulseMultiplier(d));
 				fx((ServerLevel) player.level(), FxPayload.PULSE_CAST, player.getX(), player.getEyeY() - 0.2, player.getZ());
 			}
@@ -91,15 +93,24 @@ public final class PlayerTechniques {
 				TechIndicators.self(player, tech, Techniques.FIST_PRIME_TICKS);
 				fx((ServerLevel) player.level(), FxPayload.FIST_PRIME, player.getX(), player.getY(0.6), player.getZ());
 			}
+			case Techniques.SIMPLE_DOMAIN -> {
+				if (!ApexTechniques.activateSimpleDomain(player, d, now)) {
+					return;
+				}
+			}
 			default -> {
-				// Técnicas inatas (Fase 3): habilidades da família do jogador.
-				if (!Techniques.isInnate(tech) || !InnateTechniques.use(player, d, tech, now)) {
+				if (Techniques.isSkillArt(tech)) {
+					if (!SkillActiveTechniques.use(player, d, tech, now)) {
+						return;
+					}
+				} else if (!Techniques.isInnate(tech) || !InnateTechniques.use(player, d, tech, now)) {
 					return;
 				}
 			}
 		}
 		startCooldown(d, tech, now);
 		com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.TECHNIQUE, tech);
+		com.sorcerersandcurses.quest.QuestEvents.onMentorTechnique(player, d);
 	}
 
 	/** Aviso na barra de ação quando uma técnica é recusada (só ao apertar a tecla). */
@@ -165,6 +176,7 @@ public final class PlayerTechniques {
 		if (!d.dodgeRewarded && source.getEntity() instanceof Enemy) {
 			d.dodgeRewarded = true;
 			grantMastery(player, Techniques.DODGE, Techniques.xpPerHit(Techniques.DODGE));
+			com.sorcerersandcurses.quest.QuestEvents.onMentorDodge(player, d);
 		}
 		return true;
 	}
@@ -182,6 +194,7 @@ public final class PlayerTechniques {
 			d.techDirty = true;
 			if (target instanceof Enemy) {
 				grantMastery(player, Techniques.REINFORCE, Techniques.IMPACT_MASTERY_XP);
+				com.sorcerersandcurses.quest.QuestEvents.onMentorImpact(player, d);
 			}
 			fx((ServerLevel) player.level(), FxPayload.IMPACT, target.getX(), target.getY(0.6), target.getZ());
 			// Hit-stop: o alvo congela por um instante; o tremor de câmera vai só para quem bateu.
@@ -246,18 +259,19 @@ public final class PlayerTechniques {
 	 */
 	public static float meleeMultiplier(ServerPlayer player, SorcererData d, Entity target) {
 		long now = PlayerSorcerer.now(player);
-		float dash = Techniques.consumeDashStrike(d, now) ? Techniques.DASH_STRIKE_BONUS : 0f;
+		float dash = Techniques.consumeDashStrike(d, now)
+				? Techniques.DASH_STRIKE_BONUS * (1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.DASH_DAMAGE]) : 0f;
 		if (dash > 0f) {
 			d.hitStyle = DamageNumberPayload.HEAVY;
 		}
 		if (Techniques.consumeImpact(d, now)) {
 			d.hitStyle = DamageNumberPayload.IMPACT;
-			return Techniques.IMPACT_MULTIPLIER + dash;
+			return Techniques.IMPACT_MULTIPLIER * (1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.IMPACT_MULT]) + dash;
 		}
 		if (d.critChance > 0f && player.getRandom().nextFloat() < d.critChance) {
 			player.crit(target);
 			d.hitStyle = DamageNumberPayload.CRIT;
-			return Techniques.PER_CRIT_MULTIPLIER + dash;
+			return (Techniques.PER_CRIT_MULTIPLIER + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.CRIT_DAMAGE]) + dash;
 		}
 		return 1f + dash;
 	}
@@ -274,15 +288,21 @@ public final class PlayerTechniques {
 		long now = PlayerSorcerer.now(player);
 		d.hitStyle = d.resolvingHeavy ? DamageNumberPayload.HEAVY : DamageNumberPayload.NORMAL;
 		float mult = meleeMultiplier(player, d, target);
+		if (d.resolvingHeavy) {
+			mult *= 1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.HEAVY_DAMAGE];
+		}
+		if (d.reinforcing) {
+			mult *= 1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.REINFORCE_MELEE];
+		}
 		if (Techniques.consumeParryPunish(d, target.getId(), now)) {
-			mult *= Techniques.PARRY_PUNISH_MULTIPLIER;
+			mult *= Techniques.PARRY_PUNISH_MULTIPLIER * (1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.PARRY_PUNISH]);
 			if (d.hitStyle != DamageNumberPayload.IMPACT) {
 				d.hitStyle = DamageNumberPayload.HEAVY;
 			}
 			fx(player.serverLevel(), FxPayload.PARRY_PUNISH, target.getX(), target.getY(0.6), target.getZ());
 		}
 		if (d.pendingComboTick == now && d.pendingCombo >= 0) {
-			mult *= Combos.multiplier(d.pendingCombo);
+			mult *= Combos.multiplier(d.pendingCombo) * (1f + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.COMBO_DAMAGE]);
 			d.pendingCombo = -1;
 			if (d.hitStyle != DamageNumberPayload.IMPACT) {
 				d.hitStyle = DamageNumberPayload.HEAVY;
@@ -297,6 +317,7 @@ public final class PlayerTechniques {
 			d.hitStyle = DamageNumberPayload.WEAK;
 		}
 		d.hitStyleTick = now;
+		SkillActiveTechniques.onMeleeHit(player, d, target, damage, now);
 		return damage;
 	}
 
@@ -320,6 +341,9 @@ public final class PlayerTechniques {
 				}
 			}
 			fx(player.serverLevel(), FxPayload.COMBO_FINISH, target.getX(), target.getY(0.6), target.getZ());
+			if (target instanceof Enemy) {
+				com.sorcerersandcurses.quest.QuestEvents.onMentorCombo(player, d);
+			}
 		}
 		ServerPlayNetworking.send(player, new ComboPayload((byte) d.comboSeq, (byte) d.comboLen, (byte) fired,
 				(short) Math.min(Short.MAX_VALUE, d.comboHits)));
@@ -376,6 +400,9 @@ public final class PlayerTechniques {
 				double dx = target.getX() - player.getX();
 				double dz = target.getZ() - player.getZ();
 				target.knockback(0.9, -dx, -dz);
+				if (target instanceof Enemy) {
+					com.sorcerersandcurses.quest.QuestEvents.onMentorHeavyHit(player, d);
+				}
 			}
 		} finally {
 			d.resolvingHeavy = false;
@@ -410,11 +437,16 @@ public final class PlayerTechniques {
 			return false;
 		}
 		Techniques.onParry(d, attacker.getId(), now);
+		float stamRefund = d.skillBonus[com.sorcerersandcurses.logic.SkillTree.PARRY_STAMINA_REFUND];
+		if (stamRefund > 0f) {
+			d.stamina = Math.min(d.maxStamina, d.stamina + Math.round(d.maxStamina * stamRefund));
+		}
 		attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Techniques.STAGGER_TICKS, 4, false, true));
 		attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, Techniques.STAGGER_TICKS, 9, false, true));
 		attacker.knockback(0.6, player.getX() - attacker.getX(), player.getZ() - attacker.getZ());
 		fx(player.serverLevel(), FxPayload.PARRY, attacker.getX(), attacker.getY(0.6), attacker.getZ());
 		player.displayClientMessage(Component.translatable("message.sorcerers.parry"), true);
+		com.sorcerersandcurses.quest.QuestEvents.onMentorParry(player, d);
 		return true;
 	}
 
@@ -456,13 +488,15 @@ public final class PlayerTechniques {
 		}
 		fx(player.serverLevel(), FxPayload.BLOCK_HIT, player.getX(), player.getY(0.7), player.getZ());
 		com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.BLOCK, com.sorcerersandcurses.logic.Quests.ANY);
+		com.sorcerersandcurses.quest.QuestEvents.onMentorBlock(player, d);
 		return 1f - reduction;
 	}
 
 	/** Acerto útil de uma técnica: soma maestria e avisa quando sobe de nível. */
 	public static void grantMastery(ServerPlayer player, int tech, int xp) {
 		SorcererData d = SorcererAttachments.get(player);
-		int newLevel = Techniques.addMasteryXp(d, tech, xp);
+		int scaled = Math.max(1, Math.round(xp * com.sorcerersandcurses.logic.Karma.xpMult(d)));
+		int newLevel = Techniques.addMasteryXp(d, tech, scaled);
 		if (newLevel == 0) {
 			return;
 		}
@@ -474,6 +508,8 @@ public final class PlayerTechniques {
 		player.displayClientMessage(Component.translatable("message.sorcerers.mastery_up",
 				Component.translatable("technique.sorcerers." + Techniques.KEYS[tech]), Techniques.ROMAN[newLevel - 1]), true);
 		player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.6f);
+		ServerPlayNetworking.send(player, new com.sorcerersandcurses.net.BannerPayload(
+				com.sorcerersandcurses.net.BannerPayload.MASTERY_UP, tech, newLevel));
 		if (Techniques.isInnate(tech)) {
 			discover(player, d);
 		}

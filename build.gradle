@@ -41,6 +41,14 @@ loom {
 	}
 }
 
+// Sugestão 8: cada runGametest começa num mundo novo. O mundo salvo em build/gametest/world fazia um teste que
+// constrói a Escola real contaminar as rodadas seguintes.
+tasks.matching { it.name == 'runGametest' }.configureEach {
+	doFirst {
+		delete file('build/gametest/world')
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()

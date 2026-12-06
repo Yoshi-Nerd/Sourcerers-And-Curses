@@ -5,9 +5,12 @@ import com.sorcerersandcurses.client.gui.Ui;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.AttrFormulas;
 import com.sorcerersandcurses.logic.EnergyLogic;
+import com.sorcerersandcurses.logic.Fame;
 import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.Karma;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.Progression;
+import com.sorcerersandcurses.logic.Quests;
 import com.sorcerersandcurses.logic.Stamina;
 import com.sorcerersandcurses.logic.Techniques;
 import com.sorcerersandcurses.net.ActionPayload;
@@ -43,14 +46,15 @@ public final class SorcererSheetScreen extends SorcererTabs {
 	private static final Component TXT_PROTOCOL = Component.translatable("screen.sorcerers.protocol_mismatch");
 
 	/** Condições mostradas na Ficha: bit de estado, chave de idioma e cor, na ordem de exibição. */
-	private static final int[] COND_BITS = {EnergyLogic.STATE_REINFORCING, EnergyLogic.STATE_BLOCKING,
+	private static final int[] COND_BITS = {EnergyLogic.STATE_REINFORCING, EnergyLogic.STATE_RCT,
+			EnergyLogic.STATE_RCT_BURNOUT, EnergyLogic.STATE_SIMPLE_DOMAIN, EnergyLogic.STATE_DOMAIN, EnergyLogic.STATE_BLOCKING,
 			EnergyLogic.STATE_GUARD_BROKEN, EnergyLogic.STATE_FOCUS,
 			EnergyLogic.STATE_FIST_PRIMED, EnergyLogic.STATE_CONCENTRATING, EnergyLogic.STATE_OVERLOADED,
 			EnergyLogic.STATE_REGEN_PENALTY, EnergyLogic.STATE_IN_COMBAT};
-	private static final String[] COND_KEYS = {"reinforce", "block", "guard_broken", "focus", "fist", "concentrate", "overload",
-			"regen_penalty", "combat"};
-	private static final int[] COND_COLORS = {0xFF2A9FC9, 0xFF8A9BB8, 0xFFB4402A, 0xFFE5484D, 0xFFC9A227, 0xFF7A5BD6, 0xFFB42828,
-			0xFFB4642A, 0xFF9C6B6B};
+	private static final String[] COND_KEYS = {"reinforce", "rct", "rct_burnout", "simple_domain", "domain", "block", "guard_broken", "focus", "fist",
+			"concentrate", "overload", "regen_penalty", "combat"};
+	private static final int[] COND_COLORS = {0xFF2A9FC9, 0xFF42C984, 0xFFE6B84A, 0xFF56BFE6, 0xFFB05AE6, 0xFF8A9BB8, 0xFFB4402A, 0xFFE5484D,
+			0xFFC9A227, 0xFF7A5BD6, 0xFFB42828, 0xFFB4642A, 0xFF9C6B6B};
 	private static final int COND_COUNT = COND_BITS.length;
 	private static final Component TXT_CONDITIONS = Component.translatable("screen.sorcerers.conditions");
 	private static final Component TXT_NO_CONDITIONS = Component.translatable("screen.sorcerers.conditions.none");
@@ -91,6 +95,26 @@ public final class SorcererSheetScreen extends SorcererTabs {
 	private Component xpLine = Component.empty();
 	private Component gradeLine = Component.empty();
 	private float xpProgress;
+	private Component fameLine = Component.empty();
+	private int fameColor = 0xFF9A93A8;
+	private Component yenLine = Component.empty();
+	private List<Component> fameTooltip = List.of();
+	private Component karmaTierLabel = Component.empty();
+	private int karmaTierColor = 0xFFC8C2D0;
+	private List<Component> karmaTooltip = List.of();
+	private static final Component TXT_KARMA_ZERO = Component.literal("0");
+	private static final Component TXT_KARMA_MAX = Component.literal("100");
+	private static final Component TXT_KARMA_CURSE = Component.translatable("screen.sorcerers.karma.curse");
+	private static final int KARMA_BAR_STEPS = 28;
+	private static final int[] KARMA_BAR_COLORS = new int[KARMA_BAR_STEPS];
+	static {
+		for (int i = 0; i < KARMA_BAR_STEPS; i++) {
+			float t = i / (float) (KARMA_BAR_STEPS - 1);
+			KARMA_BAR_COLORS[i] = t < 0.5f
+					? Ui.lerpColor(0xFFD93030, 0xFF8A8890, t * 2f)
+					: Ui.lerpColor(0xFF8A8890, 0xFF34D96A, (t - 0.5f) * 2f);
+		}
+	}
 
 	private int builtVersion = -1;
 	private float builtMaxHealth = -1f;
@@ -236,10 +260,12 @@ public final class SorcererSheetScreen extends SorcererTabs {
 				grade);
 		chipPoints = Integer.toString(ClientSorcererState.unspentPoints);
 		chipTp = Integer.toString(ClientSorcererState.trainingPoints);
+		yenLine = Component.translatable("screen.sorcerers.sheet.yen", ClientSorcererState.yen);
 
 		availableLine = mode == MODE_TP
 				? Component.translatable("screen.sorcerers.available.tp", cost, affordable)
-				: Component.translatable("screen.sorcerers.available.points", ClientSorcererState.unspentPoints);
+				: Component.translatable("screen.sorcerers.available.points", ClientSorcererState.unspentPoints,
+						Quests.storyPointsFor(ClientQuestState.done));
 
 		int next = Progression.xpToNext(level);
 		xpProgress = next > 0 ? Math.min(1f, ClientSorcererState.xp / (float) next) : 1f;
@@ -251,9 +277,35 @@ public final class SorcererSheetScreen extends SorcererTabs {
 				? Component.translatable("screen.sorcerers.next_exam", Grade.minLevel(nextGrade))
 				: Component.translatable("screen.sorcerers.top_grade");
 
+		// Reconhecimento (Fama) e Karma.
+		int fRank = Fame.rank(ClientSorcererState.fame);
+		fameColor = Fame.RANK_COLORS[fRank];
+		Component fRankName = Component.translatable("fame.sorcerers." + Fame.RANK_KEYS[fRank]);
+		fameLine = Component.translatable("screen.sorcerers.fame", ClientSorcererState.fame, fRankName);
+		int nextFame = Fame.nextThreshold(ClientSorcererState.fame);
+		Component perkLine = Component.translatable(fRank >= 4 ? "screen.sorcerers.fame.perk_high"
+				: fRank >= 2 ? "screen.sorcerers.fame.perk_mid" : "screen.sorcerers.fame.perk_none").withColor(0xFF9FE3FF);
+		fameTooltip = nextFame > 0
+				? List.of(
+						Component.translatable("screen.sorcerers.fame.title", fRankName).withColor(fameColor),
+						Component.translatable("screen.sorcerers.fame.next", ClientSorcererState.fame, nextFame).withColor(0xFFB0B8C8),
+						perkLine)
+				: List.of(
+						Component.translatable("screen.sorcerers.fame.title", fRankName).withColor(fameColor),
+						Component.translatable("screen.sorcerers.fame.max", ClientSorcererState.fame).withColor(0xFFB0B8C8),
+						perkLine);
+
+		int kTier = Karma.tier(ClientSorcererState.karma);
+		karmaTierColor = Karma.TIER_COLORS[kTier];
+		String kKey = "karma.sorcerers." + Karma.TIER_KEYS[kTier];
+		karmaTierLabel = Component.translatable(kKey);
+		karmaTooltip = List.of(
+				Component.translatable("screen.sorcerers.karma.title", karmaTierLabel, ClientSorcererState.karma).withColor(karmaTierColor),
+				Component.translatable(kKey + ".desc").withColor(0xFFB0B8C8));
+
 		// Estatísticas: mesmas fórmulas do servidor (AttrFormulas / EnergyLogic).
 		float maxEnergy = (100f + 12f * eff[Attr.RSV]) * (chosen ? Origins.reserveMultiplier(ClientSorcererState.race) : 1f);
-		float costReduction = Math.min(45f, eff[Attr.CTL] * 0.6f);
+		float costReduction = ClientSorcererState.costReductionBp() / 100f;
 		float regen = maxEnergy * (EnergyLogic.REGEN_OUT_OF_COMBAT_BP / 10000f) * (1f + eff[Attr.CTL] * 0.005f);
 		statValues[0][0] = String.format("%.1f", 1.0 + eff[Attr.FOR] * AttrFormulas.FOR_ATTACK_DAMAGE);
 		statValues[0][1] = String.format("+%.0f%%", eff[Attr.AGI] * AttrFormulas.AGI_ATTACK_SPEED * 100);
@@ -296,7 +348,7 @@ public final class SorcererSheetScreen extends SorcererTabs {
 	protected void drawPanels(GuiGraphics g) {
 		int bodyY = top + HEADER_H + 8;
 		int leftX = left + 8;
-		Ui.panel(g, leftX, bodyY, LEFT_W, 128, Ui.BG_SOFT, Ui.BORDER, 0);
+		Ui.panel(g, leftX, bodyY, LEFT_W, 102, Ui.BG_SOFT, Ui.BORDER, 0);
 		int midX = leftX + LEFT_W + 10;
 		int rightX = midX + MID_W + 10;
 		// Linhas alternadas dos atributos
@@ -329,20 +381,53 @@ public final class SorcererSheetScreen extends SorcererTabs {
 		int midX = leftX + LEFT_W + 10;
 		int rightX = midX + MID_W + 10;
 
-		// ---------- Coluna esquerda: retrato e progresso ----------
+		// ---------- Coluna esquerda: retrato, progresso, Fama e Karma ----------
 		if (minecraft != null && minecraft.player != null) {
 			InventoryScreen.renderEntityInInventoryFollowsMouse(g, leftX + 1, bodyY + 1, leftX + LEFT_W - 1,
-					bodyY + 127, 48, 0.0625f, mouseX, mouseY, minecraft.player);
+					bodyY + 101, 40, 0.0625f, mouseX, mouseY, minecraft.player);
 		}
-		int py = bodyY + 134;
+		int py = bodyY + 106;
 		g.drawString(font, xpLine, leftX, py, Ui.TEXT, false);
-		py += 11;
+		py += 10;
 		g.fill(leftX, py, leftX + LEFT_W, py + 4, 0xFF1C2232);
 		g.fillGradient(leftX, py, leftX + Math.round(LEFT_W * xpProgress), py + 4, 0xFF9CF59A, 0xFF3FAF5A);
-		py += 9;
+		py += 8;
 		Ui.scaledText(g, font, gradeLine, leftX, py, 0.75f, Ui.TEXT_DIM, false);
-		py += 9;
-		Ui.scaledText(g, font, TXT_KEYS, leftX, py, 0.75f, Ui.TEXT_DIM, false);
+		py += 10;
+
+		// Reconhecimento (Fama) e Ienes (¥)
+		int fameY = py;
+		Ui.scaledText(g, font, fameLine, leftX, fameY, 0.8f, fameColor, false);
+		boolean hoverFame = mouseX >= leftX && mouseX < leftX + LEFT_W && mouseY >= fameY && mouseY < fameY + 10;
+		py += 10;
+		Ui.scaledText(g, font, yenLine, leftX, py, 0.8f, 0xFF7BE88F, false);
+		py += 11;
+
+		// Barra de Karma (só para feiticeiros)
+		boolean hoverKarma = false;
+		if (Karma.applies(ClientSorcererState.race, ClientSorcererState.originChosen())) {
+			int karmaTop = py;
+			g.drawCenteredString(font, karmaTierLabel, leftX + LEFT_W / 2, py, karmaTierColor);
+			py += 10;
+			Ui.scaledText(g, font, TXT_KARMA_ZERO, leftX, py, 0.75f, 0xFFE05A5A, false);
+			float maxW = font.width(TXT_KARMA_MAX) * 0.75f;
+			Ui.scaledText(g, font, TXT_KARMA_MAX, leftX + LEFT_W - maxW, py, 0.75f, 0xFF5AE08A, false);
+			py += 8;
+			int barH = 8;
+			for (int s = 0; s < KARMA_BAR_STEPS; s++) {
+				int sx0 = leftX + s * LEFT_W / KARMA_BAR_STEPS;
+				int sx1 = leftX + (s + 1) * LEFT_W / KARMA_BAR_STEPS;
+				g.fill(sx0, py, sx1, py + barH, KARMA_BAR_COLORS[s]);
+			}
+			Ui.border(g, leftX, py, LEFT_W, barH, 0xFF2B2433);
+			int markerX = leftX + 1 + Math.round((ClientSorcererState.karma / 100f) * (LEFT_W - 4));
+			g.fill(markerX - 1, py - 2, markerX + 3, py + barH + 2, 0xFF14101A);
+			g.fill(markerX, py - 1, markerX + 2, py + barH + 1, 0xFFB8BDC7);
+			hoverKarma = mouseX >= leftX && mouseX < leftX + LEFT_W && mouseY >= karmaTop && mouseY < py + barH + 3;
+		} else if (ClientSorcererState.originChosen()) {
+			Ui.scaledText(g, font, TXT_KARMA_CURSE, leftX, py + 4, 0.75f, Ui.TEXT_DIM, false);
+		}
+		Ui.scaledText(g, font, TXT_KEYS, leftX, top + H - 15, 0.75f, Ui.TEXT_DIM, false);
 
 		// ---------- Coluna do meio: atributos ----------
 		Ui.sectionTitle(g, font, TXT_ATTRIBUTES, midX, bodyY, MID_W, Ui.ACCENT);
@@ -409,6 +494,10 @@ public final class SorcererSheetScreen extends SorcererTabs {
 			tooltip = attrTooltips[hovered];
 		} else if (hoveredCond >= 0) {
 			tooltip = condTooltips[hoveredCond];
+		} else if (hoverKarma) {
+			tooltip = karmaTooltip;
+		} else if (hoverFame) {
+			tooltip = fameTooltip;
 		}
 	}
 

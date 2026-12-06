@@ -11,9 +11,22 @@ public final class StoryFlags {
 	public static final long CHAPTER_1_COMPLETED = 1L << 2;
 	/** Raça e clã escolhidos na criação do personagem (permanente). */
 	public static final long ORIGIN_CHOSEN = 1L << 3;
+	/** Teleporte inicial ao pátio da Escola já aplicado (protege saves antigos). */
+	public static final long INITIAL_SPAWN_DONE = 1L << 4;
+	/** Técnicas de topo ensinadas por mentores NPC (side-quests / pré-requisitos da Árvore de Habilidades). */
+	public static final long SIMPLE_DOMAIN_LEARNED = 1L << 5;
+	public static final long RCT_LEARNED = 1L << 6;
+	public static final long DOMAIN_LEARNED = 1L << 7;
+	public static final long CHAPTER_2_COMPLETED = 1L << 8;
+	/** Interlúdio do Arco do Junpei concluído e o desfecho da escolha final (só um dos dois fica marcado). */
+	public static final long JUNPEI_ARC_COMPLETED = 1L << 9;
+	public static final long JUNPEI_REDEEMED = 1L << 10;
+	public static final long JUNPEI_FALLEN = 1L << 11;
 
 	/** Nomes na mesma ordem dos bits, usados pelo comando /sc flag. */
-	public static final String[] NAMES = {"ce_unlocked", "sukuna_vessel", "chapter_1_completed", "origin_chosen"};
+	public static final String[] NAMES = {"ce_unlocked", "sukuna_vessel", "chapter_1_completed", "origin_chosen",
+			"initial_spawn_done", "simple_domain_learned", "rct_learned", "domain_learned", "chapter_2_completed",
+			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen"};
 
 	private StoryFlags() {}
 

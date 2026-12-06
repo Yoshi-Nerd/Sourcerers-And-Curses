@@ -18,6 +18,7 @@ public record SheetPayload(
 		int xp,
 		int unspentPoints,
 		int trainingPoints,
+		int yen,
 		int purchasedPoints,
 		int[] attributes,
 		byte race,
@@ -28,15 +29,43 @@ public record SheetPayload(
 		byte innate,
 		long storyFlags,
 		int classLevel,
-		byte[] treeRanks) implements CustomPacketPayload {
+		byte[] treeRanks,
+		int karma,
+		int fame,
+		byte activeVows,
+		byte[] mentorStage,
+		int[] mentorProgress,
+		byte trackedSide,
+		boolean instBuilt,
+		int instX,
+		int instY,
+		int instZ,
+		boolean cityLocated,
+		int cityX,
+		int cityY,
+		int cityZ) implements CustomPacketPayload {
 
 	public static final Type<SheetPayload> TYPE = new Type<>(SorcerersMod.id("sheet"));
 	public static final StreamCodec<FriendlyByteBuf, SheetPayload> CODEC = StreamCodec.of(SheetPayload::write, SheetPayload::read);
 
 	public static SheetPayload of(SorcererData d) {
+		return of(d, null);
+	}
+
+	public static SheetPayload of(SorcererData d, com.sorcerersandcurses.world.WorldSitesData sites) {
+		boolean ib = sites != null && sites.instituteBuilt;
+		int ix = ib ? sites.instituteX : 0;
+		int iy = ib ? sites.instituteY : 0;
+		int iz = ib ? sites.instituteZ : 0;
+		boolean cl = sites != null && sites.cityLocated;
+		int cx = cl ? sites.cityX : 0;
+		int cy = cl ? sites.cityY : 0;
+		int cz = cl ? sites.cityZ : 0;
 		return new SheetPayload(ModNetworking.PROTOCOL_VERSION, d.level, d.xp, d.unspentPoints, d.trainingPoints,
-				d.purchasedPoints, d.attributes.clone(), d.race, d.clan, d.sorcererClass, d.specialization, d.grade,
-				d.innate, d.storyFlags, d.classLevel, d.treeRanks.clone());
+				d.yen, d.purchasedPoints, d.attributes.clone(), d.race, d.clan, d.sorcererClass, d.specialization, d.grade,
+				d.innate, d.storyFlags, d.classLevel, d.treeRanks.clone(), d.karma, d.fame, d.activeVows,
+				d.mentorStage.clone(), d.mentorProgress.clone(), d.trackedSideQuest,
+				ib, ix, iy, iz, cl, cx, cy, cz);
 	}
 
 	private static void write(FriendlyByteBuf buf, SheetPayload p) {
@@ -45,6 +74,7 @@ public record SheetPayload(
 		buf.writeVarInt(p.xp);
 		buf.writeVarInt(p.unspentPoints);
 		buf.writeVarInt(p.trainingPoints);
+		buf.writeVarInt(p.yen);
 		buf.writeVarInt(p.purchasedPoints);
 		for (int i = 0; i < Attr.COUNT; i++) {
 			buf.writeVarInt(p.attributes[i]);
@@ -60,6 +90,26 @@ public record SheetPayload(
 		for (int i = 0; i < ClassTree.NODES; i++) {
 			buf.writeByte(p.treeRanks[i]);
 		}
+		buf.writeVarInt(p.karma);
+		buf.writeVarInt(p.fame);
+		buf.writeByte(p.activeVows);
+		for (int i = 0; i < com.sorcerersandcurses.logic.MentorQuests.COUNT; i++) {
+			buf.writeByte(p.mentorStage[i]);
+			buf.writeVarInt(p.mentorProgress[i]);
+		}
+		buf.writeByte(p.trackedSide);
+		buf.writeBoolean(p.instBuilt);
+		if (p.instBuilt) {
+			buf.writeVarInt(p.instX);
+			buf.writeVarInt(p.instY);
+			buf.writeVarInt(p.instZ);
+		}
+		buf.writeBoolean(p.cityLocated);
+		if (p.cityLocated) {
+			buf.writeVarInt(p.cityX);
+			buf.writeVarInt(p.cityY);
+			buf.writeVarInt(p.cityZ);
+		}
 	}
 
 	private static SheetPayload read(FriendlyByteBuf buf) {
@@ -68,6 +118,7 @@ public record SheetPayload(
 		int xp = buf.readVarInt();
 		int unspent = buf.readVarInt();
 		int tp = buf.readVarInt();
+		int yen = buf.readVarInt();
 		int purchased = buf.readVarInt();
 		int[] attrs = new int[Attr.COUNT];
 		for (int i = 0; i < Attr.COUNT; i++) {
@@ -85,8 +136,27 @@ public record SheetPayload(
 		for (int i = 0; i < ClassTree.NODES; i++) {
 			tree[i] = buf.readByte();
 		}
-		return new SheetPayload(protocol, level, xp, unspent, tp, purchased, attrs, race, clan, cls, spec, grade, innate,
-				flags, classLevel, tree);
+		int karma = buf.readVarInt();
+		int fame = buf.readVarInt();
+		byte activeVows = buf.readByte();
+		byte[] mStage = new byte[com.sorcerersandcurses.logic.MentorQuests.COUNT];
+		int[] mProg = new int[com.sorcerersandcurses.logic.MentorQuests.COUNT];
+		for (int i = 0; i < mStage.length; i++) {
+			mStage[i] = buf.readByte();
+			mProg[i] = buf.readVarInt();
+		}
+		byte trackedSide = buf.readByte();
+		boolean instBuilt = buf.readBoolean();
+		int instX = instBuilt ? buf.readVarInt() : 0;
+		int instY = instBuilt ? buf.readVarInt() : 0;
+		int instZ = instBuilt ? buf.readVarInt() : 0;
+		boolean cityLocated = buf.readBoolean();
+		int cityX = cityLocated ? buf.readVarInt() : 0;
+		int cityY = cityLocated ? buf.readVarInt() : 0;
+		int cityZ = cityLocated ? buf.readVarInt() : 0;
+		return new SheetPayload(protocol, level, xp, unspent, tp, yen, purchased, attrs, race, clan, cls, spec, grade, innate,
+				flags, classLevel, tree, karma, fame, activeVows, mStage, mProg, trackedSide,
+				instBuilt, instX, instY, instZ, cityLocated, cityX, cityY, cityZ);
 	}
 
 	@Override

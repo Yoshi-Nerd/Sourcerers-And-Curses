@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:board_first",
+  "display": {
+    "icon": {
+      "id": "sorcerers:destiny_die"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.board_daily_clear.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.board_daily_clear.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

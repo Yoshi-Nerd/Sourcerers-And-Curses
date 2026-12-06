@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "sorcerers:block/mission_board"
+    }
+  }
+}

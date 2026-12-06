@@ -88,7 +88,7 @@ public final class SorcererGameTests implements FabricGameTest {
 		d.energy = 15000;
 		p1.setHealth(p1.getMaxHealth());
 
-		check(d.maxEnergy == 22000, "maxEnergy com RSV=10 deveria ser 22000, obtido " + d.maxEnergy);
+		check(d.maxEnergy == 28000, "maxEnergy com RSV=10 deveria ser 28000, obtido " + d.maxEnergy);
 		checkNear(20.0 + 20 * AttrFormulas.RES_HEALTH, p1.getMaxHealth(), 1e-4, "vida máxima com RES=20 antes de salvar");
 
 		CompoundTag tag = p1.saveWithoutId(new CompoundTag());
@@ -125,7 +125,7 @@ public final class SorcererGameTests implements FabricGameTest {
 		// Login real: onSpawn reaplica tudo sem duplicar os modificadores.
 		PlayerSorcerer.onSpawn(p2, false);
 		checkNear(20.0 + 20 * AttrFormulas.RES_HEALTH, p2.getMaxHealth(), 1e-4, "vida máxima após onSpawn");
-		check(l.maxEnergy == 22000, "maxEnergy após onSpawn: " + l.maxEnergy);
+		check(l.maxEnergy == 28000, "maxEnergy após onSpawn: " + l.maxEnergy);
 
 		remove(p1);
 		remove(p2);
@@ -254,7 +254,7 @@ public final class SorcererGameTests implements FabricGameTest {
 		PlayerSorcerer.handleAction(p, ActionPayload.ALLOCATE_POINT, (byte) Attr.RSV);
 		PlayerSorcerer.handleAction(p, ActionPayload.ALLOCATE_POINT, (byte) Attr.RSV);
 		check(d.unspentPoints == 0, "pontos livres deveriam acabar");
-		check(d.maxEnergy == 10000 + 2 * 1200, "maxEnergy com RSV=2: " + d.maxEnergy);
+		check(d.maxEnergy == 10000 + 2 * 1800, "maxEnergy com RSV=2: " + d.maxEnergy);
 		PlayerSorcerer.handleAction(p, ActionPayload.ALLOCATE_POINT, (byte) Attr.FOR);
 		check(d.attributes[Attr.FOR] == 0, "ALLOCATE sem pontos livres deveria ser ignorado");
 
@@ -264,7 +264,7 @@ public final class SorcererGameTests implements FabricGameTest {
 		PlayerSorcerer.handleAction(p, ActionPayload.BUY_POINT_TP, (byte) Attr.FOR);
 		check(d.trainingPoints == 280 && d.purchasedPoints == 2 && d.attributes[Attr.FOR] == 2,
 				"2ª compra (120 TP): tp=" + d.trainingPoints);
-		checkNear(1.0 + 2 * 0.15, p.getAttributeValue(Attributes.ATTACK_DAMAGE), 1e-4, "dano de ataque com FOR=2");
+		checkNear(1.0 + 2 * AttrFormulas.FOR_ATTACK_DAMAGE, p.getAttributeValue(Attributes.ATTACK_DAMAGE), 1e-4, "dano de ataque com FOR=2");
 		PlayerSorcerer.handleAction(p, ActionPayload.BUY_POINT_TP, (byte) Attr.FOR);
 		check(d.trainingPoints == 140 && d.purchasedPoints == 3, "3ª compra (140 TP): tp=" + d.trainingPoints);
 		PlayerSorcerer.handleAction(p, ActionPayload.BUY_POINT_TP, (byte) Attr.FOR);
@@ -287,6 +287,7 @@ public final class SorcererGameTests implements FabricGameTest {
 
 	private static Zombie dummy(GameTestHelper helper, double x, double y, double z) {
 		Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(x, y, z));
+		com.sorcerersandcurses.player.MobGradeEvents.assign(zombie, com.sorcerersandcurses.logic.Grade.GRADE_4, true);
 		zombie.setNoAi(true);
 		zombie.setNoGravity(true);
 		zombie.setHealth(zombie.getMaxHealth());

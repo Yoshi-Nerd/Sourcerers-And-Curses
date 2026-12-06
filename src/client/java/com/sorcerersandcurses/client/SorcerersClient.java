@@ -38,23 +38,51 @@ public final class SorcerersClient implements ClientModInitializer {
 				(payload, context) -> TechMarkers.handle(payload));
 		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.QuestPayload.TYPE,
 				(payload, context) -> ClientQuestState.apply(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.BoardPayload.TYPE,
+				(payload, context) -> ClientBoardState.apply(payload));
 		ClientPlayNetworking.registerGlobalReceiver(EntityFlagsPayload.TYPE,
 				(payload, context) -> ClientSorcererState.applyEntityFlags(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.MobGradePayload.TYPE,
+				(payload, context) -> ClientSorcererState.applyMobGrade(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.NpcDialogPayload.TYPE,
+				(payload, context) -> net.minecraft.client.Minecraft.getInstance().setScreen(new NpcDialogScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.SkillTreePayload.TYPE,
+				(payload, context) -> ClientSorcererState.applySkillTree(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.DomainPayload.TYPE,
+				(payload, context) -> ClientDomainState.apply(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.BannerPayload.TYPE,
+				(payload, context) -> RpgBannerHud.show(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.CurtainPayload.TYPE,
+				(payload, context) -> ClientCurtainState.apply(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientSorcererState.reset();
 			ClientQuestState.reset();
+			ClientBoardState.reset();
+			ClientDomainState.clear();
+			ClientCurtainState.clear();
+			RpgBannerHud.reset();
 			DamageNumbers.clear();
 			TechMarkers.clear();
 			LockOn.clear();
 		});
 
 		SorcererKeys.init();
+		com.sorcerersandcurses.world.MissionBoardBlock.clientOpener = () -> {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			if (mc.player != null) {
+				SorcererTabs.lastQuestSub = 1;
+				mc.setScreen(new MissionBoardScreen(true));
+			}
+		};
 		HudRenderCallback.EVENT.register(new SorcererHud());
 		HudRenderCallback.EVENT.register(new QuestHud());
+		HudRenderCallback.EVENT.register(new RpgBannerHud());
 		// Lock-on: a mira acompanha o alvo a cada quadro, com interpolação.
 		WorldRenderEvents.START.register(context -> LockOn.onFrame());
 		WorldRenderEvents.AFTER_ENTITIES.register(DamageNumbers::render);
 		WorldRenderEvents.AFTER_ENTITIES.register(TechMarkers::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(MobHealthOverlay::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(DomainRenderer::render);
 		// Aura do reforço: casca translúcida em volta do corpo todo.
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof PlayerRenderer playerRenderer) {
@@ -72,6 +100,10 @@ public final class SorcerersClient implements ClientModInitializer {
 		EntityRendererRegistry.register(SorcererEntities.TRAINING_DUMMY, TrainingDummyRenderer::new);
 		// NPCs de missão (Fase 4).
 		EntityRendererRegistry.register(SorcererEntities.QUEST_NPC, QuestNpcRenderer::new);
+		// Espíritos Amaldiçoados próprios (Errante, Elite, Portador de Dedo).
+		EntityRendererRegistry.register(SorcererEntities.CURSED_SPIRIT, CursedSpiritRenderer::new);
+		// Parceiros de Sparring não-letal na Escola Jujutsu.
+		EntityRendererRegistry.register(SorcererEntities.SPARRING_PARTNER, SparringRenderer::new);
 		// Criação do personagem, tela de técnicas e classe (J), audição do Narukami.
 		OriginClient.init();
 	}

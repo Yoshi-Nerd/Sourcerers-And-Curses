@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:awakened",
+  "display": {
+    "icon": {
+      "id": "sorcerers:destiny_die"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.karma_extreme.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.karma_extreme.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

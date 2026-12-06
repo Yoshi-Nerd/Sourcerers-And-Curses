@@ -8,10 +8,10 @@ package com.sorcerersandcurses.logic;
  * O servidor chama {@link #update} no mesmo passo de 5 ticks da energia.
  */
 public final class Stamina {
-	/** Máxima: 100 + 1 por AGI efetiva + 0,5 por RES efetiva. */
+	/** Máxima: 100 + 1,5 por AGI efetiva + 0,8 por RES efetiva. */
 	public static final int BASE_MAX = 10000;
-	public static final int PER_AGI = 100;
-	public static final int PER_RES = 50;
+	public static final int PER_AGI = 150;
+	public static final int PER_RES = 80;
 
 	/** Regenera depois de 15 ticks (0,75 s) sem gastar: 25/s fora de combate, 18/s em combate. */
 	public static final int REGEN_DELAY = 15;
@@ -44,7 +44,8 @@ public final class Stamina {
 		}
 		if (!d.blocking && !d.heavyCharging() && now - d.staminaUsedTick >= REGEN_DELAY && d.stamina < d.maxStamina) {
 			int perSecond = d.inCombat(now) ? REGEN_IN_COMBAT : REGEN_OUT_OF_COMBAT;
-			d.stamina = Math.min(d.maxStamina, d.stamina + perSecond / EnergyLogic.UPDATES_PER_SECOND);
+			float mult = 1f + d.skillBonus[SkillTree.STAMINA_REGEN];
+			d.stamina = Math.min(d.maxStamina, d.stamina + Math.round(perSecond * mult / EnergyLogic.UPDATES_PER_SECOND));
 		}
 		if (d.guardBroken && d.stamina >= d.maxStamina) {
 			d.guardBroken = false;
@@ -72,6 +73,11 @@ public final class Stamina {
 	 */
 	public static float payMelee(SorcererData d, float damage, boolean heavy, long now) {
 		int cost = meleeCost(damage, heavy);
+		float cut = Math.min(0.5f, d.skillBonus[SkillTree.MELEE_STAMINA_CUT]);
+		float mult = (1f - cut) * BindingVows.meleeStaminaMultiplier(d);
+		if (mult < 1f) {
+			cost = Math.max(100, Math.round(cost * mult));
+		}
 		if (trySpend(d, cost, now)) {
 			return 1f;
 		}
@@ -90,7 +96,12 @@ public final class Stamina {
 	 * @return true se a guarda quebrou neste golpe
 	 */
 	public static boolean blockHit(SorcererData d, float incomingDamage, long now) {
-		if (trySpend(d, blockCost(incomingDamage), now) && d.stamina > 0) {
+		int cost = blockCost(incomingDamage);
+		float cut = Math.min(0.6f, d.skillBonus[SkillTree.BLOCK_STAMINA]);
+		if (cut > 0f) {
+			cost = Math.max(100, Math.round(cost * (1f - cut)));
+		}
+		if (trySpend(d, cost, now) && d.stamina > 0) {
 			return false;
 		}
 		d.stamina = 0;

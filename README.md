@@ -3,7 +3,7 @@
 Mod RPG para Minecraft 1.21.1 (Fabric, Java 21, mapeamentos Mojang) inspirado em Jujutsu Kaisen.
 Documento de design: https://claude.ai/artifact/BTcKqdRKdyEQkHntsQHcwe
 
-## Estado atual: Fases 0 a 4 (+ Feedback v4)
+## Estado atual: Fases 0 a 6.5 + Fase 10 (Árvores, Domínio, Arco 1 Canônico & Side-Quests)
 
 **Fase 0 (base)**
 - Projeto Fabric com fontes separadas de cliente e servidor (`src/main`, `src/client`).
@@ -100,12 +100,35 @@ Documento de design: https://claude.ai/artifact/BTcKqdRKdyEQkHntsQHcwe
 - NPCs de missão aparecem perto do jogador quando o objetivo pede; clique direito para conversar.
 - Maldições continuam fora da história. Lista completa e arquivos em [docs/PATCH_NOTES.md](docs/PATCH_NOTES.md).
 
+**Fase 4.5 (Mission Board, Karma/Fama, Graus em Hostis, Instituto e Cidade Moderna)**
+- **Mission Board:** sub-aba em Missões (`N`) e mural físico no pátio do Instituto (`sorcerers:mission_board`), com 3 missões diárias (Exorcismo, Caçada com elite e modificadores, Purificação e Treino), timer até o amanhecer, reinício por 2 diamantes, trocas, XP/TP/Fama e loot tables por grau. Liberado também para Maldição Desperta.
+- **Karma (0–100) e Reconhecimento (Fama):** 5 faixas de Karma para feiticeiros com benefícios leves e aviso `+N/−N Karma` na barra de ação; 6 ranques de Fama com benefícios reais (*Conhecido* = 2 trocas grátis/dia; *Renomado* = +10% TP no Board).
+- **Grau em criaturas hostis e custo de Controle:** mobs hostis nascem entre Grau 4 e Grau 1 (Especial para chefes), escalando atributos/XP, com exibição no Lock-on e aura sutil nos raros (Grau 2/1/Especial). O desconto antigo de até 45% do Controle foi removido e o custo de técnicas agora escala mais com o dano e CTL.
+- **Instituto dos Feiticeiros e Bioma Cidade Moderna (`sorcerers:cursed_city`):** escola tradicional construída automaticamente em uma planície como spawn inicial do mundo, zona segura (sem spawn natural de hostis e proteção contra explosões), NPCs de história fixos com skins originais e **Talismã de Retorno** (`sorcerers:return_talisman`). Bioma urbano compacto (~7×7 chunks) construído em lotes com avenidas, semáforos, carros, metrô, janelas acesas à noite, Edifício do Relógio e arranha-céus (com térreos iluminados e spawn interno de missões), integrado às missões urbanas do Capítulo 1, com títulos de região e direção cardeal + distância no HUD.
+- **Polimento pré-Fase 5:** 6 receitas Survival + Ferramentas Amaldiçoadas no loot do Mission Board (`grade_1..5`), **tela de diálogo RPG ao interagir com NPCs** (retrato 3D ao vivo com nome abaixo à esquerda), marcador `!` dourado nos NPCs + feixe nas áreas marcadas + seta relativa no HUD, Boss Bars com modificadores visíveis, TP e drops bônus para mobs Grau 2/1, canalização visual no Talismã de Retorno, regeneração ×2 + camas no Instituto, avisos de nível 10/40 e Árvore de Classe, tooltips de itens, anti-farm de Mob Spawner (25% XP, 0 Karma) e aba própria com 10 conquistas (Advancements).
+
+**Fase 10 + 6 (Parte 1 — Árvores de Habilidades Completas)**
+- **5 árvores × 16 nós (80 nós no total):** **Controle e Leitura** (nova), **Foco**, **Auras**, **Energia Reversa** e **Domínio & Barreiras**, na 5ª aba **Árvores** com navegação estilo constelação (pan por arraste, scroll e painel lateral de inspeção com botão *Aprender/Evoluir*).
+- **7 novas habilidades ativas + Punho Divergente na árvore:** *Impacto Sísmico*, *Avanço Rompedor*, *Punho Vampírico*, *Passo Fantasma*, *Rajada de Golpes*, *Postura de Contra-Golpe* e *Pulso Sensorial* equipáveis em `Z X C V` (Corpo Restringido usa Estamina nas habilidades físicas/sensoriais), além de **11 pré-requisitos cruzados entre árvores** e **scroll por categorias** na aba **Técnicas**.
+- **Leitura Vital:** habilidade da árvore *Controle e Leitura* que libera a barra de vida e o grau dos inimigos no Lock-on e exibe barra de vida 3D + grau colorido acima dos hostis próximos.
+- **Moeda própria + requisitos ricos:** 1 Ponto de Habilidade a cada 5 níveis + TP nos nós avançados, com requisitos de atributo, nível, maestria e treino com Professor NPC (`SIMPLE_DOMAIN_LEARNED`, `RCT_LEARNED`, `DOMAIN_LEARNED`). Maestria I–V de Barreira Simples, Técnica Reversa e Expansão de Domínio pronta para a Parte 2 (Fase 6).
+
+**Fase 6.5 (Completa — Barreira Simples, Técnica Reversa `F`, Expansão de Domínio `B`, 5 Votos, Arco 1 Canônico e Side-Quests)**
+- **Barreira Simples (slots `Z X C V`):** anel defensivo ciano 3D no chão que reduz dano de técnicas/magia e anula acertos garantidos de Domínios, escalando com Maestria I–V e os nós de *Domínio Simples* (incluindo *Barreira Móvel*).
+- **Técnica Reversa (tecla `F`):** segurar `F` converte EA em cura (ou toque único com **Fluxo Constante**, ápice Nível 65 que desativa regen de EA, amplifica cura, reduz gasto por Maestria e acelera recuperação de exaustão/recarga pós-Domínio com tag `RECUP. DOMÍNIO`); `Shift + F` dispara o **Pulso Positivo** anti-maldição.
+- **Expansão de Domínio (tecla `B`):** cúpula translúcida 100% no cliente sem alterar blocos, **15 acertos garantidos**, **Choque de Domínios**, contenção de saída com efeito visual/sonoro na parede (`DOMAIN_WALL`) e imunidade de Corpo Restringido.
+- **5 Votos Vinculantes (Grau 2+, máx. 2 ativos):** *Revelar a Técnica*, *Juramento de Distância*, *Pacto do Último Fôlego*, *Voto do Silêncio* (+22% físico / −25% estamina, sela inatas) e *Pacto da Barreira Aberta* (+6 raio / +20% dano no Domínio, sem contenção).
+- **Capítulo 1 fiel ao 1º Arco de Jujutsu Kaisen + 11 NPCs canônicos + Diálogo Avançado + Sub-aba `Secundárias`:** Satoru Gojo, Masamichi Yaga, Atsuya Kusakabe, Shoko Ieiri, Yuki Tsukumo, Megumi Fushiguro, Nobara Kugisaki, Yuji Itadori, Maki Zenin, Toge Inumaki e Panda presentes na Escola Jujutsu com skins 64×64, diálogo interativo (`Aceitar/Entregar Side-Quest`, `Conversar`), **`!` dourado** (história) e **`!` azul** (side-quests) acima dos NPCs, e 3ª sub-aba **Secundárias** em Missões (`N`) listando todas as **10 side-quests** (3 Mestres + 7 missões pós-Capítulo 1).
+
+**Fase 6.5 (Bloco B — Expansão de Domínio `B` e 3 Professores NPC)**
+- **Expansão de Domínio (tecla `B`):** cúpula translúcida renderizada 100% no cliente (zero blocos modificados), **15 domínios originais com acerto garantido** (1 por família inata), **Choque de Domínios**, imunidade natural de **Corpo Restringido**, anel 3D da Barreira Simples no chão, talismã `B` + banner/barra no HUD e `/sc domain test <família>`.
+- **3 Professores NPC fixos no Instituto:** *Mestra Ayane* (Barreira Simples), *Curandeiro Renji* (Técnica Reversa) e *Grão-Mestre Kuroda* (Expansão de Domínio) com skins 64×64 próprias, diálogos 3D e side-quests independentes para destravar as técnicas de topo nas Árvores.
+
 ## Roadmap
 
 Detalhes em [docs/ROADMAP.md](docs/ROADMAP.md).
-- **Fase 4 (feita):** Capítulo 1 do modo história para os feiticeiros humanos.
-- **Fase 4.5:** Quadro de Missões (missões repetíveis) e estruturas das áreas do Capítulo 1.
-- **Depois:** questline própria das maldições. Até lá, `Origins.canDoStory` bloqueia a história para a Maldição Desperta.
+- **Feito:** Fases 0–4.5, Fase 10 (5 Árvores / 80 nós + 7 Ativas + Leitura Vital) e Fase 6.5 completa (Barreira Simples, Técnica Reversa `F` + Fluxo Constante, Votos Vinculantes, Expansão de Domínio `B` e 3 Professores NPC).
+- **Próximo:** Fase 5 (Capítulo 2 na Cidade Moderna + missões secundárias de Karma/Fama + chefes com Domínio) e Fase 11 (questline própria das maldições).
 
 ## Como rodar
 
@@ -131,6 +154,7 @@ O jar fica em `build/libs/`.
 8. **Feedback v3:** `/sc origin awakened_curse typhoon` (ou `humanity`), `/sc mastery gale_burst 5`, `/sc grade 3`; veja a barra de XP ao lado da hotbar, a falta da barra de fome, os passivos na aba Técnicas (`J`) e teste `/sc innate exchange` com pouca vida perto de animais para a Fuga Instintiva.
 9. **Critério da Fase 1:** `/sc bench 20 10` roda a lógica de 20 jogadores por 10 s e diz se ficou abaixo de 0,2 ms por tick. `/sc perf` mostra o custo real com os jogadores conectados.
 10. **Fase 4:** num mundo novo, crie o personagem humano: a missão 1 começa e o Dedo Amaldiçoado vai para o inventário; segure o botão direito com ele para consumir. `N` abre o diário. Para pular etapas: `/sc quest skip`, `/sc quest start ch1_q05` (chefe), `/sc quest reset` e `/sc quest npc principal`. Rode `gradlew.bat runGametest` para o fluxo automático.
+11. **Fase 4.5:** ao criar um mundo novo você nasce no pátio do **Instituto dos Feiticeiros** (zona segura, com a Mentora Kaede, Diretor Hasegawa e o mural físico do **Mission Board**). Use `/sc tp city` e `/sc tp institute` para visitar a **Metrópole Amaldiçoada** (`sorcerers:cursed_city`) e voltar, ou segure o **Talismã de Retorno** (ganho após *O Despertar*) por 3 s. Teste também `/sc board day`, `/sc karma add 25`, `/sc fame add 1500` e trave mira (`Tab`) em mobs hostis para ver o grau deles.
 
 ### Comandos `/sc`
 
@@ -139,7 +163,9 @@ O jar fica em `build/libs/`.
 | `info [jogador]` | Mostra todos os dados do feiticeiro |
 | `unlock` | Liga `ce_unlocked` e enche a energia |
 | `xp add <n>` / `level set <n>` | XP e nível |
-| `tp add <n>` / `points add <n>` | Pontos de Treino e pontos livres |
+| `tp add <n>` / `tp institute` / `tp city` | Pontos de Treino, ou teletransporte direto para o Instituto e para a Cidade |
+| `site info` | Mostra coordenadas/estado do Instituto e da Cidade + bioma atual |
+| `points add <n>` | Pontos livres de atributo |
 | `attr <for/res/agi/rsv/ctl/per> <n>` | Define um atributo |
 | `grade <0-5>` | Grau (0 = Grau 4, 5 = Especial) |
 | `flag <nome> <true/false>` | Flags de história |
@@ -156,6 +182,10 @@ O jar fica em `build/libs/`.
 | `dummy` | Coloca um Boneco de Treino no ponto mirado (até 20 blocos) |
 | `quest start <ch1_q01..ch1_q09>` / `quest skip` / `quest reset` | Começa qualquer missão (ignora pré-requisito), conclui a ativa com recompensas, zera o progresso |
 | `quest npc <mentor/principal>` | Coloca um NPC de missão na sua posição |
+| `board reroll [0-2] / day / grade <0-5> / complete` | Troca ofertas de graça, força virada do dia, fixa grau das ofertas ou conclui a ativa do Mission Board |
+| `karma set <0-100> / add <-100..100>` | Define ou altera o Karma do feiticeiro |
+| `fame set <n> / add <n>` | Define ou soma pontos de Reconhecimento (Fama) |
+| `tree info / points <n> / reset / unlock_mentors` | Inspeciona, adiciona pontos, reseta as Árvores de Habilidade ou libera flags de Professor NPC |
 | `story` | Diz se o personagem pode fazer as missões de história (maldições: ainda não) |
 
 ## Regras de desempenho seguidas

@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:awakened",
+  "display": {
+    "icon": {
+      "id": "sorcerers:cursed_staff"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.high_grade_slayer.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.high_grade_slayer.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

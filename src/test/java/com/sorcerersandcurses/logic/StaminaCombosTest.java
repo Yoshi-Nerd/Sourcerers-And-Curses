@@ -19,7 +19,7 @@ class StaminaCombosTest {
 		d.attributes[Attr.AGI] = 20;
 		d.attributes[Attr.RES] = 10;
 		EnergyLogic.recomputeDerived(d);
-		assertEquals(10000 + 2000 + 500, d.maxStamina); // 100 + 20 + 5
+		assertEquals(10000 + 3000 + 800, d.maxStamina); // 100 + 1.5*20 + 0.8*10
 	}
 
 	@Test

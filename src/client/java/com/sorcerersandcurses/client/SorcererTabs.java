@@ -1,5 +1,6 @@
 package com.sorcerersandcurses.client;
 
+import com.sorcerersandcurses.client.gui.FlatButton;
 import com.sorcerersandcurses.client.gui.TabButton;
 import com.sorcerersandcurses.client.gui.Ui;
 import java.util.List;
@@ -19,11 +20,14 @@ public abstract class SorcererTabs extends Screen {
 	public static final int TAB_SHEET = 0;
 	public static final int TAB_TECHNIQUES = 1;
 	public static final int TAB_CLASS = 2;
-	/** Diário de Missões (Fase 4, hotfix 1). */
+	/** Diário de Missões (Fase 4, hotfix 1) e sub-aba Mission Board (Fase 4.5). */
 	public static final int TAB_QUESTS = 3;
-	private static final int TAB_COUNT = 4;
-	private static final String[] TAB_KEYS = {"sheet", "techniques", "class", "quests"};
-	private static final int[] TAB_SEALS = {Ui.CRIMSON, Ui.CURSED_BLUE, Ui.GOLD, Ui.CURSED_VIOLET};
+	/** Árvores de Habilidade Completa (Fase 10: Foco, Auras, Reversa, Domínio). */
+	public static final int TAB_SKILLS = 4;
+	public static int lastQuestSub = 0;
+	private static final int TAB_COUNT = 5;
+	private static final String[] TAB_KEYS = {"sheet", "techniques", "class", "quests", "skills"};
+	private static final int[] TAB_SEALS = {Ui.CRIMSON, Ui.CURSED_BLUE, Ui.GOLD, Ui.CURSED_VIOLET, 0xFF39C48E};
 
 	protected static final int W = 460;
 	protected static final int H = 272;
@@ -54,7 +58,10 @@ public abstract class SorcererTabs extends Screen {
 			return new OriginScreen();
 		}
 		if (tab == TAB_QUESTS) {
-			return new QuestJournalScreen(animate);
+			return createQuestSub(lastQuestSub, animate);
+		}
+		if (tab == TAB_SKILLS) {
+			return new SkillTreeScreen(animate);
 		}
 		return tab == TAB_SHEET ? new SorcererSheetScreen(animate) : new PathScreen(tab, animate);
 	}
@@ -70,7 +77,7 @@ public abstract class SorcererTabs extends Screen {
 		top = (height - H) / 2;
 		for (int i = 0; i < TAB_COUNT; i++) {
 			final int target = i;
-			TabButton b = addRenderableWidget(new TabButton(left - RAIL_W, top + HEADER_H + 8 + i * 58, RAIL_W, 54,
+			TabButton b = addRenderableWidget(new TabButton(left - RAIL_W, top + HEADER_H + 6 + i * 46, RAIL_W, 42,
 					Component.translatable("screen.sorcerers.tab." + TAB_KEYS[i]), TAB_SEALS[i], () -> switchTo(target)));
 			b.setSelected(i == tab);
 		}
@@ -79,6 +86,42 @@ public abstract class SorcererTabs extends Screen {
 
 	/** Widgets da aba (chamado em init e em rebuildWidgets). */
 	protected abstract void initContent();
+
+	private static Screen createQuestSub(int sub, boolean animate) {
+		if (sub == 1) {
+			return new MissionBoardScreen(animate);
+		}
+		if (sub == 2) {
+			return new SideQuestsScreen(animate);
+		}
+		return new QuestJournalScreen(animate);
+	}
+
+	/** Sub-abas no cabeçalho da aba Missões: História (0), Mission Board (1) e Secundárias (2). */
+	protected final void addQuestSubTabs(int activeSub) {
+		for (int s = 0; s < 3; s++) {
+			final int target = s;
+			String key = s == 0 ? "screen.sorcerers.journal.tab.journal"
+					: s == 1 ? "screen.sorcerers.journal.tab.board"
+					: "screen.sorcerers.journal.tab.side";
+			int accent = s == 2 ? 0xFF4CC9FF : Ui.CURSED_VIOLET;
+			FlatButton b = addRenderableWidget(new FlatButton(left + W - 324 + s * 80, top + 6, 76, 16,
+					Component.translatable(key), accent, () -> {
+						if (target != activeSub && minecraft != null) {
+							lastQuestSub = target;
+							minecraft.setScreen(createQuestSub(target, false));
+						}
+					}));
+			b.setSelected(activeSub == s);
+		}
+		FlatButton hudBtn = addRenderableWidget(new FlatButton(left + W - 78, top + 6, 70, 16,
+				Component.translatable(QuestHud.compactMode ? "screen.sorcerers.hud.compact" : "screen.sorcerers.hud.full"),
+				0xFF9A93A8, () -> {
+					QuestHud.compactMode = !QuestHud.compactMode;
+					rebuildWidgets();
+				}));
+		hudBtn.setSelected(QuestHud.compactMode);
+	}
 
 	/** Painéis de fundo da aba, dentro da escala, antes dos widgets. */
 	protected void drawPanels(GuiGraphics g) {

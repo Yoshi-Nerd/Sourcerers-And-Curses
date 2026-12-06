@@ -46,11 +46,27 @@ public final class ServerEvents {
 			if (OriginRules.onAnyDamage(entity, source)) {
 				return false;
 			}
+			// Sparring não-letal: protege o jogador contra morte e encerra o duelo ao zerar o parceiro.
+			if (entity instanceof com.sorcerersandcurses.quest.SparringEntity spar) {
+				if (!(source.getEntity() instanceof ServerPlayer attackerPlayer) || !spar.isOpponent(attackerPlayer)) {
+					return false;
+				}
+				if (spar.getHealth() - amount <= 1.0f) {
+					com.sorcerersandcurses.quest.SparringEvents.onSparringWon(attackerPlayer, spar);
+					return false;
+				}
+			}
 			if (entity instanceof ServerPlayer victim) {
 				SorcererData d = SorcererAttachments.get(victim);
 				long now = PlayerSorcerer.now(victim);
 				if (PlayerTechniques.dodged(victim, d, source, now) || PlayerTechniques.tryParry(victim, d, source, now)
+						|| com.sorcerersandcurses.technique.SkillActiveTechniques.tryFocusedCounter(victim, d, source, now)
 						|| OriginRules.onPlayerHurt(victim, d, source, amount, now)) {
+					return false;
+				}
+				if (source.getEntity() instanceof com.sorcerersandcurses.quest.SparringEntity spar
+						&& victim.getHealth() - amount <= 1.0f) {
+					com.sorcerersandcurses.quest.SparringEvents.onPlayerDefeated(victim, spar);
 					return false;
 				}
 				PlayerSorcerer.onCombatHit(victim, false);
@@ -65,6 +81,7 @@ public final class ServerEvents {
 						PlayerTechniques.grantMastery(player, Techniques.REINFORCE, Techniques.xpPerHit(Techniques.REINFORCE));
 						com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.REINFORCE_HIT,
 								com.sorcerersandcurses.logic.Quests.ANY);
+						com.sorcerersandcurses.quest.QuestEvents.onMentorReinforceHit(player, d);
 					}
 				}
 			}
@@ -95,6 +112,7 @@ public final class ServerEvents {
 			return InteractionResultHolder.pass(player.getItemInHand(hand));
 		});
 
+		ServerLifecycleEvents.SERVER_STARTED.register(com.sorcerersandcurses.world.WorldSites::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			DelayedHits.clear();
 			HeavyAttacks.clear();
@@ -103,6 +121,12 @@ public final class ServerEvents {
 			Summons.clear();
 			InnateTechniques.clear();
 			com.sorcerersandcurses.technique.TechIndicators.clear();
+			com.sorcerersandcurses.world.SiteBuildQueue.clear();
+			com.sorcerersandcurses.world.CityBiomeOverlay.clear();
+			com.sorcerersandcurses.quest.QuestBossBars.clear();
+			com.sorcerersandcurses.technique.ActiveDomains.clear();
+			com.sorcerersandcurses.quest.SparringEvents.clear();
+			com.sorcerersandcurses.quest.CurtainEvents.clear(null);
 		});
 
 		// Número de dano flutuante para quem bateu, com o dano que realmente entrou.
@@ -113,19 +137,45 @@ public final class ServerEvents {
 			}
 			// Mob hostil eliminado: XP de personagem e fumaça do exorcismo.
 			KillRewards.onDeath(entity, source);
+			// Modificador Explosiva do Quadro de Missões, Evento de Cortina e limpeza de Boss Bar.
+			com.sorcerersandcurses.quest.QuestWorld.onBoardMobDeath(entity);
+			com.sorcerersandcurses.quest.CurtainEvents.onDeath(entity, source);
+			com.sorcerersandcurses.quest.QuestBossBars.untrack(entity);
 		});
 
 		// Maldição domada salva com o chunk numa sessão anterior: some ao carregar.
+		// Zona segura do Instituto: bloqueia hostis naturais dentro dos muros.
+		// Criatura hostil nova ganha um grau (Grau 4..1) uma única vez.
 		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
 			if (Summons.staleOnLoad(entity)) {
 				entity.discard();
+				return;
+			}
+			if (entity instanceof com.sorcerersandcurses.quest.SparringEntity) {
+				return;
+			}
+			if (MobGradeEvents.eligible(entity) && !com.sorcerersandcurses.quest.QuestWorld.isMissionMob(entity)
+					&& com.sorcerersandcurses.world.WorldSites.isInsideInstitute(world, entity.getBlockX(), entity.getBlockZ())) {
+				entity.discard();
+				return;
+			}
+			MobGradeEvents.onLoad(entity, world);
+			if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+				com.sorcerersandcurses.quest.QuestBossBars.track(living);
 			}
 		});
 
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseTaken, taken, blocked) -> {
 			OriginRules.afterDamage(entity, source, taken);
+			if (taken > 0f && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker && attacker != entity) {
+				com.sorcerersandcurses.quest.QuestWorld.onBoardMobDamage(attacker, taken);
+			}
+			com.sorcerersandcurses.quest.QuestBossBars.onDamage(entity);
 			if (entity instanceof com.sorcerersandcurses.technique.TrainingDummyEntity dummy) {
 				dummy.record(taken);
+				if (taken > 0f && source.getEntity() instanceof ServerPlayer player) {
+					com.sorcerersandcurses.quest.QuestEvents.onMentorDummyHit(player, SorcererAttachments.get(player));
+				}
 			}
 			if (taken > 0f && source.getEntity() instanceof ServerPlayer player && player != entity) {
 				SorcererData d = SorcererAttachments.get(player);
@@ -135,15 +185,21 @@ public final class ServerEvents {
 			}
 		});
 
-		// Quem passa a enxergar um jogador recebe a aura / bloqueio dele (só se houver algo ligado).
+		// Quem passa a enxergar um jogador recebe a aura / bloqueio dele; quem vê um hostil recebe o grau dele.
 		EntityTrackingEvents.START_TRACKING.register((tracked, watcher) -> {
 			if (tracked instanceof ServerPlayer sp) {
 				PlayerSorcerer.onStartTracking(sp, watcher);
+			} else {
+				MobGradeEvents.onStartTracking(tracked, watcher);
 			}
 		});
 
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> OriginRules.onDisconnect(handler.player));
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> PlayerSorcerer.onSpawn(handler.player, false));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			PlayerSorcerer.onSpawn(handler.player, false);
+			com.sorcerersandcurses.world.WorldSites.onPlayerJoin(handler.player);
+			com.sorcerersandcurses.quest.CurtainEvents.syncTo(handler.player);
+		});
 		// Morte e volta do End: a ficha inteira passa para o novo jogador (além do copyOnDeath do attachment),
 		// para nunca nascer de novo com a ficha zerada.
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
@@ -180,6 +236,19 @@ public final class ServerEvents {
 			Zones.tick(now);
 		}
 		Summons.tick(now);
+		com.sorcerersandcurses.world.SiteBuildQueue.tick(server);
+		if (now % 10 == 0 && com.sorcerersandcurses.quest.QuestBossBars.hasActive()) {
+			com.sorcerersandcurses.quest.QuestBossBars.tick(server);
+		}
+		if (now % 2 == 0 && com.sorcerersandcurses.technique.ActiveDomains.count() > 0) {
+			com.sorcerersandcurses.technique.ActiveDomains.containEntities(server, now);
+		}
+		if (now % 10 == 0) {
+			com.sorcerersandcurses.technique.ActiveDomains.tick(server, now);
+		}
+		if (now % 20 == 0 && com.sorcerersandcurses.quest.CurtainEvents.isActive()) {
+			com.sorcerersandcurses.quest.CurtainEvents.tick(server, now);
+		}
 		PERF.record(System.nanoTime() - start);
 		EnergyBench.tick(now);
 	}

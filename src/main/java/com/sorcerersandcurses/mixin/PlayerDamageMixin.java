@@ -22,12 +22,18 @@ public abstract class PlayerDamageMixin {
 		if ((Object) this instanceof ServerPlayer player) {
 			SorcererData d = player.getAttached(SorcererAttachments.SORCERER_DATA);
 			if (d != null) {
-				float taken = d.classBonus[com.sorcerersandcurses.logic.ClassTree.DMG_TAKEN];
+				float taken = d.classBonus[com.sorcerersandcurses.logic.ClassTree.DMG_TAKEN]
+						+ d.skillBonus[com.sorcerersandcurses.logic.SkillTree.DAMAGE_TAKEN];
 				if (taken > 0f) {
-					amount *= 1f - Math.min(0.5f, taken); // árvore de classe
+					amount *= 1f - Math.min(0.5f, taken); // árvore de classe + árvore Auras
 				}
-				amount *= com.sorcerersandcurses.player.OriginRules.damageTakenMultiplier(player, d, source, amount,
-						player.server.getTickCount());
+				long tick = player.server.getTickCount();
+				amount *= com.sorcerersandcurses.player.OriginRules.damageTakenMultiplier(player, d, source, amount, tick);
+				amount *= com.sorcerersandcurses.technique.ApexTechniques.simpleDomainDamageMultiplier(player, d, source, tick);
+				if (d.uniformPieces >= com.sorcerersandcurses.logic.UniformBonus.PIECES_FULL
+						&& source.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)) {
+					amount *= com.sorcerersandcurses.logic.UniformBonus.MAGIC_DAMAGE_MULT;
+				}
 				if (d.blocking) {
 					amount *= PlayerTechniques.blockMultiplier(player, d, source, amount);
 				}

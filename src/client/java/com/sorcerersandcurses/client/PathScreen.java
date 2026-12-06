@@ -69,11 +69,20 @@ public final class PathScreen extends SorcererTabs {
 	private static int classSub;
 
 	private final List<FormattedCharSequence> lines = new ArrayList<>();
-	/** Técnicas da lista e a linha de cada uma (y relativo à moldura). */
-	private final int[] listed = new int[Techniques.FUNDAMENTAL_COUNT + Techniques.ABILITIES_PER_INNATE + 1];
+	/** Técnicas da lista e a linha de cada uma (y relativo à lista, antes do scroll). */
+	private static final int LIST_VIEW_H = STRIP_Y - LIST_Y - 6;
+	private static final int[] TREE_ACTIVE_TECHS = {
+			Techniques.DIVERGENT_FIST, Techniques.AURA_SLAM, Techniques.CRIMSON_RUSH, Techniques.SIPHON_STRIKE,
+			Techniques.PHANTOM_STEP, Techniques.KEEN_BARRAGE, Techniques.FOCUSED_COUNTER, Techniques.SENSE_WAVE,
+			Techniques.SIMPLE_DOMAIN
+	};
+	private final int[] listed = new int[3 + TREE_ACTIVE_TECHS.length + Techniques.ABILITIES_PER_INNATE + 1];
 	private final int[] listedY = new int[listed.length];
 	private int listedCount;
+	private int groupTreeY = -1;
 	private int groupInnateY = -1;
+	private int listContentH;
+	private int techScroll;
 	private long builtSignature = Long.MIN_VALUE;
 	private int builtDetail = Integer.MIN_VALUE;
 	private float builtAttack = Float.NaN;
@@ -127,17 +136,27 @@ public final class PathScreen extends SorcererTabs {
 
 	private void initTechniques() {
 		listedCount = 0;
-		int y = LIST_Y + GROUP_H;
-		for (int t = 0; t < Techniques.FUNDAMENTAL_COUNT; t++) {
+		int y = GROUP_H;
+		// Categoria 1: Fundamentos básicos (Reforço, Pulso, Esquiva)
+		for (int t = 0; t < 3; t++) {
 			listedY[listedCount] = y;
 			listed[listedCount++] = t;
 			y += ROW_H;
 		}
+		// Categoria 2: Combate & Árvores (Punho Divergente + 7 ativas das Árvores + Barreira Simples)
+		groupTreeY = y + 3;
+		y += GROUP_H + 3;
+		for (int i = 0; i < TREE_ACTIVE_TECHS.length; i++) {
+			listedY[listedCount] = y;
+			listed[listedCount++] = TREE_ACTIVE_TECHS[i];
+			y += ROW_H;
+		}
+		// Categoria 3: Técnica Inata (5 habilidades + Passivo)
 		groupInnateY = -1;
 		int innate = ClientSorcererState.innate;
 		if (innate >= 0 && innate < Origins.INNATE_COUNT) {
-			groupInnateY = y + 2;
-			y += GROUP_H + 2;
+			groupInnateY = y + 3;
+			y += GROUP_H + 3;
 			for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
 				listedY[listedCount] = y;
 				listed[listedCount++] = Techniques.innateTech(innate, a);
@@ -145,7 +164,10 @@ public final class PathScreen extends SorcererTabs {
 			}
 			listedY[listedCount] = y;
 			listed[listedCount++] = PASSIVE;
+			y += ROW_H;
 		}
+		listContentH = y + 4;
+		techScroll = Mth.clamp(techScroll, 0, Math.max(0, listContentH - LIST_VIEW_H));
 		boolean found = false;
 		for (int i = 0; i < listedCount; i++) {
 			found |= listed[i] == selectedTech;
@@ -156,7 +178,8 @@ public final class PathScreen extends SorcererTabs {
 	}
 
 	private static boolean slottable(int tech) {
-		return tech != Techniques.REINFORCE && tech != Techniques.DODGE;
+		return tech != Techniques.REINFORCE && tech != Techniques.DODGE
+				&& tech != Techniques.REVERSE_TECHNIQUE && tech != Techniques.DOMAIN_EXPANSION;
 	}
 
 	/** Monta o slot com a técnica escolhida; botão direito (ou nada escolhido) esvazia. */
@@ -196,8 +219,12 @@ public final class PathScreen extends SorcererTabs {
 
 	private Component costText(int tech) {
 		SorcererData m = ClientSorcererState.mirror();
-		int cost = Techniques.cost(m, tech);
 		String cd = fmt(Techniques.cooldown(m, tech) / 20f);
+		if (m.race == Origins.RESTRICTED && Techniques.isPhysicalSkillArt(tech)) {
+			return Component.translatable("screen.sorcerers.path.cost_stamina", Techniques.physicalStaminaCost(tech), cd)
+					.withColor(0xFFE6C85A);
+		}
+		int cost = Techniques.cost(m, tech);
 		return cost > 0
 				? Component.translatable("screen.sorcerers.path.cost", cost / 100, cd).withColor(0xFF8FC8FF)
 				: Component.translatable("screen.sorcerers.path.cost_free", cd).withColor(0xFF8FC8FF);
@@ -484,6 +511,20 @@ public final class PathScreen extends SorcererTabs {
 	// =====================================================================================
 
 	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (techTab()) {
+			int mx = Math.round(toLocalX(mouseX)) - left;
+			int my = Math.round(toLocalY(mouseY)) - top;
+			if (inside(mx, my, LIST_X, LIST_Y, LIST_W + 6, LIST_VIEW_H)) {
+				int maxScroll = Math.max(0, listContentH - LIST_VIEW_H);
+				techScroll = Mth.clamp(techScroll - (int) Math.round(scrollY * 18.0), 0, maxScroll);
+				return true;
+			}
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (super.mouseClicked(mouseX, mouseY, button)) {
 			return true;
@@ -491,11 +532,14 @@ public final class PathScreen extends SorcererTabs {
 		int mx = Math.round(toLocalX(mouseX)) - left;
 		int my = Math.round(toLocalY(mouseY)) - top;
 		if (techTab()) {
-			for (int i = 0; i < listedCount; i++) {
-				if (inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1)) {
-					selectedTech = selectedTech == listed[i] ? -1 : listed[i];
-					click();
-					return true;
+			if (inside(mx, my, LIST_X, LIST_Y, LIST_W, LIST_VIEW_H)) {
+				int relY = my - LIST_Y + techScroll;
+				for (int i = 0; i < listedCount; i++) {
+					if (relY >= listedY[i] && relY < listedY[i] + ROW_H - 1) {
+						selectedTech = selectedTech == listed[i] ? -1 : listed[i];
+						click();
+						return true;
+					}
 				}
 			}
 			for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
@@ -577,25 +621,39 @@ public final class PathScreen extends SorcererTabs {
 	}
 
 	private void drawTechniques(GuiGraphics g, int mx, int my) {
-		// ----- Lista agrupada -----
-		Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_fund"), left + LIST_X, top + LIST_Y + 1, LIST_W, Ui.CURSED_BLUE);
+		// ----- Lista agrupada com scroll + recorte scissor -----
+		int scX1 = (int) Math.floor((left + LIST_X - width / 2.0) * scale + width / 2.0);
+		int scY1 = (int) Math.floor((top + LIST_Y - height / 2.0) * scale + height / 2.0);
+		int scX2 = (int) Math.ceil((left + LIST_X + LIST_W - width / 2.0) * scale + width / 2.0);
+		int scY2 = (int) Math.ceil((top + LIST_Y + LIST_VIEW_H - height / 2.0) * scale + height / 2.0);
+		boolean inListBox = inside(mx, my, LIST_X, LIST_Y, LIST_W, LIST_VIEW_H);
+		int baseListY = top + LIST_Y - techScroll;
+		g.enableScissor(scX1, scY1, scX2, scY2);
+		Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_fund"), left + LIST_X, baseListY + 1, LIST_W - 6, Ui.CURSED_BLUE);
+		if (groupTreeY >= 0) {
+			Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_tree"), left + LIST_X, baseListY + groupTreeY + 1, LIST_W - 6, 0xFF39C48E);
+		}
 		if (groupInnateY >= 0) {
-			Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_innate"), left + LIST_X, top + groupInnateY + 1, LIST_W, Ui.GOLD);
+			Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.path.group_innate"), left + LIST_X, baseListY + groupInnateY + 1, LIST_W - 6, Ui.GOLD);
 		}
 		for (int i = 0; i < listedCount; i++) {
 			int tech = listed[i];
+			int rowLocalY = LIST_Y + listedY[i] - techScroll;
+			if (rowLocalY + ROW_H < LIST_Y || rowLocalY > LIST_Y + LIST_VIEW_H) {
+				continue;
+			}
 			int x = left + LIST_X;
-			int y = top + listedY[i];
+			int y = top + rowLocalY;
+			boolean hover = inListBox && inside(mx, my, LIST_X, rowLocalY, LIST_W - 6, ROW_H - 1);
 			if (tech == PASSIVE) {
-				drawPassiveRow(g, x, y, inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1));
+				drawPassiveRow(g, x, y, hover);
 				continue;
 			}
 			boolean known = ClientSorcererState.knows(tech);
-			boolean hover = inside(mx, my, LIST_X, listedY[i], LIST_W, ROW_H - 1);
 			boolean sel = tech == selectedTech;
 			int accent = TechMarkers.color(tech);
 			if (sel || hover) {
-				Ui.cutRect(g, x, y, LIST_W, ROW_H - 1, 4, sel ? Ui.alpha(accent, 0x50) : 0x30FFFFFF);
+				Ui.cutRect(g, x, y, LIST_W - 6, ROW_H - 1, 4, sel ? Ui.alpha(accent, 0x50) : 0x30FFFFFF);
 			}
 			if (sel) {
 				g.fill(x, y + 2, x + 2, y + ROW_H - 3, accent);
@@ -607,10 +665,21 @@ public final class PathScreen extends SorcererTabs {
 			}
 			g.drawString(font, name(tech), x + 24, y + 4, known ? Ui.TEXT : 0xFF5A5262, false);
 			String roman = known ? Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1] : "?";
-			g.drawString(font, roman, x + LIST_W - 4 - font.width(roman), y + 4, known ? Ui.GOLD : 0xFF5A5262, false);
+			g.drawString(font, roman, x + LIST_W - 10 - font.width(roman), y + 4, known ? Ui.GOLD : 0xFF5A5262, false);
 			if (hover) {
 				tooltip = techTip(tech);
 			}
+		}
+		g.disableScissor();
+		// Barra de rolagem fina à direita da lista
+		if (listContentH > LIST_VIEW_H) {
+			int trackX = left + LIST_X + LIST_W - 3;
+			int trackY = top + LIST_Y;
+			g.fill(trackX, trackY, trackX + 2, trackY + LIST_VIEW_H, 0x40FFFFFF);
+			int thumbH = Math.max(18, LIST_VIEW_H * LIST_VIEW_H / listContentH);
+			int maxScroll = listContentH - LIST_VIEW_H;
+			int thumbY = trackY + (LIST_VIEW_H - thumbH) * techScroll / Math.max(1, maxScroll);
+			g.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, Ui.GOLD);
 		}
 
 		// ----- Detalhe -----

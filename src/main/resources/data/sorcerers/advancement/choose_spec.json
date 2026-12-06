@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:choose_class",
+  "display": {
+    "icon": {
+      "id": "sorcerers:inverted_spear"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.choose_spec.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.choose_spec.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

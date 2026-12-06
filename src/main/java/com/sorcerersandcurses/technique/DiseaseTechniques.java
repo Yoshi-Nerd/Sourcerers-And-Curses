@@ -38,7 +38,7 @@ public final class DiseaseTechniques {
 
 	static {
 		if (!"toxic_spit".equals(Techniques.KEYS[TOXIC_SPIT]) || !"fever_touch".equals(Techniques.KEYS[FEVER_TOUCH])
-				|| !"epidemic".equals(Techniques.KEYS[EPIDEMIC]) || Techniques.COUNT != EPIDEMIC + 1) {
+				|| !"epidemic".equals(Techniques.KEYS[EPIDEMIC]) || Techniques.INNATE_END != EPIDEMIC + 1) {
 			throw new IllegalStateException("Ids das técnicas de doença fora de ordem");
 		}
 	}

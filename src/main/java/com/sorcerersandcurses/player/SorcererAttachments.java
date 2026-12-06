@@ -1,5 +1,6 @@
 package com.sorcerersandcurses.player;
 
+import com.mojang.serialization.Codec;
 import com.sorcerersandcurses.SorcerersMod;
 import com.sorcerersandcurses.logic.SorcererData;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -14,6 +15,11 @@ public final class SorcererAttachments {
 			.copyOnDeath()
 			.initializer(SorcererData::new)
 			.buildAndRegister(SorcerersMod.id("sorcerer_data"));
+
+	/** Grau persistente de criaturas hostis (sem initializer: só anexado a hostis elegíveis). */
+	public static final AttachmentType<Byte> MOB_GRADE = AttachmentRegistry.<Byte>builder()
+			.persistent(Codec.BYTE)
+			.buildAndRegister(SorcerersMod.id("mob_grade"));
 
 	private SorcererAttachments() {}
 

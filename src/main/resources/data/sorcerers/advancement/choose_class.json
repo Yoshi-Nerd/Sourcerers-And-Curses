@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:awakened",
+  "display": {
+    "icon": {
+      "id": "sorcerers:war_fan"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.choose_class.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.choose_class.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

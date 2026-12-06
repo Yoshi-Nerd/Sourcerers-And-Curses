@@ -19,13 +19,14 @@ class EnergyLogicTest {
 		d.attributes[Attr.RSV] = 10;
 		d.attributes[Attr.CTL] = 75;
 		EnergyLogic.recomputeDerived(d);
-		assertEquals(22000, d.maxEnergy); // 100 + 12*10
-		// CTL 75 efetivo = 65 -> 39% de redução
-		assertEquals(3900, d.costReductionBp);
+		assertEquals(28000, d.maxEnergy); // 100 + 18*10
+		// Controle não reduz mais custo de técnicas (apenas a árvore de classe reduz).
+		assertEquals(0, d.costReductionBp);
+		assertTrue(d.regenMultiplier > 1f);
 		d.attributes[Attr.CTL] = 200;
 		EnergyLogic.recomputeDerived(d);
-		assertEquals(4500, d.costReductionBp); // teto de 45%
-		assertEquals(5500, EnergyLogic.realCost(d, 10000));
+		assertEquals(0, d.costReductionBp);
+		assertEquals(10000, EnergyLogic.realCost(d, 10000));
 	}
 
 	@Test
@@ -163,5 +164,15 @@ class EnergyLogicTest {
 			assertTrue(d.energy <= d.maxEnergy);
 		}
 		assertEquals(d.maxEnergy, d.energy);
+	}
+
+	@Test
+	void instituteSafeZoneDoublesOutOfCombatRegen() {
+		SorcererData outside = unlocked();
+		SorcererData inside = unlocked();
+		inside.lastRegion = 1;
+		EnergyLogic.update(outside, 100);
+		EnergyLogic.update(inside, 100);
+		assertEquals(outside.energy * 2, inside.energy, "regeneração de EA no Instituto é 2x fora de combate");
 	}
 }

@@ -2,15 +2,19 @@ package com.sorcerersandcurses.gametest;
 
 import com.sorcerersandcurses.item.SorcererItems;
 import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.MentorQuests;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.Progression;
 import com.sorcerersandcurses.logic.Quests;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.StoryFlags;
 import com.sorcerersandcurses.player.SorcererAttachments;
+import com.sorcerersandcurses.quest.QuestBossBars;
 import com.sorcerersandcurses.quest.QuestEvents;
 import com.sorcerersandcurses.quest.QuestNpcEntity;
 import com.sorcerersandcurses.quest.QuestWorld;
+import com.sorcerersandcurses.quest.SparringEntity;
+import com.sorcerersandcurses.quest.SparringEvents;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -68,18 +72,22 @@ public final class QuestGameTests implements FabricGameTest {
 		d.setFlag(StoryFlags.ORIGIN_CHOSEN, true);
 		Quests.reset(d);
 		check(QuestEvents.start(p, d, Quests.CH1_DETENTION, true), "começa a missão do chefe");
-		QuestNpcEntity principal = QuestWorld.findNpc(p, Quests.NPC_PRINCIPAL);
-		check(principal != null, "o diretor chega");
-		QuestEvents.talk(p, principal);
+		QuestNpcEntity megumi = QuestWorld.findNpc(p, Quests.NPC_MEGUMI);
+		check(megumi != null, "Megumi chega");
+		QuestEvents.talk(p, megumi);
+		check(Quests.objectiveType(d) == Quests.TALK, "escolha de Karma da Megumi segura a conversa");
+		check(QuestEvents.handleDialogChoice(p, d, com.sorcerersandcurses.logic.DialogChoices.MEGUMI_CIVILIANS,
+				com.sorcerersandcurses.logic.DialogChoices.A), "escolha da Megumi");
 		check(Quests.objectiveType(d) == Quests.REACH && d.questAnchorSet, "área marcada");
 		BlockPos here = p.blockPosition();
 		Quests.setAnchor(d, here.getX(), here.getY(), here.getZ());
 		QuestEvents.periodic(p, d);
 		check(Quests.objectiveType(d) == Quests.KILL, "chegou à área");
-		List<Husk> bosses = helper.getLevel().getEntitiesOfClass(Husk.class, new AABB(here).inflate(8),
+		List<com.sorcerersandcurses.technique.CursedSpiritEntity> bosses = helper.getLevel().getEntitiesOfClass(
+				com.sorcerersandcurses.technique.CursedSpiritEntity.class, new AABB(here).inflate(8),
 				h -> h.getTags().contains(QuestWorld.BOSS_TAG));
 		check(bosses.size() == 1, "um chefe: " + bosses.size());
-		Husk boss = bosses.get(0);
+		com.sorcerersandcurses.technique.CursedSpiritEntity boss = bosses.get(0);
 		check(boss.getMaxHealth() >= QuestWorld.BOSS_HEALTH - 0.01, "chefe reforçado");
 		boss.hurt(p.damageSources().playerAttack(p), Float.MAX_VALUE);
 		check(!boss.isAlive(), "chefe derrotado");
@@ -88,9 +96,16 @@ public final class QuestGameTests implements FabricGameTest {
 		Progression.setLevel(d, Quests.PROMOTION_LEVEL);
 		QuestEvents.periodic(p, d);
 		check(Quests.objectiveType(d) == Quests.TALK, "nível atingido");
+		QuestNpcEntity principal = QuestWorld.findNpc(p, Quests.NPC_PRINCIPAL);
+		check(principal != null, "o diretor chega");
 		QuestEvents.talk(p, principal);
 		check(d.grade >= Grade.GRADE_3 && d.hasFlag(StoryFlags.CHAPTER_1_COMPLETED), "Grau 3 e capítulo fechado");
-		check(d.quest == Quests.NONE, "sem próxima missão");
+		check(d.quest == Quests.CH2_Q01, "Capítulo 2 inicia em seguida: " + d.quest);
+		QuestNpcEntity nanami = QuestWorld.findNpc(p, Quests.NPC_NANAMI);
+		if (nanami != null) {
+			nanami.discard();
+		}
+		megumi.discard();
 		principal.discard();
 		p.server.getPlayerList().remove(p);
 		helper.succeed();
@@ -105,6 +120,99 @@ public final class QuestGameTests implements FabricGameTest {
 		QuestEvents.periodic(p, d);
 		check(d.quest == Quests.NONE, "maldição não começa a história");
 		check(!QuestEvents.start(p, d, Quests.CH1_AWAKENING, true), "nem por comando");
+		p.server.getPlayerList().remove(p);
+		helper.succeed();
+	}
+
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void canonicalSideQuestAcceptProgressAndComplete(GameTestHelper helper) {
+		ServerPlayer p = player(helper);
+		SorcererData d = SorcererAttachments.get(p);
+		d.setFlag(StoryFlags.ORIGIN_CHOSEN, true);
+		d.setFlag(StoryFlags.CHAPTER_1_COMPLETED, true);
+		d.mentorStage[MentorQuests.YUJI] = MentorQuests.STAGE_NONE;
+		d.mentorProgress[MentorQuests.YUJI] = 0;
+
+		// Aceita a side-quest de Yuji Itadori via diálogo avançado (NPC_SIDE_QUEST)
+		QuestEvents.handleNpcSideQuest(p, d, Quests.NPC_YUJI);
+		check(d.mentorStage[MentorQuests.YUJI] == MentorQuests.STAGE_ACTIVE, "side-quest de Yuji aceita");
+
+		for (int i = 0; i < MentorQuests.GOALS[MentorQuests.YUJI]; i++) {
+			QuestEvents.onMentorReinforceHit(p, d);
+		}
+		check(d.mentorProgress[MentorQuests.YUJI] >= MentorQuests.GOALS[MentorQuests.YUJI], "progresso completo");
+		int fameBefore = d.fame;
+		QuestEvents.handleNpcSideQuest(p, d, Quests.NPC_YUJI);
+		check(d.mentorStage[MentorQuests.YUJI] == MentorQuests.STAGE_DONE, "side-quest entregue");
+		check(d.fame >= fameBefore + MentorQuests.REWARD_FAME[MentorQuests.YUJI], "fama entregue");
+		p.server.getPlayerList().remove(p);
+		helper.succeed();
+	}
+
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void chapter2SparringMahitoDomainAndNewWeapons(GameTestHelper helper) {
+		ServerPlayer p = player(helper);
+		SorcererData d = SorcererAttachments.get(p);
+		d.setFlag(StoryFlags.ORIGIN_CHOSEN, true);
+		d.setFlag(StoryFlags.CE_UNLOCKED, true);
+		d.setFlag(StoryFlags.CHAPTER_1_COMPLETED, true);
+		Progression.setLevel(d, 20);
+		Progression.setGrade(d, Grade.GRADE_3);
+
+		// 1. Duelo da história contra Kento Nanami (ch2_q03)
+		check(QuestEvents.start(p, d, Quests.CH2_Q03, true), "inicia ch2_q03");
+		QuestNpcEntity nanami = QuestWorld.findNpc(p, Quests.NPC_NANAMI);
+		check(nanami != null, "Nanami spawnado para ch2_q03");
+		QuestEvents.talk(p, nanami);
+		check(Quests.objectiveType(d) == Quests.SPARRING_WIN, "objetivo agora é vencer sparring contra Nanami");
+		check(SparringEvents.start(p, Quests.NPC_NANAMI), "inicia sparring com Nanami");
+		List<SparringEntity> spars = helper.getLevel().getEntitiesOfClass(SparringEntity.class,
+				p.getBoundingBox().inflate(16), e -> e.isOpponent(p));
+		check(spars.size() == 1, "um parceiro Nanami ativo");
+		SparringEvents.onSparringWon(p, spars.get(0));
+		check(Quests.isDone(d, Quests.CH2_Q03), "vencer sparring com Nanami conclui ch2_q03");
+
+		// 2. Chefe Mahito com Expansão de Domínio inimiga + conclusão de ch2_q10
+		check(QuestEvents.start(p, d, Quests.CH2_Q10, true), "inicia ch2_q10");
+		QuestEvents.talk(p, nanami);
+		check(QuestEvents.handleDialogChoice(p, d, com.sorcerersandcurses.logic.DialogChoices.NANAMI_MAHITO,
+				com.sorcerersandcurses.logic.DialogChoices.A), "escolha da Nanami antes de Mahito");
+		BlockPos here = helper.absolutePos(new BlockPos(4, 2, 4));
+		Quests.setAnchor(d, here.getX(), here.getY(), here.getZ());
+		p.teleportTo(here.getX() + 0.5, here.getY(), here.getZ() + 0.5);
+		QuestEvents.periodic(p, d);
+		List<com.sorcerersandcurses.technique.CursedSpiritEntity> mahitos = helper.getLevel().getEntitiesOfClass(
+				com.sorcerersandcurses.technique.CursedSpiritEntity.class, new AABB(here).inflate(10),
+				h -> h.getTags().contains(QuestWorld.MAHITO_TAG));
+		check(mahitos.size() == 1, "Mahito spawnado: " + mahitos.size());
+		com.sorcerersandcurses.technique.CursedSpiritEntity mahito = mahitos.get(0);
+		try {
+			check(mahito.getMaxHealth() >= QuestWorld.MAHITO_HEALTH - 0.1, "Mahito tem vida de chefe");
+			check(mahito.tryExpandMahitoDomain(helper.getLevel()), "Mahito expande Domínio inimigo");
+			check(com.sorcerersandcurses.technique.ActiveDomains.count() > 0, "Domínio de Mahito ativo");
+			mahito.hurt(p.damageSources().playerAttack(p), Float.MAX_VALUE);
+			check(!mahito.isAlive(), "Mahito derrotado");
+			check(Quests.isDone(d, Quests.CH2_Q10), "ch2_q10 concluída");
+		} finally {
+			com.sorcerersandcurses.technique.ActiveDomains.clear();
+			QuestBossBars.untrack(mahito);
+		}
+
+		// 3. Promoção a Grau 2 entrega Ienes + Cutelo 7:3 e novas armas do Arsenal
+		check(QuestEvents.start(p, d, Quests.CH2_PROMOTION, true), "inicia promoção Grau 2");
+		int yenBefore = d.yen;
+		QuestEvents.periodic(p, d);
+		QuestNpcEntity principal = QuestWorld.findNpc(p, Quests.NPC_PRINCIPAL);
+		check(principal != null, "Diretor Yaga pronto");
+		QuestEvents.talk(p, principal);
+		check(d.grade >= Grade.GRADE_2 && d.hasFlag(StoryFlags.CHAPTER_2_COMPLETED), "Grau 2 e Capítulo 2 concluído");
+		check(d.yen >= yenBefore + 2000, "recebeu 2000 ¥");
+		check(p.getInventory().contains(s -> s.is(com.sorcerersandcurses.item.SorcererItems.TOOLS[com.sorcerersandcurses.item.CursedTools.CLEAVER])),
+				"recebeu Cutelo da Proporção 7:3");
+		check(com.sorcerersandcurses.item.CursedTools.COUNT == 10, "10 ferramentas amaldiçoadas registradas");
+
+		nanami.discard();
+		principal.discard();
 		p.server.getPlayerList().remove(p);
 		helper.succeed();
 	}

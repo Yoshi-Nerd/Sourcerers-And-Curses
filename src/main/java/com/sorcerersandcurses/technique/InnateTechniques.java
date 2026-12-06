@@ -102,6 +102,10 @@ public final class InnateTechniques {
 			refuse(p, "message.sorcerers.silenced");
 			return false;
 		}
+		if (com.sorcerersandcurses.logic.BindingVows.blocksInnate(d)) {
+			refuse(p, "message.sorcerers.vow_silent_blocked");
+			return false;
+		}
 		float range = Origins.rangeMultiplier(d);
 		LivingEntity target = null;
 		// Habilidades com alvo: sem alvo, nada é gasto.
@@ -800,6 +804,10 @@ public final class InnateTechniques {
 		}
 		float dmg = amount * OriginRules.outgoingMultiplier(p, d, target) * (area ? Origins.areaMultiplier(d) : 1f)
 				* (1f + d.classBonus[com.sorcerersandcurses.logic.ClassTree.TECH_DMG]);
+		if (com.sorcerersandcurses.logic.BindingVows.isActive(d, com.sorcerersandcurses.logic.BindingVows.REVEAL_TECH)) {
+			dmg *= 1f + com.sorcerersandcurses.logic.BindingVows.REVEAL_INNATE_BONUS
+					* com.sorcerersandcurses.logic.BindingVows.powerScale(d);
+		}
 		target.invulnerableTime = 0;
 		boolean was = d.resolvingTechnique;
 		d.resolvingTechnique = true;

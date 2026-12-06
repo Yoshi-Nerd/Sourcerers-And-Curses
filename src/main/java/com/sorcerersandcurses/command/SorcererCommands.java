@@ -8,11 +8,15 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.EnergyLogic;
+import com.sorcerersandcurses.logic.Fame;
 import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.Karma;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.player.Summons;
 import com.sorcerersandcurses.logic.Progression;
+import com.sorcerersandcurses.logic.MissionBoard;
 import com.sorcerersandcurses.logic.Quests;
+import com.sorcerersandcurses.quest.BoardEvents;
 import com.sorcerersandcurses.quest.QuestEvents;
 import com.sorcerersandcurses.quest.QuestWorld;
 import com.sorcerersandcurses.logic.SorcererData;
@@ -69,6 +73,19 @@ public final class SorcererCommands {
 		return 1;
 	}
 
+	private static int board(CommandContext<CommandSourceStack> ctx, QuestAction action) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
+		SorcererData d = SorcererAttachments.get(player);
+		boolean ok = action.apply(player, d);
+		PlayerSorcerer.flush(player, d, PlayerSorcerer.now(player));
+		if (!ok) {
+			ctx.getSource().sendFailure(Component.translatable("command.sorcerers.board.fail"));
+			return 0;
+		}
+		ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.board.ok"), false);
+		return 1;
+	}
+
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("sc").requires(s -> s.hasPermission(2));
 
@@ -85,12 +102,77 @@ public final class SorcererCommands {
 				.then(Commands.argument("level", IntegerArgumentType.integer(1, Progression.MAX_LEVEL))
 						.executes(ctx -> edit(ctx, (d, c) -> Progression.setLevel(d, IntegerArgumentType.getInteger(c, "level")))))));
 
-		root.then(Commands.literal("tp").then(Commands.literal("add")
+		root.then(Commands.literal("yen").then(Commands.literal("add")
 				.then(Commands.argument("amount", IntegerArgumentType.integer(1))
-						.executes(ctx -> edit(ctx, (d, c) -> {
-							d.trainingPoints += IntegerArgumentType.getInteger(c, "amount");
-							d.markSheetDirty();
-						})))));
+						.executes(ctx -> edit(ctx, (d, c) -> d.addYen(IntegerArgumentType.getInteger(c, "amount")))))));
+
+		LiteralArgumentBuilder<CommandSourceStack> tp = Commands.literal("tp")
+				.then(Commands.literal("add")
+						.then(Commands.argument("amount", IntegerArgumentType.integer(1))
+								.executes(ctx -> edit(ctx, (d, c) -> {
+									d.trainingPoints += IntegerArgumentType.getInteger(c, "amount");
+									d.markSheetDirty();
+								}))))
+				.then(Commands.literal("institute").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					com.sorcerersandcurses.world.WorldSites.teleportToInstitute(p);
+					ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.tp.institute"), false);
+					return 1;
+				}))
+				.then(Commands.literal("city").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					com.sorcerersandcurses.world.WorldSites.teleportToCity(p);
+					ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.tp.city"), false);
+					return 1;
+				}));
+		root.then(tp);
+
+		root.then(Commands.literal("site")
+				.then(Commands.literal("info").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					ctx.getSource().sendSuccess(() -> com.sorcerersandcurses.world.WorldSites.infoComponent(p), false);
+					return 1;
+				}))
+				.then(Commands.literal("rebuild").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					com.sorcerersandcurses.world.WorldSites.rebuildInstitute(p.server.overworld());
+					ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.rebuild.institute"), false);
+					return 1;
+				})));
+
+		root.then(Commands.literal("rebuild").then(Commands.literal("institute").executes(ctx -> {
+			ServerPlayer p = ctx.getSource().getPlayerOrException();
+			com.sorcerersandcurses.world.WorldSites.rebuildInstitute(p.server.overworld());
+			ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.rebuild.institute"), false);
+			return 1;
+		})).then(Commands.literal("city").executes(ctx -> {
+			com.sorcerersandcurses.world.WorldSites.rebuildCity(ctx.getSource().getServer().overworld());
+			ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.rebuild.city"), false);
+			return 1;
+		})));
+
+		root.then(Commands.literal("curtain")
+				.then(Commands.literal("start").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					com.sorcerersandcurses.quest.CurtainEvents.startAt(p);
+					ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.curtain.started"), false);
+					return 1;
+				}))
+				.then(Commands.literal("clear").executes(ctx -> {
+					com.sorcerersandcurses.quest.CurtainEvents.clear(ctx.getSource().getServer());
+					ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.curtain.cleared"), false);
+					return 1;
+				})));
+
+		root.then(Commands.literal("shrine").executes(ctx -> {
+			ServerPlayer p = ctx.getSource().getPlayerOrException();
+			int sx = p.getBlockX() + 3;
+			int sz = p.getBlockZ();
+			int sy = p.getBlockY();
+			com.sorcerersandcurses.world.SealedShrineBlock.buildAltar(p.serverLevel(), sx, sy, sz);
+			ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.shrine.spawned", sx, sy, sz), false);
+			return 1;
+		}));
 
 		root.then(Commands.literal("points").then(Commands.literal("add")
 				.then(Commands.argument("amount", IntegerArgumentType.integer(1))
@@ -145,6 +227,30 @@ public final class SorcererCommands {
 				})))
 				.then(questNpc));
 
+		// Quadro de Missões (Fase 4.5): reroll [slot], day, grade <0..5>, complete.
+		root.then(Commands.literal("board")
+				.then(Commands.literal("reroll")
+						.executes(ctx -> board(ctx, (p, d) -> BoardEvents.rerollAllFree(p, d)))
+						.then(Commands.argument("slot", IntegerArgumentType.integer(0, MissionBoard.OFFERS - 1))
+								.executes(ctx -> board(ctx, (p, d) -> BoardEvents.reroll(p, d, IntegerArgumentType.getInteger(ctx, "slot"), true)))))
+				.then(Commands.literal("day").executes(ctx -> board(ctx, (p, d) -> BoardEvents.forceDay(p, d))))
+				.then(Commands.literal("grade").then(Commands.argument("value", IntegerArgumentType.integer(0, Grade.COUNT - 1))
+						.executes(ctx -> board(ctx, (p, d) -> BoardEvents.forceGrade(p, d, IntegerArgumentType.getInteger(ctx, "value"))))))
+				.then(Commands.literal("complete").executes(ctx -> board(ctx, (p, d) -> BoardEvents.forceComplete(p, d)))));
+
+		// Karma (0..100) e Fama/Reconhecimento.
+		root.then(Commands.literal("karma")
+				.then(Commands.literal("set").then(Commands.argument("value", IntegerArgumentType.integer(Karma.MIN, Karma.MAX))
+						.executes(ctx -> edit(ctx, (d, c) -> Karma.set(d, IntegerArgumentType.getInteger(c, "value"))))))
+				.then(Commands.literal("add").then(Commands.argument("value", IntegerArgumentType.integer(-Karma.MAX, Karma.MAX))
+						.executes(ctx -> edit(ctx, (d, c) -> Karma.set(d, d.karma + IntegerArgumentType.getInteger(c, "value")))))));
+
+		root.then(Commands.literal("fame")
+				.then(Commands.literal("set").then(Commands.argument("value", IntegerArgumentType.integer(0, Fame.MAX))
+						.executes(ctx -> edit(ctx, (d, c) -> Fame.set(d, IntegerArgumentType.getInteger(c, "value"))))))
+				.then(Commands.literal("add").then(Commands.argument("value", IntegerArgumentType.integer(1, Fame.MAX))
+						.executes(ctx -> edit(ctx, (d, c) -> Fame.add(d, IntegerArgumentType.getInteger(c, "value")))))));
+
 		// Atalho de teste: libera a energia e enche a barra.
 		root.then(Commands.literal("unlock").executes(ctx -> edit(ctx, (d, c) -> {
 			d.setFlag(StoryFlags.CE_UNLOCKED, true);
@@ -189,6 +295,56 @@ public final class SorcererCommands {
 		root.then(mastery);
 
 		registerOrigins(root);
+
+		LiteralArgumentBuilder<CommandSourceStack> vowCmd = Commands.literal("vow");
+		vowCmd.then(Commands.literal("list").executes(ctx -> {
+			ServerPlayer p = ctx.getSource().getPlayerOrException();
+			SorcererData d = SorcererAttachments.get(p);
+			StringBuilder sb = new StringBuilder();
+			for (int i = 0; i < com.sorcerersandcurses.logic.BindingVows.COUNT; i++) {
+				if (i > 0) sb.append(" | ");
+				sb.append(com.sorcerersandcurses.logic.BindingVows.KEYS[i]).append(':')
+						.append(com.sorcerersandcurses.logic.BindingVows.isActive(d, i) ? "ON" : "off");
+			}
+			String out = sb.toString();
+			ctx.getSource().sendSuccess(() -> Component.literal("Vows (" + com.sorcerersandcurses.logic.BindingVows.activeCount(d)
+					+ "/" + com.sorcerersandcurses.logic.BindingVows.MAX_ACTIVE + "): " + out), false);
+			return 1;
+		}));
+		LiteralArgumentBuilder<CommandSourceStack> vowToggle = Commands.literal("toggle");
+		for (int v = 0; v < com.sorcerersandcurses.logic.BindingVows.COUNT; v++) {
+			final int vowId = v;
+			vowToggle.then(Commands.literal(com.sorcerersandcurses.logic.BindingVows.KEYS[v]).executes(ctx -> {
+				ServerPlayer p = ctx.getSource().getPlayerOrException();
+				SorcererData d = SorcererAttachments.get(p);
+				com.sorcerersandcurses.technique.ApexTechniques.toggleVow(p, d, vowId, PlayerSorcerer.now(p));
+				PlayerSorcerer.flush(p, d, PlayerSorcerer.now(p));
+				return 1;
+			}));
+		}
+		vowCmd.then(vowToggle);
+		root.then(vowCmd);
+
+		LiteralArgumentBuilder<CommandSourceStack> domainCmd = Commands.literal("domain");
+		domainCmd.then(Commands.literal("clear").executes(ctx -> {
+			com.sorcerersandcurses.technique.ActiveDomains.clear();
+			ctx.getSource().sendSuccess(() -> Component.literal("[SC] Todos os Domínios ativos removidos."), false);
+			return 1;
+		}));
+		LiteralArgumentBuilder<CommandSourceStack> domainTest = Commands.literal("test");
+		for (int f = 0; f < Origins.INNATE_COUNT; f++) {
+			final byte family = (byte) f;
+			domainTest.then(Commands.literal(Origins.INNATE_KEYS[f]).executes(ctx -> {
+				ServerPlayer p = ctx.getSource().getPlayerOrException();
+				long now = PlayerSorcerer.now(p);
+				com.sorcerersandcurses.technique.ActiveDomains.expandEntityOrTest(p.serverLevel(), null, family,
+						p.getX(), p.getY(), p.getZ(), com.sorcerersandcurses.logic.DomainLogic.BASE_RADIUS, 240, 3.0f, 5.0f, now);
+				ctx.getSource().sendSuccess(() -> Component.literal("[SC] Domínio rival de teste expandido: " + Origins.INNATE_KEYS[family]), false);
+				return 1;
+			}));
+		}
+		domainCmd.then(domainTest);
+		root.then(domainCmd);
 
 		root.then(Commands.literal("reset").executes(ctx -> edit(ctx, (d, c) -> d.copyPersistentFrom(new SorcererData()))));
 
@@ -305,6 +461,34 @@ public final class SorcererCommands {
 			ctx.getSource().sendSuccess(() -> Component.translatable("message.sorcerers.dummy_spawned"), false);
 			return 1;
 		}));
+
+		// Árvore de Habilidades Completa (Fase 10): pontos, reset e desbloqueio de mentores para teste.
+		root.then(Commands.literal("tree")
+				.then(Commands.literal("info").executes(ctx -> {
+					ServerPlayer p = ctx.getSource().getPlayerOrException();
+					SorcererData d = SorcererAttachments.get(p);
+					ctx.getSource().sendSuccess(() -> Component.literal(
+							"[SC] Pontos de Habilidade: " + com.sorcerersandcurses.logic.SkillTree.availablePoints(d)
+									+ " livres / " + com.sorcerersandcurses.logic.SkillTree.earnedPoints(d)
+									+ " ganhos (Controle=" + com.sorcerersandcurses.logic.SkillTree.treePoints(d, 0)
+									+ ", Foco=" + com.sorcerersandcurses.logic.SkillTree.treePoints(d, 1)
+									+ ", Auras=" + com.sorcerersandcurses.logic.SkillTree.treePoints(d, 2)
+									+ ", Reversa=" + com.sorcerersandcurses.logic.SkillTree.treePoints(d, 3)
+									+ ", Domínio=" + com.sorcerersandcurses.logic.SkillTree.treePoints(d, 4) + ")"), false);
+					return 1;
+				}))
+				.then(Commands.literal("points").then(Commands.argument("n", IntegerArgumentType.integer(1, 100))
+						.executes(ctx -> edit(ctx, (d, c) -> {
+							d.bonusSkillPoints += IntegerArgumentType.getInteger(c, "n");
+							d.skillDirty = true;
+							d.markSheetDirty();
+						}))))
+				.then(Commands.literal("reset").executes(ctx -> edit(ctx, (d, c) -> com.sorcerersandcurses.logic.SkillTree.reset(d))))
+				.then(Commands.literal("unlock_mentors").executes(ctx -> edit(ctx, (d, c) -> {
+					d.setFlag(StoryFlags.SIMPLE_DOMAIN_LEARNED, true);
+					d.setFlag(StoryFlags.RCT_LEARNED, true);
+					d.setFlag(StoryFlags.DOMAIN_LEARNED, true);
+				}))));
 
 		// Missões de história: maldições ainda não fazem (questline própria no roadmap).
 		root.then(Commands.literal("story").executes(ctx -> {

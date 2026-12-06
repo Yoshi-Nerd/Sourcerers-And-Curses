@@ -3,15 +3,23 @@ package com.sorcerersandcurses.client;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.EnergyLogic;
 import com.sorcerersandcurses.logic.ClassTree;
+import com.sorcerersandcurses.logic.Karma;
+import com.sorcerersandcurses.logic.MobGrades;
 import com.sorcerersandcurses.logic.Progression;
+import com.sorcerersandcurses.logic.SkillTree;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.StoryFlags;
 import com.sorcerersandcurses.logic.Techniques;
 import com.sorcerersandcurses.net.ComboPayload;
 import com.sorcerersandcurses.net.EnergyPayload;
 import com.sorcerersandcurses.net.EntityFlagsPayload;
+import com.sorcerersandcurses.net.MobGradePayload;
+import com.sorcerersandcurses.net.SkillTreePayload;
+import it.unimi.dsi.fastutil.ints.Int2ByteMap;
+import it.unimi.dsi.fastutil.ints.Int2ByteMaps;
 import it.unimi.dsi.fastutil.ints.Int2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterable;
 import com.sorcerersandcurses.net.ModNetworking;
 import com.sorcerersandcurses.net.SheetPayload;
 import com.sorcerersandcurses.net.TechniquePayload;
@@ -25,6 +33,7 @@ public final class ClientSorcererState {
 	public static int xp;
 	public static int unspentPoints;
 	public static int trainingPoints;
+	public static int yen;
 	public static int purchasedPoints;
 	public static final int[] attributes = new int[Attr.COUNT];
 	public static byte race;
@@ -37,6 +46,23 @@ public final class ClientSorcererState {
 	public static long storyFlags;
 	public static int classLevel;
 	public static final byte[] treeRanks = new byte[ClassTree.NODES];
+	public static int bonusSkillPoints;
+	public static final byte[] skillRanks = new byte[SkillTree.TOTAL_NODES];
+	public static int skillVersion;
+	public static int karma = Karma.DEFAULT;
+	public static int fame;
+	public static byte activeVows;
+	public static final byte[] mentorStage = new byte[com.sorcerersandcurses.logic.MentorQuests.COUNT];
+	public static final int[] mentorProgress = new int[com.sorcerersandcurses.logic.MentorQuests.COUNT];
+	public static byte trackedSideQuest = com.sorcerersandcurses.logic.MentorQuests.NONE;
+	public static boolean instBuilt;
+	public static int instX;
+	public static int instY;
+	public static int instZ;
+	public static boolean cityLocated;
+	public static int cityX;
+	public static int cityY;
+	public static int cityZ;
 	public static int sheetVersion;
 	public static boolean protocolMismatch;
 
@@ -74,16 +100,26 @@ public final class ClientSorcererState {
 	 */
 	private static final SorcererData MIRROR = new SorcererData();
 	private static boolean mirrorDirty = true;
+	/** "!" azul/roxo por papel de NPC (bit = Quests.NPC_*), recalculado só quando a Ficha muda (não a cada quadro). */
+	private static int npcSideMarkers;
 
 	private ClientSorcererState() {}
 
 	/** Dados recalculados para a interface. Não alterar. */
+	/** O NPC tem side-quest a oferecer ou entregar (cache da última atualização da Ficha). */
+	public static boolean npcHasSideMarker(int role) {
+		mirror();
+		return (npcSideMarkers & (1 << role)) != 0;
+	}
+
 	public static SorcererData mirror() {
 		if (mirrorDirty) {
 			SorcererData d = MIRROR;
 			d.level = level;
 			d.xp = xp;
 			d.unspentPoints = unspentPoints;
+			d.trainingPoints = trainingPoints;
+			d.yen = yen;
 			System.arraycopy(attributes, 0, d.attributes, 0, Attr.COUNT);
 			d.race = race;
 			d.clan = clan;
@@ -94,10 +130,25 @@ public final class ClientSorcererState {
 			d.storyFlags = storyFlags;
 			d.classLevel = classLevel;
 			System.arraycopy(treeRanks, 0, d.treeRanks, 0, ClassTree.NODES);
+			d.bonusSkillPoints = bonusSkillPoints;
+			System.arraycopy(skillRanks, 0, d.skillRanks, 0, SkillTree.TOTAL_NODES);
+			d.karma = karma;
+			d.fame = fame;
+			d.activeVows = activeVows;
+			System.arraycopy(mentorStage, 0, d.mentorStage, 0, mentorStage.length);
+			System.arraycopy(mentorProgress, 0, d.mentorProgress, 0, mentorProgress.length);
+			d.trackedSideQuest = trackedSideQuest;
 			d.knownTechniques = knownTechniques;
 			System.arraycopy(masteryXp, 0, d.masteryXp, 0, Techniques.COUNT);
 			d.reinforcing = false; // valores de referência, sem o reforço
 			EnergyLogic.recomputeDerived(d);
+			int markers = 0;
+			for (int role = 0; role < com.sorcerersandcurses.logic.Quests.NPC_KEYS.length; role++) {
+				if (com.sorcerersandcurses.logic.MentorQuests.hasNpcMarker(d, role)) {
+					markers |= 1 << role;
+				}
+			}
+			npcSideMarkers = markers;
 			mirrorDirty = false;
 		}
 		return MIRROR;
@@ -109,6 +160,7 @@ public final class ClientSorcererState {
 		xp = p.xp();
 		unspentPoints = p.unspentPoints();
 		trainingPoints = p.trainingPoints();
+		yen = p.yen();
 		purchasedPoints = p.purchasedPoints();
 		System.arraycopy(p.attributes(), 0, attributes, 0, Attr.COUNT);
 		race = p.race();
@@ -120,6 +172,20 @@ public final class ClientSorcererState {
 		storyFlags = p.storyFlags();
 		classLevel = p.classLevel();
 		System.arraycopy(p.treeRanks(), 0, treeRanks, 0, ClassTree.NODES);
+		karma = p.karma();
+		fame = p.fame();
+		activeVows = p.activeVows();
+		System.arraycopy(p.mentorStage(), 0, mentorStage, 0, mentorStage.length);
+		System.arraycopy(p.mentorProgress(), 0, mentorProgress, 0, mentorProgress.length);
+		trackedSideQuest = p.trackedSide();
+		instBuilt = p.instBuilt();
+		instX = p.instX();
+		instY = p.instY();
+		instZ = p.instZ();
+		cityLocated = p.cityLocated();
+		cityX = p.cityX();
+		cityY = p.cityY();
+		cityZ = p.cityZ();
 		mirrorDirty = true;
 		sheetVersion++;
 	}
@@ -155,10 +221,7 @@ public final class ClientSorcererState {
 	}
 
 	public static boolean knows(int tech) {
-		if (Techniques.isInnate(tech)) {
-			return Techniques.innateUnlocked(innate, grade, masteryXp[Techniques.masteryRoot(tech)], tech);
-		}
-		return Techniques.valid(tech) && (knownTechniques & Techniques.bit(tech)) != 0;
+		return Techniques.knows(mirror(), tech);
 	}
 
 	/** Maestria (a das técnicas inatas é da família). */
@@ -260,11 +323,45 @@ public final class ClientSorcererState {
 		return !ENTITY_FLAGS.isEmpty();
 	}
 
+	private static final Int2ByteOpenHashMap MOB_GRADES = new Int2ByteOpenHashMap();
+	static {
+		MOB_GRADES.defaultReturnValue(MobGrades.NONE);
+	}
+
+	public static void applyMobGrade(MobGradePayload p) {
+		if (p.grade() == MobGrades.NONE) {
+			MOB_GRADES.remove(p.entityId());
+		} else {
+			MOB_GRADES.put(p.entityId(), p.grade());
+		}
+	}
+
+	public static byte mobGrade(int entityId) {
+		return MOB_GRADES.get(entityId);
+	}
+
+	public static boolean hasMobGrades() {
+		return !MOB_GRADES.isEmpty();
+	}
+
+	public static ObjectIterable<Int2ByteMap.Entry> mobGradeEntries() {
+		return Int2ByteMaps.fastIterable(MOB_GRADES);
+	}
+
+	public static void applySkillTree(SkillTreePayload p) {
+		bonusSkillPoints = p.bonusSkillPoints();
+		System.arraycopy(p.ranks(), 0, skillRanks, 0, SkillTree.TOTAL_NODES);
+		mirrorDirty = true;
+		skillVersion++;
+		sheetVersion++;
+	}
+
 	public static void reset() {
 		level = 1;
 		xp = 0;
 		unspentPoints = 0;
 		trainingPoints = 0;
+		yen = 0;
 		purchasedPoints = 0;
 		for (int i = 0; i < Attr.COUNT; i++) {
 			attributes[i] = 0;
@@ -276,6 +373,23 @@ public final class ClientSorcererState {
 		for (int i = 0; i < ClassTree.NODES; i++) {
 			treeRanks[i] = 0;
 		}
+		bonusSkillPoints = 0;
+		for (int i = 0; i < SkillTree.TOTAL_NODES; i++) {
+			skillRanks[i] = 0;
+		}
+		skillVersion++;
+		karma = Karma.DEFAULT;
+		fame = 0;
+		activeVows = 0;
+		for (int i = 0; i < mentorStage.length; i++) {
+			mentorStage[i] = 0;
+			mentorProgress[i] = 0;
+		}
+		trackedSideQuest = com.sorcerersandcurses.logic.MentorQuests.NONE;
+		instBuilt = false;
+		instX = instY = instZ = 0;
+		cityLocated = false;
+		cityX = cityY = cityZ = 0;
 		mirrorDirty = true;
 		energy = 0;
 		maxEnergy = 10000;
@@ -285,6 +399,7 @@ public final class ClientSorcererState {
 		protocolMismatch = false;
 		ENTITY_FLAGS.clear();
 		GUARD_CHANGE.clear();
+		MOB_GRADES.clear();
 		stamina = maxStamina = 10000;
 		displayStamina = 10000;
 		comboSeq = comboLength = comboHits = 0;

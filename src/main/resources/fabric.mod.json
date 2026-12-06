@@ -10,7 +10,7 @@
   "entrypoints": {
     "main": ["com.sorcerersandcurses.SorcerersMod"],
     "client": ["com.sorcerersandcurses.client.SorcerersClient"],
-    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests"]
+    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests", "com.sorcerersandcurses.gametest.BoardGameTests", "com.sorcerersandcurses.gametest.WorldSitesGameTests"]
   },
   "mixins": [
     "sorcerers.mixins.json",

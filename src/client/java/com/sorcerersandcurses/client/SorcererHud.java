@@ -101,9 +101,18 @@ public final class SorcererHud implements HudRenderCallback {
 	private static final Component TAG_FIST = Component.translatable("hud.sorcerers.fist_primed");
 	private static final Component TAG_BLOCK = Component.translatable("hud.sorcerers.blocking");
 	private static final Component TAG_GUARD_BROKEN = Component.translatable("hud.sorcerers.guard_broken");
+	private static final Component TAG_RCT = Component.translatable("hud.sorcerers.rct");
+	private static final Component TAG_SIMPLE_DOMAIN = Component.translatable("hud.sorcerers.simple_domain");
+	private static final Component TAG_DOMAIN = Component.translatable("hud.sorcerers.domain");
+	private static final Component TAG_RCT_BURNOUT = Component.translatable("hud.sorcerers.rct_burnout");
+	private static final Component TXT_DOMAIN_CLASH = Component.translatable("hud.sorcerers.domain_clash");
+	private static final Component TXT_DOMAIN_SUB = Component.translatable("hud.sorcerers.domain_banner_sub");
+	private int cachedDomainTenths = -1;
+	private String domainTimeText = "";
 	private static final Component[] COMBO_NAMES = new Component[Combos.COUNT];
 	private static final Component TXT_LIGHT = Component.translatable("hud.sorcerers.combo.light");
 	private static final Component TXT_HEAVY = Component.translatable("hud.sorcerers.combo.heavy");
+	private static final Component LOCK_VITAL_HINT = Component.translatable("hud.sorcerers.vital_sight_hint");
 
 	static {
 		for (int i = 0; i < Combos.COUNT; i++) {
@@ -147,6 +156,12 @@ public final class SorcererHud implements HudRenderCallback {
 	private int cachedComboHits = -1;
 	private String comboHitsText = "";
 	private Component lockName = Component.empty();
+	private static final Component[] LOCK_GRADE_LABELS = new Component[com.sorcerersandcurses.logic.Grade.COUNT];
+	static {
+		for (int g = 0; g < LOCK_GRADE_LABELS.length; g++) {
+			LOCK_GRADE_LABELS[g] = Component.translatable("grade.sorcerers." + com.sorcerersandcurses.logic.Grade.KEYS[g]);
+		}
+	}
 	// Barra de XP do personagem (ao lado esquerdo da hotbar)
 	private static final int XP_W = 96;
 	private static final int XP_H = 5;
@@ -213,7 +228,11 @@ public final class SorcererHud implements HudRenderCallback {
 		if (ClientSorcererState.has(EnergyLogic.STATE_HEAVY_CHARGING)) {
 			drawHeavyCharge(g, g.guiWidth(), g.guiHeight());
 		}
+		if (ClientSorcererState.has(EnergyLogic.STATE_IMPACT_WINDOW)) {
+			drawImpactWindow(g, font, g.guiWidth(), g.guiHeight());
+		}
 		drawLockOn(g, font, g.guiWidth(), g.guiHeight());
+		drawDomainOverlay(g, font, player, g.guiWidth(), g.guiHeight());
 		drawXpBar(g, font, g.guiWidth(), g.guiHeight(), dt);
 		drawSlots(g, font, g.guiWidth(), g.guiHeight(), delta.getGameTimeDeltaPartialTick(false));
 	}
@@ -242,14 +261,142 @@ public final class SorcererHud implements HudRenderCallback {
 				tech = ClientSorcererState.slots[b - 2];
 				key = SorcererKeys.SLOTS[b - 2];
 			}
-			// Antes de despertar a energia só a esquiva existe.
-			if (!unlocked && tech != Techniques.DODGE) {
+			// Antes de despertar a energia só a esquiva e as habilidades físicas de Corpo Restringido existem.
+			boolean restrictedPhys = ClientSorcererState.race == com.sorcerersandcurses.logic.Origins.RESTRICTED
+					&& Techniques.isPhysicalSkillArt(tech);
+			if (!unlocked && tech != Techniques.DODGE && !restrictedPhys) {
 				continue;
 			}
 			drawSlot(g, font, b, bx, y, ClientSorcererState.knows(tech) ? tech : -1, key, partial);
 		}
+		// Talismãs dedicados à esquerda de R: Técnica Reversa (F) e Expansão de Domínio (B), somente após aprender.
+		int leftSlotX = x - SLOT - SLOT_SEPARATOR;
+		if (unlocked && com.sorcerersandcurses.logic.SkillTree.hasReverseTechnique(ClientSorcererState.mirror())) {
+			drawReverseSlot(g, font, leftSlotX, y, partial);
+			leftSlotX -= SLOT + SLOT_GAP;
+		}
+		if (unlocked && com.sorcerersandcurses.logic.SkillTree.hasDomainExpansion(ClientSorcererState.mirror())) {
+			drawDomainSlot(g, font, leftSlotX, y, partial);
+		}
 		// Efeitos ativos em si mesmo, acima dos talismãs.
 		TechMarkers.drawSelf(g, font, w - 6, y - 10);
+	}
+
+	/** Talismã dedicado da Técnica Reversa (F): pulsa verde-dourado ao canalizar, mostra maestria e recarga do Pulso. */
+	private void drawReverseSlot(GuiGraphics g, Font font, int x, int y, float partial) {
+		g.fill(x + 2, y + 2, x + SLOT + 2, y + SLOT_H + 2, 0x70000000);
+		boolean active = ClientSorcererState.has(EnergyLogic.STATE_RCT);
+		boolean affordable = ClientSorcererState.energy >= 200;
+		int seal = TechMarkers.color(Techniques.REVERSE_TECHNIQUE);
+		long now = Util.getMillis();
+		if (active) {
+			float pulse = (Mth.sin(now / 120f) + 1f) * 0.5f;
+			int glow = Ui.alpha(seal, 0x70 + Math.round(pulse * 0x88));
+			Ui.border(g, x - 2, y - 2, SLOT + 4, SLOT_H + 4, glow);
+			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, Ui.alpha(glow, 0xFF));
+		}
+		g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? Ui.PAPER : 0xFF9C9080);
+		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x, y, x + SLOT, y + 3, seal);
+		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+		if (affordable) {
+			TechIcons.draw(g, Techniques.REVERSE_TECHNIQUE, x + (SLOT - 16) / 2, y + 7, 16);
+		} else {
+			TechIcons.drawDim(g, Techniques.REVERSE_TECHNIQUE, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
+		}
+		Ui.scaledText(g, font, SorcererKeys.REVERSE.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
+		String roman = Techniques.ROMAN[ClientSorcererState.masteryLevel(Techniques.REVERSE_TECHNIQUE) - 1];
+		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
+		float cd = ClientSorcererState.cooldownFraction(Techniques.REVERSE_TECHNIQUE, partial);
+		if (cd > 0f) {
+			int sq = SLOT - 2;
+			sweep(g, x + 1, y + (SLOT_H - sq) / 2, sq, cd, 0xC00B0B10);
+		}
+		int barW = Math.round((SLOT - 2) * Techniques.masteryProgress(ClientSorcererState.masteryXp[Techniques.REVERSE_TECHNIQUE]));
+		if (barW > 0) {
+			g.fill(x + 1, y + SLOT_H - 2, x + 1 + barW, y + SLOT_H - 1, 0xFF38C984);
+		}
+	}
+
+	/** Talismã dedicado da Expansão de Domínio (B): pulsa violeta enquanto ativa, mostra recarga e maestria. */
+	private void drawDomainSlot(GuiGraphics g, Font font, int x, int y, float partial) {
+		g.fill(x + 2, y + 2, x + SLOT + 2, y + SLOT_H + 2, 0x70000000);
+		boolean active = ClientSorcererState.has(EnergyLogic.STATE_DOMAIN);
+		int cost = com.sorcerersandcurses.logic.DomainLogic.cost(ClientSorcererState.mirror());
+		boolean affordable = ClientSorcererState.energy >= cost && !ClientSorcererState.overloaded();
+		int seal = TechMarkers.color(Techniques.DOMAIN_EXPANSION);
+		long now = Util.getMillis();
+		if (active) {
+			float pulse = (Mth.sin(now / 120f) + 1f) * 0.5f;
+			int glow = Ui.alpha(seal, 0x70 + Math.round(pulse * 0x88));
+			Ui.border(g, x - 2, y - 2, SLOT + 4, SLOT_H + 4, glow);
+			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, Ui.alpha(glow, 0xFF));
+		}
+		g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? Ui.PAPER : 0xFF9C9080);
+		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x, y, x + SLOT, y + 3, seal);
+		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+		if (affordable) {
+			TechIcons.draw(g, Techniques.DOMAIN_EXPANSION, x + (SLOT - 16) / 2, y + 7, 16);
+		} else {
+			TechIcons.drawDim(g, Techniques.DOMAIN_EXPANSION, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
+		}
+		Ui.scaledText(g, font, SorcererKeys.DOMAIN.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
+		String roman = Techniques.ROMAN[ClientSorcererState.masteryLevel(Techniques.DOMAIN_EXPANSION) - 1];
+		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
+		float cd = ClientSorcererState.cooldownFraction(Techniques.DOMAIN_EXPANSION, partial);
+		if (cd > 0f) {
+			int sq = SLOT - 2;
+			sweep(g, x + 1, y + (SLOT_H - sq) / 2, sq, cd, 0xC00B0B10);
+		}
+		int barW = Math.round((SLOT - 2) * Techniques.masteryProgress(ClientSorcererState.masteryXp[Techniques.DOMAIN_EXPANSION]));
+		if (barW > 0) {
+			g.fill(x + 1, y + SLOT_H - 2, x + 1 + barW, y + SLOT_H - 1, 0xFFC56BFF);
+		}
+	}
+
+	/** Clima atmosférico interno, barra de duração/Choque e banner dramático da Expansão de Domínio. */
+	private void drawDomainOverlay(GuiGraphics g, Font font, LocalPlayer player, int w, int h) {
+		int inside = ClientDomainState.domainContaining(player.getX(), player.getY(), player.getZ());
+		if (inside >= 0) {
+			int col = com.sorcerersandcurses.logic.DomainLogic.color(ClientDomainState.innate[inside]);
+			// Tingimento atmosférico sutil para quem está dentro da cúpula
+			g.fill(0, 0, w, h, Ui.alpha(col, 0x1E));
+			int bw = 140;
+			int bx = (w - bw) / 2;
+			int by = 10;
+			float sec = ClientDomainState.secondsLeft(inside);
+			int tenths = Math.round(sec * 10f);
+			if (tenths != cachedDomainTenths) {
+				cachedDomainTenths = tenths;
+				domainTimeText = (tenths / 10) + "." + (tenths % 10) + "s";
+			}
+			byte fam = ClientDomainState.innate[inside];
+			Component title = Origins.hasInnate(fam) ? ClientDomainState.DOMAIN_NAMES[fam] : TAG_DOMAIN;
+			g.fill(bx - 4, by - 2, bx + bw + 4, by + 20, 0xB80E0A16);
+			Ui.border(g, bx - 4, by - 2, bw + 8, 22, col);
+			g.drawCenteredString(font, title, w / 2, by, col);
+			Ui.scaledText(g, font, domainTimeText, bx + bw - font.width(domainTimeText) * SMALL, by + 11, SMALL, 0xFFEAE4DC, true);
+			if (ClientDomainState.clash[inside] != 0) {
+				Ui.scaledText(g, font, TXT_DOMAIN_CLASH, bx, by + 11, SMALL, 0xFFFF7A5A, true);
+			}
+		}
+		long now = Util.getMillis();
+		if (now < ClientDomainState.bannerUntilMs) {
+			long leftMs = ClientDomainState.bannerUntilMs - now;
+			float alpha = leftMs > 2200L ? (2600L - leftMs) / 400f : (leftMs < 500L ? leftMs / 500f : 1f);
+			int a = Mth.clamp(Math.round(alpha * 255f), 16, 255);
+			int cy = h / 3 - 10;
+			int col = Ui.alpha(ClientDomainState.bannerColor, a);
+			g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy + 26, (Math.round(alpha * 165f) << 24) | 0x0B0712);
+			g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy - 3, col);
+			g.fill(w / 2 - 110, cy + 25, w / 2 + 110, cy + 26, col);
+			float sw = font.width(TXT_DOMAIN_SUB) * SMALL;
+			Ui.scaledText(g, font, TXT_DOMAIN_SUB, w / 2f - sw / 2f, cy, SMALL, Ui.alpha(0xDDD4E6, a), false);
+			g.drawCenteredString(font, ClientDomainState.bannerTitle, w / 2, cy + 10, col);
+		}
 	}
 
 	/**
@@ -264,10 +411,13 @@ public final class SorcererHud implements HudRenderCallback {
 			Ui.scaledText(g, font, key.getTranslatedKeyMessage(), x + 2, y + 2, 0.5f, 0xFF6A6072, false);
 			return;
 		}
-		int cost = Techniques.cost(ClientSorcererState.mirror(), tech); // espelho em cache: sem alocar
-		boolean affordable = ClientSorcererState.energy >= cost;
+		boolean restrictedPhys = ClientSorcererState.race == com.sorcerersandcurses.logic.Origins.RESTRICTED
+				&& Techniques.isPhysicalSkillArt(tech);
+		int cost = restrictedPhys ? Techniques.physicalStaminaCost(tech) : Techniques.cost(ClientSorcererState.mirror(), tech);
+		boolean affordable = restrictedPhys ? ClientSorcererState.stamina >= cost : ClientSorcererState.energy >= cost;
 		boolean active = (tech == Techniques.REINFORCE && ClientSorcererState.has(EnergyLogic.STATE_REINFORCING))
-				|| (tech == Techniques.DIVERGENT_FIST && ClientSorcererState.has(EnergyLogic.STATE_FIST_PRIMED));
+				|| (tech == Techniques.DIVERGENT_FIST && ClientSorcererState.has(EnergyLogic.STATE_FIST_PRIMED))
+				|| (tech == Techniques.SIMPLE_DOMAIN && ClientSorcererState.has(EnergyLogic.STATE_SIMPLE_DOMAIN));
 		int seal = TechMarkers.color(tech);
 		long now = Util.getMillis();
 
@@ -309,16 +459,16 @@ public final class SorcererHud implements HudRenderCallback {
 			g.fill(x + 1, y + SLOT_H - 2, x + 1 + barW, y + SLOT_H - 1, 0xFFC8102E);
 		}
 
-		// Custo embaixo do talismã (só técnicas que gastam EA).
+		// Custo embaixo do talismã: Estamina (amarelo) para Corpo Restringido ou EA (azul) para feiticeiros.
 		if (cost > 0) {
-			int shown = cost / 100;
+			int shown = restrictedPhys ? cost : cost / 100;
 			if (costText[box] == null || cachedCost[box] != shown) {
 				cachedCost[box] = shown;
 				costText[box] = Integer.toString(shown);
 			}
 			String text = costText[box];
-			Ui.scaledText(g, font, text, x + SLOT - 1 - font.width(text) * 0.5f, y + SLOT_H + 1, 0.5f,
-					affordable ? 0xFF8FC8FF : Ui.RED, true);
+			int costColor = affordable ? (restrictedPhys ? 0xFFE6C85A : 0xFF8FC8FF) : Ui.RED;
+			Ui.scaledText(g, font, text, x + SLOT - 1 - font.width(text) * 0.5f, y + SLOT_H + 1, 0.5f, costColor, true);
 		}
 	}
 
@@ -668,6 +818,17 @@ public final class SorcererHud implements HudRenderCallback {
 			}
 			x = tag(g, font, TAG_REINFORCE, reinforceBonusText, x, y, CE_REIN_BOTTOM);
 		}
+		if (ClientSorcererState.has(EnergyLogic.STATE_RCT_BURNOUT)) {
+			x = tag(g, font, TAG_RCT_BURNOUT, x, y, 0xFFE6B84A);
+		} else if (ClientSorcererState.has(EnergyLogic.STATE_RCT)) {
+			x = tag(g, font, TAG_RCT, x, y, 0xFF42C984);
+		}
+		if (ClientSorcererState.has(EnergyLogic.STATE_SIMPLE_DOMAIN)) {
+			x = tag(g, font, TAG_SIMPLE_DOMAIN, x, y, 0xFF56BFE6);
+		}
+		if (ClientSorcererState.has(EnergyLogic.STATE_DOMAIN)) {
+			x = tag(g, font, TAG_DOMAIN, x, y, 0xFFB05AE6);
+		}
 		if (ClientSorcererState.blocking()) {
 			x = tag(g, font, TAG_BLOCK, x, y, 0xFF8A9BB8);
 		}
@@ -734,6 +895,23 @@ public final class SorcererHud implements HudRenderCallback {
 			staminaText = shown + " / " + shownMax;
 		}
 		Ui.scaledText(g, font, staminaText, x + BAR_W + 4 + ST_H / 2, y, SMALL, broken ? Ui.RED : 0xFFFFD98A, true);
+	}
+
+	/** Janela de Impacto Ressonante (Kokusen): anel pulsante negro-carmesim em volta da mira. */
+	private static final Component TXT_KOKUSEN = Component.translatable("hud.sorcerers.kokusen_window");
+
+	private static void drawImpactWindow(GuiGraphics g, Font font, int w, int h) {
+		int cx = w / 2;
+		int cy = h / 2;
+		float pulse = (Mth.sin(Util.getMillis() / 45f) + 1f) * 0.5f;
+		int crimson = Ui.lerpColor(0xFFE01830, 0xFFFF5A5A, pulse);
+		for (int i = 0; i < RING_POINTS; i++) {
+			int px = cx + RING_X[i] * 16 / 10;
+			int py = cy + RING_Y[i] * 16 / 10;
+			g.fill(px - 1, py - 1, px + 2, py + 2, (i & 1) == 0 ? 0xE00A060C : crimson);
+		}
+		int tw = font.width(TXT_KOKUSEN);
+		Ui.scaledText(g, font, TXT_KOKUSEN, cx - tw * 0.375f, cy + 20, 0.75f, crimson, true);
 	}
 
 	/** Preparação do ataque forte: arco que fecha em volta da mira. */
@@ -833,13 +1011,29 @@ public final class SorcererHud implements HudRenderCallback {
 		int ty = cy + 18;
 		float nw = font.width(lockName) * SMALL;
 		Ui.scaledText(g, font, lockName, cx - nw / 2f, ty, SMALL, 0xFFFFD0D0, true);
-		int barW = 40;
-		float frac = Mth.clamp(t.getHealth() / Math.max(1f, t.getMaxHealth()), 0f, 1f);
-		int bx = cx - barW / 2;
-		int by = ty + 8;
-		g.fill(bx - 1, by - 1, bx + barW + 1, by + 3, BAR_BG);
-		g.fill(bx, by, bx + Math.round(barW * frac), by + 2, 0xFFE5484D);
-		drawCombo(g, font, cx, by + 7);
+		int comboY = ty + 10;
+		// Barra de vida e Grau só aparecem no Lock-on após comprar "Leitura Vital" (árvore Controle e Leitura).
+		if (com.sorcerersandcurses.logic.SkillTree.hasVitalSight(ClientSorcererState.mirror())) {
+			int barW = 40;
+			float frac = Mth.clamp(t.getHealth() / Math.max(1f, t.getMaxHealth()), 0f, 1f);
+			int bx = cx - barW / 2;
+			int by = ty + 8;
+			g.fill(bx - 1, by - 1, bx + barW + 1, by + 3, BAR_BG);
+			g.fill(bx, by, bx + Math.round(barW * frac), by + 2, 0xFFE5484D);
+			byte mobGrade = ClientSorcererState.mobGrade(t.getId());
+			comboY = by + 7;
+			if (com.sorcerersandcurses.logic.MobGrades.valid(mobGrade)) {
+				Component gLabel = LOCK_GRADE_LABELS[mobGrade];
+				float gw = font.width(gLabel) * SMALL;
+				Ui.scaledText(g, font, gLabel, cx - gw / 2f, by + 5, SMALL, com.sorcerersandcurses.logic.MobGrades.color(mobGrade), true);
+				comboY = by + 14;
+			}
+		} else {
+			float hw = font.width(LOCK_VITAL_HINT) * SMALL;
+			Ui.scaledText(g, font, LOCK_VITAL_HINT, cx - hw / 2f, ty + 8, SMALL, 0xFF90889C, true);
+			comboY = ty + 17;
+		}
+		drawCombo(g, font, cx, comboY);
 	}
 
 	/**

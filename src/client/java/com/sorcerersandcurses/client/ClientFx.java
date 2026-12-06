@@ -39,6 +39,17 @@ public final class ClientFx {
 	private static final DustParticleOptions[] FP_HAND_TONE = {FP_HAND_BLUE, FP_HAND_RED, FP_HAND_PURPLE};
 	private static final DustParticleOptions FIST_GLOW = new DustParticleOptions(new Vector3f(0.35f, 0.65f, 1f), 0.55f);
 	private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1f, 0.8f, 0.35f), 1.4f);
+	/** Partículas sutis em criaturas hostis de Grau 2, Grau 1 e Especial/Semi-Especial. */
+	private static final DustParticleOptions MOB_G2 = new DustParticleOptions(new Vector3f(0.42f, 0.85f, 0.52f), 0.7f);
+	private static final DustParticleOptions MOB_G1 = new DustParticleOptions(new Vector3f(1f, 0.76f, 0.25f), 0.9f);
+	private static final DustParticleOptions MOB_SPECIAL = new DustParticleOptions(new Vector3f(0.95f, 0.22f, 0.35f), 1.05f);
+	/** Feixes de partículas para áreas marcadas (história dourado, Mission Board ciano) e Talismã violeta. */
+	private static final DustParticleOptions BEACON_STORY = new DustParticleOptions(new Vector3f(1f, 0.82f, 0.30f), 1.35f);
+	private static final DustParticleOptions BEACON_BOARD = new DustParticleOptions(new Vector3f(0.48f, 0.86f, 1f), 1.35f);
+	private static final DustParticleOptions TALISMAN_VIOLET = new DustParticleOptions(new Vector3f(0.72f, 0.38f, 1f), 0.95f);
+	/** Fiapos verde-dourados sutis em primeira pessoa durante a Técnica Reversa. */
+	private static final DustParticleOptions FP_RCT_WISP = new DustParticleOptions(new Vector3f(0.45f, 0.98f, 0.68f), 0.42f);
+	private static final DustParticleOptions FP_RCT_HAND = new DustParticleOptions(new Vector3f(0.85f, 1.0f, 0.62f), 0.30f);
 
 	private ClientFx() {}
 
@@ -145,12 +156,29 @@ public final class ClientFx {
 	public static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		LocalPlayer self = mc.player;
-		if (level == null || self == null || !ClientSorcererState.hasAnyEntityFlags()) {
+		if (level == null || self == null) {
 			return;
 		}
 		long t = ClientSorcererState.clientTick;
-		boolean firstPerson = mc.options.getCameraType().isFirstPerson();
 		RandomSource r = level.random;
+		if ((t & 3L) == 0 && ClientSorcererState.hasMobGrades()) {
+			tickRareMobAuras(level, self, r);
+		}
+		if ((t & 3L) == 0) {
+			tickAnchorBeacons(level, self, r);
+		}
+		if (self.isUsingItem() && self.getUseItem().is(com.sorcerersandcurses.item.SorcererItems.RETURN_TALISMAN)) {
+			tickTalismanChannel(level, self, t);
+		}
+		// Fiapos sutis verde-dourados em primeira pessoa enquanto Técnica Reversa estiver ativa.
+		if (ClientSorcererState.has(com.sorcerersandcurses.logic.EnergyLogic.STATE_RCT)
+				&& mc.options.getCameraType().isFirstPerson() && (t & 1L) == 0) {
+			firstPersonRct(level, self, r);
+		}
+		if (!ClientSorcererState.hasAnyEntityFlags()) {
+			return;
+		}
+		boolean firstPerson = mc.options.getCameraType().isFirstPerson();
 		List<AbstractClientPlayer> players = level.players();
 		for (int i = 0, n = players.size(); i < n; i++) {
 			AbstractClientPlayer p = players.get(i);
@@ -215,6 +243,103 @@ public final class ClientFx {
 		double hz = ez + fz * 0.55 + rz * 0.32;
 		level.addParticle(FP_HAND_TONE[tone], hx + (r.nextDouble() - 0.5) * 0.16,
 				hy + (r.nextDouble() - 0.5) * 0.12, hz + (r.nextDouble() - 0.5) * 0.16, 0, 0.025, 0);
+	}
+
+	private static void firstPersonRct(ClientLevel level, LocalPlayer p, RandomSource r) {
+		float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+		float pitch = p.getXRot() * Mth.DEG_TO_RAD;
+		double fx = -Mth.sin(yaw) * Mth.cos(pitch);
+		double fy = -Mth.sin(pitch);
+		double fz = Mth.cos(yaw) * Mth.cos(pitch);
+		double rx = -Mth.cos(yaw);
+		double rz = -Mth.sin(yaw);
+		double ex = p.getX();
+		double ey = p.getEyeY();
+		double ez = p.getZ();
+		double side = r.nextBoolean() ? 1 : -1;
+		double lat = side * (0.52 + r.nextDouble() * 0.28);
+		double fwd = 0.78 + r.nextDouble() * 0.35;
+		level.addParticle(FP_RCT_WISP, ex + fx * fwd + rx * lat, ey + fy * fwd + (r.nextDouble() - 0.5) * 0.6,
+				ez + fz * fwd + rz * lat, 0, 0.04, 0);
+		double hx = ex + fx * 0.55 + rx * 0.30;
+		double hy = ey + fy * 0.55 - 0.30;
+		double hz = ez + fz * 0.55 + rz * 0.30;
+		level.addParticle(FP_RCT_HAND, hx + (r.nextDouble() - 0.5) * 0.14,
+				hy + (r.nextDouble() - 0.5) * 0.12, hz + (r.nextDouble() - 0.5) * 0.14, 0, 0.03, 0);
+	}
+
+	/** Partículas sutis em mobs Grau 2+ perto do jogador (<=32 blocos), usando fastIterable sem alocar. */
+	private static void tickRareMobAuras(ClientLevel level, LocalPlayer self, RandomSource r) {
+		for (it.unimi.dsi.fastutil.ints.Int2ByteMap.Entry e : ClientSorcererState.mobGradeEntries()) {
+			byte g = e.getByteValue();
+			if (g < com.sorcerersandcurses.logic.Grade.GRADE_2) {
+				continue;
+			}
+			net.minecraft.world.entity.Entity mob = level.getEntity(e.getIntKey());
+			if (mob == null || !mob.isAlive() || mob.isInvisible() || mob.distanceToSqr(self) > 1024.0) {
+				continue;
+			}
+			DustParticleOptions opt = g == com.sorcerersandcurses.logic.Grade.GRADE_2 ? MOB_G2
+					: (g == com.sorcerersandcurses.logic.Grade.GRADE_1 ? MOB_G1 : MOB_SPECIAL);
+			int count = g >= com.sorcerersandcurses.logic.Grade.SEMI_SPECIAL ? 2 : 1;
+			double rad = mob.getBbWidth() * 0.55;
+			for (int k = 0; k < count; k++) {
+				double a = r.nextDouble() * Math.PI * 2.0;
+				double x = mob.getX() + Math.cos(a) * rad;
+				double y = mob.getY() + r.nextDouble() * mob.getBbHeight();
+				double z = mob.getZ() + Math.sin(a) * rad;
+				level.addParticle(opt, x, y, z, 0, 0.03, 0);
+			}
+		}
+	}
+
+	/** Feixe vertical sutil de partículas nas áreas marcadas (<=64 blocos), ajudando a localizar entradas/saguões. */
+	private static void tickAnchorBeacons(ClientLevel level, LocalPlayer self, RandomSource r) {
+		if (ClientQuestState.isReachObjective()) {
+			spawnAnchorBeacon(level, self, ClientQuestState.anchorX + 0.5, ClientQuestState.anchorY,
+					ClientQuestState.anchorZ + 0.5, BEACON_STORY, r);
+		}
+		if (ClientBoardState.ready && ClientBoardState.active != com.sorcerersandcurses.logic.MissionBoard.NONE
+				&& ClientBoardState.anchorSet) {
+			spawnAnchorBeacon(level, self, ClientBoardState.anchorX + 0.5, ClientBoardState.anchorY,
+					ClientBoardState.anchorZ + 0.5, BEACON_BOARD, r);
+		}
+	}
+
+	private static void spawnAnchorBeacon(ClientLevel level, LocalPlayer self, double ax, double ay, double az,
+			DustParticleOptions color, RandomSource r) {
+		double dx = self.getX() - ax;
+		double dz = self.getZ() - az;
+		if (dx * dx + dz * dz > 64.0 * 64.0) {
+			return;
+		}
+		for (int i = 0; i < 3; i++) {
+			double h = 0.4 + r.nextDouble() * 14.0;
+			double ox = (r.nextDouble() - 0.5) * 0.5;
+			double oz = (r.nextDouble() - 0.5) * 0.5;
+			level.addParticle(color, ax + ox, ay + h, az + oz, 0, 0.08, 0);
+		}
+		level.addParticle(ParticleTypes.END_ROD, ax, ay + 0.6 + r.nextDouble() * 3.0, az, 0, 0.06, 0);
+	}
+
+	/** Espiral crescente de partículas violetas + som de carregamento ao segurar o Talismã de Retorno. */
+	private static void tickTalismanChannel(ClientLevel level, LocalPlayer self, long t) {
+		int total = com.sorcerersandcurses.item.ReturnTalismanItem.USE_TICKS;
+		int used = Math.max(0, total - self.getUseItemRemainingTicks());
+		float progress = Mth.clamp(used / (float) total, 0f, 1f);
+		double radius = 1.05 - progress * 0.5;
+		double baseAngle = t * 0.42;
+		for (int k = 0; k < 2; k++) {
+			double a = baseAngle + k * Math.PI;
+			double x = self.getX() + Math.cos(a) * radius;
+			double y = self.getY() + 0.25 + progress * 1.45;
+			double z = self.getZ() + Math.sin(a) * radius;
+			level.addParticle(TALISMAN_VIOLET, x, y, z, 0, 0.05, 0);
+		}
+		if (used % 10 == 0) {
+			level.playLocalSound(self.getX(), self.getY(), self.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
+					SoundSource.PLAYERS, 0.45f, 0.85f + progress * 0.75f, false);
+		}
 	}
 
 	/** Partículas azuis na mão direita enquanto o Punho Divergente estiver preparado. */

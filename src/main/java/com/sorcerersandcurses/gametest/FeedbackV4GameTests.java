@@ -71,6 +71,7 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 
 	private static Zombie zombie(GameTestHelper helper) {
 		Zombie z = helper.spawn(EntityType.ZOMBIE, new Vec3(2.5, 2, 5.5));
+		com.sorcerersandcurses.player.MobGradeEvents.assign(z, Grade.GRADE_4, true);
 		z.setNoAi(true);
 		z.setNoGravity(true);
 		return z;

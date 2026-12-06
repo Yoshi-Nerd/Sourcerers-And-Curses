@@ -85,16 +85,17 @@ class TechniqueDamageTest {
 		assertArrayEquals(new int[] {0, 0, 0, 4, 2, 0}, Origins.CLAN_START[Origins.HIBANA]);
 	}
 	@Test
-	void costGrowsWithDamageScale() {
+	void costGrowsWithDamageScaleAndControl() {
 		SorcererData d = new SorcererData();
 		assertEquals(1f, TechniqueDamage.costScale(d, Techniques.PULSE), 1e-6f, "sem atributos, custo base");
 		assertEquals(1f, TechniqueDamage.costScale(d, Techniques.REINFORCE), 1e-6f);
 		assertEquals(Techniques.cost(Techniques.PULSE, 0, 1), Techniques.cost(d, Techniques.PULSE));
 		d.effective[Attr.CTL] = 20f;
-		// Pulso: (5 + 6) / 5 = 2,2 → custo × (1 + 1,2 × 0,5) = × 1,6
-		assertEquals(1.6f, TechniqueDamage.costScale(d, Techniques.PULSE), 1e-4f);
-		assertEquals(Math.round(Techniques.cost(Techniques.PULSE, 0, 1) * 1.6f), Techniques.cost(d, Techniques.PULSE));
-		assertEquals(1f, TechniqueDamage.costScale(d, Techniques.DODGE), 1e-6f, "esquiva não causa dano");
+		// Pulso: (5 + 6) / 5 = 2,2 → custo × (1 + 1,2 × 0,85 + 20 × 0,02) = × 2,42
+		assertEquals(2.42f, TechniqueDamage.costScale(d, Techniques.PULSE), 1e-4f);
+		assertEquals(Math.round(Techniques.cost(Techniques.PULSE, 0, 1) * 2.42f), Techniques.cost(d, Techniques.PULSE));
+		assertEquals(1f, TechniqueDamage.costScale(d, Techniques.DODGE), 1e-6f, "esquiva não escala custo");
+		assertEquals(1f, TechniqueDamage.costScale(d, Techniques.REINFORCE), 1e-6f, "reforço não escala custo");
 		d.effective[Attr.CTL] = 1000f;
 		assertEquals(TechniqueDamage.COST_SCALE_CAP, TechniqueDamage.costScale(d, Techniques.PULSE), 1e-6f, "teto");
 	}

@@ -92,6 +92,10 @@ public final class OriginRules {
 						p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5f, 1.4f);
 					}
 					onOriginChanged(p, d);
+					SorcererAdvancements.grant(p, SorcererAdvancements.ROOT);
+					if (d.hasFlag(StoryFlags.CE_UNLOCKED)) {
+						SorcererAdvancements.grant(p, SorcererAdvancements.AWAKENED);
+					}
 				}
 			}
 			case ActionPayload.CHOOSE_CLASS -> {
@@ -99,6 +103,7 @@ public final class OriginRules {
 					p.displayClientMessage(Component.translatable("message.sorcerers.class_chosen",
 							Component.translatable("class.sorcerers." + Origins.key(Origins.CLASS_KEYS, d.sorcererClass))), false);
 					PlayerTechniques.fx(p.serverLevel(), FxPayload.ORIGIN, p.getX(), p.getY(0.6), p.getZ());
+					SorcererAdvancements.grant(p, SorcererAdvancements.CHOOSE_CLASS);
 				}
 			}
 			case ActionPayload.CHOOSE_SPEC -> {
@@ -106,6 +111,7 @@ public final class OriginRules {
 					p.displayClientMessage(Component.translatable("message.sorcerers.spec_chosen",
 							Component.translatable("spec.sorcerers." + Origins.specKey(d.sorcererClass, d.specialization))), false);
 					PlayerTechniques.fx(p.serverLevel(), FxPayload.ORIGIN, p.getX(), p.getY(0.6), p.getZ());
+					SorcererAdvancements.grant(p, SorcererAdvancements.CHOOSE_SPEC);
 				}
 			}
 			case ActionPayload.SET_SLOT -> com.sorcerersandcurses.logic.Techniques.setSlot(d, arg, amount);
@@ -263,18 +269,19 @@ public final class OriginRules {
 		}
 	}
 
-	/** Regeneração de vida fora de combate (Curandeiro ×2). */
+	/** Regeneração de vida fora de combate (Curandeiro ×2, árvore e Karma). */
 	public static float healthRegenMultiplier(SorcererData d) {
-		return (d.sorcererClass == Origins.HEALER ? Origins.HEALER_REGEN : 1f) * (1f + d.classBonus[ClassTree.REGEN]);
+		return (d.sorcererClass == Origins.HEALER ? Origins.HEALER_REGEN : 1f) * (1f + d.classBonus[ClassTree.REGEN])
+				* com.sorcerersandcurses.logic.Karma.healthRegenMult(d);
 	}
 
 	// =====================================================================================
 	// Dano causado
 	// =====================================================================================
 
-	/** Multiplicador de todo dano do jogador (golpes e técnicas): selo do Receptáculo, marca do Caçador. */
+	/** Multiplicador de todo dano do jogador (golpes e técnicas): selo do Receptáculo, marca do Caçador e Karma. */
 	public static float outgoingMultiplier(ServerPlayer p, SorcererData d, LivingEntity target) {
-		float m = 1f;
+		float m = com.sorcerersandcurses.logic.Karma.damageDealtMult(d);
 		if (d.race == Origins.VESSEL && p.getHealth() < p.getMaxHealth() * Origins.VESSEL_SEAL_HEALTH) {
 			m *= Origins.VESSEL_SEAL_DAMAGE;
 		}
@@ -287,6 +294,10 @@ public final class OriginRules {
 			m *= FLAME_BURNING_BONUS;
 		} else if (d.innate == Origins.FUNERAL_BELL && controlled(target, p.server.getTickCount())) {
 			m *= BELL_CONTROLLED_BONUS;
+		}
+		if (d.activeVows != 0) {
+			boolean lowHp = p.getHealth() < p.getMaxHealth() * com.sorcerersandcurses.logic.BindingVows.LOW_HP_THRESHOLD;
+			m *= com.sorcerersandcurses.logic.BindingVows.damageMultiplier(d, false, p.distanceToSqr(target), lowHp);
 		}
 		return m;
 	}
@@ -537,7 +548,7 @@ public final class OriginRules {
 	 * da raça), Pele de Pedra, passivos do Vento e da Pedra, Terremoto parado e Corpo Absorvente.
 	 */
 	public static float damageTakenMultiplier(ServerPlayer p, SorcererData d, DamageSource source, float amount, long now) {
-		float m = 1f;
+		float m = com.sorcerersandcurses.logic.Karma.damageTakenMult(d);
 		if (d.reinforcing) {
 			m *= com.sorcerersandcurses.logic.EnergyLogic.reinforceDamageTaken(d);
 		}

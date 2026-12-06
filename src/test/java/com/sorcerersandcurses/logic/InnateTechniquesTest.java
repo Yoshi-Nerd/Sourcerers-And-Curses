@@ -7,8 +7,15 @@ import org.junit.jupiter.api.Test;
 class InnateTechniquesTest {
 	@Test
 	void idsAndFamilies() {
-		assertEquals(Techniques.INNATE_BASE + Origins.INNATE_COUNT * Techniques.ABILITIES_PER_INNATE, Techniques.COUNT);
+		assertEquals(Techniques.INNATE_BASE + Origins.INNATE_COUNT * Techniques.ABILITIES_PER_INNATE, Techniques.INNATE_END);
+		assertEquals(Techniques.INNATE_END + 3 + Techniques.SKILL_ART_COUNT, Techniques.COUNT);
 		assertEquals(Techniques.COUNT, Techniques.KEYS.length);
+		assertTrue(Techniques.isApexArt(Techniques.SIMPLE_DOMAIN));
+		assertTrue(Techniques.isApexArt(Techniques.REVERSE_TECHNIQUE));
+		assertTrue(Techniques.isApexArt(Techniques.DOMAIN_EXPANSION));
+		assertTrue(Techniques.isSkillArt(Techniques.AURA_SLAM));
+		assertTrue(Techniques.isPhysicalSkillArt(Techniques.PHANTOM_STEP));
+		assertFalse(Techniques.isInnate(Techniques.SIMPLE_DOMAIN));
 		for (int f = 0; f < Origins.INNATE_COUNT; f++) {
 			for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
 				int tech = Techniques.innateTech(f, a);

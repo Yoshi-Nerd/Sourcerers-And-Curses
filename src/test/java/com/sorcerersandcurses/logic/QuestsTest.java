@@ -26,14 +26,18 @@ class QuestsTest {
 		}
 		assertEquals("ch1_q01", Quests.get(Quests.CH1_AWAKENING).key);
 		assertEquals("ch1_q06", Quests.get(Quests.CH1_PROMOTION).key);
-		// A corrente segue a ordem da história, terminando na promoção.
+		// A corrente segue a ordem da história, terminando no Interlúdio do Arco do Junpei.
 		int q = Quests.STORY_ORDER[0];
 		for (int i = 1; i < Quests.COUNT; i++) {
 			assertEquals(Quests.STORY_ORDER[i], Quests.next(q), "depois de " + Quests.get(q).key);
 			q = Quests.STORY_ORDER[i];
 		}
-		assertEquals(Quests.CH1_PROMOTION, q);
+		assertEquals(Quests.JP_Q06, q);
 		assertEquals(6, Quests.curseCount(Quests.CH1_RUMORS));
+		assertEquals(12, Quests.chapterCount(2), "Capítulo 2 tem 12 missões");
+		assertEquals(6, Quests.chapterCount(Quests.JUNPEI_CHAPTER), "Interlúdio do Arco do Junpei tem 6 missões");
+		assertEquals(Quests.CH2_PROMOTION, Quests.get(Quests.JP_Q01).prereq, "o Interlúdio começa depois da Promoção a Grau 2");
+		assertTrue(Quests.get(Quests.JP_Q05).major, "chefe do ginásio vale 6 pontos");
 	}
 
 	@Test
@@ -82,7 +86,7 @@ class QuestsTest {
 		}
 		assertEquals(Quests.QUEST_DONE, Quests.onEvent(d, Quests.REINFORCE_HIT, 0));
 		assertEquals(0, d.questProgress[0], "progresso zerado ao concluir");
-		assertTrue(Techniques.knows(d, Techniques.DIVERGENT_FIST), "a mentora ensina o Punho Divergente");
+		assertFalse(Techniques.knows(d, Techniques.DIVERGENT_FIST), "Punho Divergente agora vem da Árvore de Auras");
 	}
 
 	@Test
@@ -90,7 +94,7 @@ class QuestsTest {
 		SorcererData d = human();
 		d.questsDone = (1L << Quests.CH1_DETENTION) - 1;
 		assertTrue(Quests.start(d, Quests.CH1_DETENTION));
-		Quests.onEvent(d, Quests.TALK, Quests.NPC_PRINCIPAL);
+		Quests.onEvent(d, Quests.TALK, Quests.NPC_MEGUMI);
 		assertTrue(Quests.needsAnchor(d));
 		assertEquals(Quests.NO_CHANGE, Quests.checkState(d, 0, 64, 0), "sem área marcada");
 		Quests.setAnchor(d, 100, 64, 0);
@@ -104,9 +108,10 @@ class QuestsTest {
 	}
 
 	@Test
-	void promotionGivesGrade3AndClosesChapter() {
+	void promotionGivesGrade3AndChainsIntoChapter2() {
 		SorcererData d = human();
-		d.questsDone = ((1L << Quests.COUNT) - 1) & ~(1L << Quests.CH1_PROMOTION);
+		// Marca todo o Cap 1 exceto CH1_PROMOTION como concluído
+		d.questsDone = ((1L << 9) - 1) & ~(1L << Quests.CH1_PROMOTION);
 		assertTrue(Quests.start(d, Quests.CH1_PROMOTION));
 		assertEquals(Quests.NO_CHANGE, Quests.checkState(d, 0, 0, 0), "nível baixo");
 		Progression.setLevel(d, Quests.PROMOTION_LEVEL);
@@ -116,8 +121,36 @@ class QuestsTest {
 		assertEquals(Grade.GRADE_3, d.grade);
 		assertTrue(d.unspentPoints >= points + Progression.POINTS_PER_PROMOTION);
 		assertTrue(d.hasFlag(StoryFlags.CHAPTER_1_COMPLETED));
-		assertEquals(Quests.NONE, Quests.next(Quests.CH1_PROMOTION));
-		assertEquals(Quests.NONE, Quests.firstAvailable(d), "capítulo 1 inteiro concluído");
+		assertEquals(Quests.CH2_Q01, Quests.next(Quests.CH1_PROMOTION));
+		assertEquals(Quests.CH2_Q01, Quests.firstAvailable(d), "Capítulo 2 inicia após promoção a Grau 3");
+	}
+
+	@Test
+	void chapter2DuelsHighGradeAndPromotionWork() {
+		SorcererData d = human();
+		// Duelo contra Nanami (CH2_Q03)
+		assertTrue(Quests.forceStart(d, Quests.CH2_Q03));
+		assertEquals(Quests.OBJECTIVE_DONE, Quests.onEvent(d, Quests.TALK, Quests.NPC_NANAMI));
+		assertEquals(Quests.NO_CHANGE, Quests.onEvent(d, Quests.SPARRING_WIN, Quests.NPC_MAKI), "NPC errado");
+		assertEquals(Quests.QUEST_DONE, Quests.onEvent(d, Quests.SPARRING_WIN, Quests.NPC_NANAMI));
+
+		// Caça de alto grau (CH2_Q07) aceita Grau 2, 1, Semi-Especial, Especial
+		assertTrue(Quests.forceStart(d, Quests.CH2_Q07));
+		assertEquals(Quests.NO_CHANGE, Quests.onEvent(d, Quests.HIGH_GRADE_KILL, Grade.GRADE_3));
+		for (int i = 0; i < 5; i++) {
+			assertEquals(Quests.PROGRESS, Quests.onEvent(d, Quests.HIGH_GRADE_KILL, Grade.GRADE_2));
+		}
+		assertEquals(Quests.QUEST_DONE, Quests.onEvent(d, Quests.HIGH_GRADE_KILL, Grade.GRADE_1));
+
+		// Promoção a Grau 2 (CH2_PROMOTION)
+		assertTrue(Quests.forceStart(d, Quests.CH2_PROMOTION));
+		Progression.setLevel(d, Quests.CH2_PROMOTION_LEVEL);
+		assertEquals(Quests.OBJECTIVE_DONE, Quests.checkState(d, 0, 0, 0));
+		assertEquals(Quests.QUEST_DONE, Quests.onEvent(d, Quests.TALK, Quests.NPC_PRINCIPAL));
+		assertEquals(Grade.GRADE_2, d.grade);
+		assertTrue(d.hasFlag(StoryFlags.CHAPTER_2_COMPLETED));
+		assertEquals(Quests.JP_Q01, Quests.next(Quests.CH2_PROMOTION), "o Interlúdio vem depois");
+		assertEquals(Quests.NONE, Quests.next(Quests.JP_Q06));
 	}
 
 	@Test
@@ -144,5 +177,47 @@ class QuestsTest {
 		assertEquals(d.quest, c.quest);
 		assertEquals(3L, c.questsDone);
 		assertEquals(1, c.questProgress[0]);
+	}
+
+	@Test
+	void storyQuestsGrantScaledAttributePoints() {
+		int total = 0;
+		for (int q = 0; q < Quests.COUNT; q++) {
+			int pts = Quests.storyPoints(q);
+			assertTrue(pts >= Quests.MIN_STORY_POINTS && pts <= Quests.MAJOR_STORY_POINTS, Quests.get(q).key);
+			total += pts;
+		}
+		assertEquals(1, Quests.storyPoints(Quests.CH1_AWAKENING), "missão fácil = 1");
+		assertEquals(2, Quests.storyPoints(Quests.byKey("ch2_q07")), "missão comum difícil = 2");
+		assertEquals(6, Quests.storyPoints(Quests.CH1_DETENTION), "chefe Portador de Dedo = 6");
+		assertEquals(6, Quests.storyPoints(Quests.CH1_PROMOTION), "promoção Grau 3 = 6");
+		assertEquals(6, Quests.storyPoints(Quests.byKey("ch2_q10")), "chefe Mahito = 6");
+		assertEquals(6, Quests.storyPoints(Quests.byKey("ch2_q03")), "duelo canônico = 6");
+		int ch1 = 0;
+		int ch2 = 0;
+		for (int q = 0; q < Quests.COUNT; q++) {
+			if (Quests.get(q).chapter == 1) {
+				ch1 += Quests.storyPoints(q);
+			} else if (Quests.get(q).chapter == 2) {
+				ch2 += Quests.storyPoints(q);
+			}
+		}
+		// Sugestão 1 (revisão da curva): comuns 1..3, chefes/duelos/promoções 6.
+		assertEquals(19, ch1, "total do Capítulo 1");
+		assertEquals(40, ch2, "total do Capítulo 2");
+		int jp = 0;
+		for (int q = Quests.JP_Q01; q <= Quests.JP_Q06; q++) {
+			jp += Quests.storyPoints(q);
+		}
+		assertEquals(16, jp, "total do Interlúdio do Arco do Junpei");
+		assertEquals(75, total, "história inteira");
+		SorcererData d = human();
+		d.quest = Quests.CH1_AWAKENING;
+		int before = d.unspentPoints;
+		Quests.complete(d);
+		assertTrue(d.unspentPoints >= before + 1);
+		assertEquals(1, Quests.storyPointsEarned(d));
+		Origins.rebirth(d);
+		assertEquals(Progression.defaultPoints(d.level, d.grade) + 1, d.unspentPoints, "renascimento devolve pontos de história");
 	}
 }

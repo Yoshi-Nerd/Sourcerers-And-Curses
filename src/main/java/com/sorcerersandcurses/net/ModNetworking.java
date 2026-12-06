@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
  */
 public final class ModNetworking {
 	/** Suba este número a cada mudança incompatível no formato dos payloads. */
-	public static final int PROTOCOL_VERSION = 11;
+	public static final int PROTOCOL_VERSION = 28;
 
 	private ModNetworking() {}
 
@@ -25,6 +25,13 @@ public final class ModNetworking {
 		PayloadTypeRegistry.playS2C().register(ComboPayload.TYPE, ComboPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TechHitPayload.TYPE, TechHitPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(QuestPayload.TYPE, QuestPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(BoardPayload.TYPE, BoardPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(MobGradePayload.TYPE, MobGradePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(NpcDialogPayload.TYPE, NpcDialogPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(SkillTreePayload.TYPE, SkillTreePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(DomainPayload.TYPE, DomainPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(BannerPayload.TYPE, BannerPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(CurtainPayload.TYPE, CurtainPayload.CODEC);
 
 		// No 1.21 o Fabric já executa este handler na thread do servidor.
 		ServerPlayNetworking.registerGlobalReceiver(ActionPayload.TYPE,

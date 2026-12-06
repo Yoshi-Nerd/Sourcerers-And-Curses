@@ -10,15 +10,26 @@ O que já existe e o que vem depois, por fase. A ordem pode mudar conforme os te
 - **Feedback v3:** maldições sem fome e imunes a veneno, famílias elementais, Forma Mutável e Troca.
 - **Feedback v4:** 3 tipos de maldição (Desastre Natural, Doença, Sem tipo), 2 famílias de doença, XP de
   personagem por abate com a fumaça do exorcismo, animação da barra de XP e o Boneco de Treino.
-- **Fase 4:** sistema de missões e o Capítulo 1 "O Despertar" (6 missões) para Humano, Corpo Restringido e
+- **Fase 4:** sistema de missões e o Capítulo 1 "O Despertar" (9 missões) para Humano, Corpo Restringido e
   Receptáculo: Dedo Amaldiçoado libera `ce_unlocked`, NPCs mentora e diretor, áreas marcadas, chefe e promoção
-  a Grau 3; Diário de Missões (N) e objetivo no HUD. Detalhes em [PATCH_NOTES.md](PATCH_NOTES.md).
+  a Grau 3; Diário de Missões separado por capítulos (`N`) e objetivo + distância no HUD. Detalhes em [PATCH_NOTES.md](PATCH_NOTES.md).
+- **Fase 4.5 (parte 1):** **Mission Board** (3 missões diárias renovadas ao amanhecer com timer, reinício por 2 diamantes, trocas, XP/TP/Fama e loot tables por grau; liberado também para Maldição Desperta), **Sistema de Karma (0–100)** com 5 faixas e benefícios na Ficha, **Reconhecimento (Fama)** com 6 ranques, **Grau em criaturas hostis** (Grau 4..1 natural, Especial reservado para bosses; exibido no Lock-on e escalando força/XP) e novo custo de técnicas com Controle (desconto de até 45% do CTL removido; redução só pela árvore de classe e maestria III).
+- **Fase 4.5 (parte 2):** **Instituto dos Feiticeiros** (escola tradicional japonesa em planície, spawn inicial do mundo e NPCs fixos sem duplicação) e **Bioma Cidade Moderna** (`sorcerers:cursed_city`, distrito urbano compacto de ~7×7 chunks com avenidas, faixas, semáforos, Edifício do Relógio e arranha-céus, construído em lotes sem travar).
+- **Fase 4.5 (polimento final):** Zona segura do Instituto (sem spawn natural de hostis e proteção contra explosões), **Talismã de Retorno** (`sorcerers:return_talisman`, ganho após *O Despertar*), **Mural físico do Mission Board** (`sorcerers:mission_board`) no pátio, títulos RPG ao entrar no Instituto/Cidade, direção cardeal (`N/NE/L/...`) + distância no HUD para `REACH` e `TALK`, missões urbanas do Capítulo 1 integradas à Metrópole Amaldiçoada, cidade enriquecida (carros, máquinas de venda, bancos, metrô e janelas acesas à noite), partículas sutis de aura em mobs Grau 2/1/Especial, aviso `+N/−N Karma` na barra de ação e bônus reais de Fama (2 trocas grátis em *Conhecido* e +10% TP em *Renomado*).
+- **Polimento pré-Fase 5:** correção do spawn de mobs de missão nos prédios da Cidade (térreo iluminado, nunca no telhado), 6 receitas Survival + Ferramentas Amaldiçoadas no loot do Mission Board (`grade_1..5`), skins 64×64 originais para Mentora Kaede e Diretor Hasegawa, **interface de diálogo RPG com NPCs** (retrato 3D ao vivo + nome abaixo à esquerda), marcador `!` dourado nos NPCs + feixe de partículas nas âncoras + seta relativa no HUD, Boss Bars com modificadores visíveis para chefes e elites de Caçada, TP e drops extras em mobs Grau 2/1, canalização visual no Talismã de Retorno, Hub de recuperação ×2 + camas no Instituto, avisos automáticos de nível 10/40 e pontos da Árvore de Classe + tooltips de itens, anti-farm de Spawner (25% XP, 0 Karma) e árvore de 10 conquistas (Advancements) do mod.
+- **Fase 10 + 6 (Parte 1 — Árvores de Habilidades Completas):** 5 árvores × 16 nós (**80 nós** no total: **Controle e Leitura**, **Foco**, **Auras**, **Energia Reversa**, **Domínio & Barreiras**), moeda própria (1 Ponto de Habilidade a cada 5 níveis + TP), **7 novas habilidades ativas** (físicas/mobilidade/contra-golpe/vampirismo/sensorial, com suporte a Estamina para Corpo Restringido), **Punho Divergente** movido para a árvore **Auras**, **11 pré-requisitos cruzados entre árvores**, **Leitura Vital** desbloqueando a barra de vida/grau no Lock-on e acima dos mobs hostis (`MobHealthOverlay`), aba **Técnicas** com scroll por categorias e tela **Árvores** estilo constelação com pan/scroll e painel lateral de inspeção.
 
-## Próximo: Fase 4.5, Quadro de Missões
+- **Fase 6.5 (Bloco A — Barreira Simples, Técnica Reversa e Votos):** **Barreira Simples** nos slots `Z X C V` (anel ciano defensivo + *Barreira Móvel*), **Técnica Reversa** na tecla dedicada `F` (cura contínua 2 EA→1 HP, *Fluxo Constante* liga/desliga por toque único, *Corpo Imortal* auto-cura, *Purificação* + projeção em aliados, *Restauração Plena* corte de Sobrecarga e **Pulso Positivo** anti-maldição em `Shift + F` com talismã dedicado no HUD) e **Votos Vinculantes** (Grau 2+, máx. 2 ativos: *Revelar a Técnica*, *Juramento de Distância* e *Pacto do Último Fôlego*, com painel na aba Árvores, Sobrecarga ao quebrar em combate e `/sc vow`).
 
-- Quadro de Missões com missões repetíveis (exorcismos por grau) para ganhar XP e TP entre capítulos.
-- Estruturas próprias para o prédio da cidade e o Centro de Detenção (hoje são áreas marcadas no terreno).
-- Capítulo 2 da história.
+- **Fase 6.5 (Bloco B + Polimento + Arco 1 Canônico & Side-Quests):** **Expansão de Domínio** na tecla dedicada `B` (cúpula translúcida 100% no cliente sem alterar blocos, **15 acertos garantidos**, **Choque de Domínios**, barreira de contenção com impacto visual `DOMAIN_WALL`, imunidade de **Corpo Restringido** e proteção da **Barreira Simples** com anel 3D no chão), **Fluxo Constante** late-game (acelerando recuperação pós-Domínio com tag `RECUP. DOMÍNIO`), **5 Votos Vinculantes** (incluindo *Voto do Silêncio* e *Pacto da Barreira Aberta*), **Capítulo 1 fiel ao 1º arco de Jujutsu Kaisen** (*Dedo de Sukuna*, *Diretor Yaga*, *Roppongi com Nobara*, *Centro de Detenção com Megumi contra o Portador de Dedo*, *Yuji*, *Maki* e *Satoru Gojo*), **11 NPCs canônicos na Escola Jujutsu com skins 64×64**, **diálogo RPG interativo** com botão de side-quest/conversa, **marcador `!` azul** acima dos NPCs e **sub-aba `Secundárias`** em Missões (`N`) com **10 side-quests** (3 Mestres + 7 personagens pós-Capítulo 1).
+
+- **Fase 5 — Bloco 1 (+1.1, 1.2):** Capítulo 2 (12 missões, duelos canônicos, Mahito com Domínio), rebalanceamento global, Arsenal da Maki com 10 armas, Ijichi e posto avançado na Cidade.
+- **Fase 5 — Bloco 2 (concluído):** Cidade 256×256 em lotes com metrô e Centro de Detenção; Escola Abandonada (3 andares + ginásio) e arena do Túnel do Metrô com cenários de combate; Facção Renegada (Junpei + Daigo Kurogane + Mio Nezumi, 8 missões de Karma baixo); NPCs da Escola reagem às faixas extremas de Karma, Shoko recusa tratamento a Malignos, preço da Maki por Karma + Fama e 2 contratos de elite liberados pela Fama Renomado.
+
+## Próximo: Fase 5 — Bloco 3 e Fase 11 (Questline das Maldições)
+
+- Capítulo próprio do arco do Junpei usando a Escola Abandonada (missões principais).
+- Capítulo 3 (Evento de Intercâmbio de Kyoto).
 
 ## Depois: questline própria das maldições
 
@@ -30,5 +41,4 @@ O que já existe e o que vem depois, por fase. A ordem pode mudar conforme os te
 
 ## Ideias em aberto
 
-- XP reduzido para mobs de spawner (precisa marcar o mob na criação; ficou de fora do v4).
 - Mais famílias por tipo de maldição.

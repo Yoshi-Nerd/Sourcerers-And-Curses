@@ -64,6 +64,7 @@ public final class ElementGameTests implements FabricGameTest {
 
 	private static Zombie dummy(GameTestHelper helper, double x, double y, double z) {
 		Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(x, y, z));
+		com.sorcerersandcurses.player.MobGradeEvents.assign(zombie, Grade.GRADE_4, true);
 		zombie.setNoAi(true);
 		zombie.setNoGravity(true);
 		zombie.setHealth(zombie.getMaxHealth());

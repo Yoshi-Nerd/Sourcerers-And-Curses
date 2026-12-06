@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:awakened",
+  "display": {
+    "icon": {
+      "id": "sorcerers:cursed_katana"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.chapter1_done.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.chapter1_done.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

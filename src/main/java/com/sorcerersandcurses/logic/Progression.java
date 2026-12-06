@@ -29,10 +29,17 @@ public final class Progression {
 	public static final float KILL_XP_HEALTH_DIV = 2.5f;
 	public static final int BOSS_XP_MULT = 3;
 	public static final int BOSS_XP_CAP = 300;
+	/** Mobs gerados por Mob Spawner concedem 25% do XP normal (anti-farm). */
+	public static final float SPAWNER_XP_MULT = 0.25f;
 
 	public static int killXp(float maxHealth, boolean boss) {
+		return killXp(maxHealth, boss, false);
+	}
+
+	public static int killXp(float maxHealth, boolean boss, boolean fromSpawner) {
 		int base = Math.max(KILL_XP_MIN, Math.round(Math.max(0f, maxHealth) / KILL_XP_HEALTH_DIV));
-		return boss ? Math.min(BOSS_XP_CAP, base * BOSS_XP_MULT) : Math.min(KILL_XP_CAP, base);
+		int raw = boss ? Math.min(BOSS_XP_CAP, base * BOSS_XP_MULT) : Math.min(KILL_XP_CAP, base);
+		return fromSpawner ? Math.max(1, Math.round(raw * SPAWNER_XP_MULT)) : raw;
 	}
 
 	public static int xpToNext(int level) {

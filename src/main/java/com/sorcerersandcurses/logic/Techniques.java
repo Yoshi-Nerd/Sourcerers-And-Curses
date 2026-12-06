@@ -22,7 +22,23 @@ public final class Techniques {
 	public static final int BASE_ABILITIES = 3;
 	/** Fundamentos (Reforço, Pulso, Esquiva, Punho Divergente): índices 0 a 3. */
 	public static final int FUNDAMENTAL_COUNT = 4;
-	public static final int COUNT = INNATE_BASE + Origins.INNATE_COUNT * ABILITIES_PER_INNATE;
+	/** Fim exclusivo das técnicas inatas (79). */
+	public static final int INNATE_END = INNATE_BASE + Origins.INNATE_COUNT * ABILITIES_PER_INNATE;
+	/** Habilidades de Topo (Fase 6 + 10): Barreira Simples nos slots; Reversa e Domínio em teclas dedicadas. */
+	public static final int SIMPLE_DOMAIN = INNATE_END;
+	public static final int REVERSE_TECHNIQUE = INNATE_END + 1;
+	public static final int DOMAIN_EXPANSION = INNATE_END + 2;
+	/** Habilidades ativas desbloqueadas pelas Árvores de Habilidade (Auras, Foco e Controle). */
+	public static final int SKILL_ART_BASE = INNATE_END + 3;
+	public static final int AURA_SLAM = SKILL_ART_BASE;
+	public static final int CRIMSON_RUSH = SKILL_ART_BASE + 1;
+	public static final int SIPHON_STRIKE = SKILL_ART_BASE + 2;
+	public static final int PHANTOM_STEP = SKILL_ART_BASE + 3;
+	public static final int KEEN_BARRAGE = SKILL_ART_BASE + 4;
+	public static final int FOCUSED_COUNTER = SKILL_ART_BASE + 5;
+	public static final int SENSE_WAVE = SKILL_ART_BASE + 6;
+	public static final int SKILL_ART_COUNT = 7;
+	public static final int COUNT = SKILL_ART_BASE + SKILL_ART_COUNT;
 	/** Slot vazio. */
 	public static final byte NONE = -1;
 	public static final int SLOT_COUNT = 4;
@@ -58,7 +74,11 @@ public final class Techniques {
 			// Miasma Venenoso (maldição de Doença)
 			"toxic_spit", "miasma_cloud", "acid_blood", "venom_burst", "putrid_swamp",
 			// Febre Contagiosa (maldição de Doença)
-			"fever_touch", "contagion", "delirium", "rot", "epidemic"};
+			"fever_touch", "contagion", "delirium", "rot", "epidemic",
+			// Habilidades de Topo (Fase 6 + 10)
+			"simple_domain", "reverse_technique", "domain_expansion",
+			// Habilidades ativas das Árvores (Auras, Foco, Controle)
+			"aura_slam", "crimson_rush", "siphon_strike", "phantom_step", "keen_barrage", "focused_counter", "sense_wave"};
 
 	/** Fundamentos: todos sabem desde o nível 1. */
 	public static final int FUNDAMENTALS = (1 << REINFORCE) | (1 << PULSE) | (1 << DODGE);
@@ -79,7 +99,11 @@ public final class Techniques {
 			500, 1200, 2500, 2000, 4000,
 			800, 600, 1500, 1500, 4000,
 			1000, 1800, 1500, 2500, 4000,
-			1000, 1500, 1500, 2200, 4000};
+			1000, 1500, 1500, 2200, 4000,
+			// Barreira Simples (20 EA), Técnica Reversa (custo dinâmico por cura), Domínio (50 EA)
+			2000, 1000, 5000,
+			// Ativas das Árvores: Impacto Sísmico, Avanço Rompedor, Punho Vampírico, Passo Fantasma, Rajada, Contra-Golpe, Varredura
+			1200, 1400, 1800, 1000, 1400, 1200, 1000};
 	/** Recarga base em ticks. */
 	private static final int[] BASE_COOLDOWN = {0, 12, 30, 100,
 			60, 160, 120, 400, 600,
@@ -96,7 +120,11 @@ public final class Techniques {
 			20, 80, 400, 300, 600,
 			40, 30, 160, 300, 600,
 			40, 200, 320, 300, 600,
-			60, 160, 240, 280, 600};
+			60, 160, 240, 280, 600,
+			// Barreira Simples (12 s), Técnica Reversa (sem recarga fixa), Domínio (5 min = 6000 ticks)
+			240, 10, 6000,
+			// Ativas das Árvores: 6 s, 7 s, 9 s, 5 s, 6 s, 8 s, 8 s
+			120, 140, 180, 100, 120, 160, 160};
 	/** XP de maestria por acerto útil (alvo hostil). */
 	private static final int[] XP_PER_HIT = {1, 5, 10, 12,
 			8, 8, 8, 10, 12,
@@ -113,14 +141,18 @@ public final class Techniques {
 			3, 8, 6, 10, 12,
 			10, 8, 10, 10, 12,
 			6, 4, 6, 10, 6,
-			8, 8, 8, 10, 12};
+			8, 8, 8, 10, 12,
+			// Maestria das habilidades de topo (ganha ao usar com sucesso)
+			20, 10, 40,
+			// Maestria das ativas das Árvores
+			10, 10, 12, 8, 10, 14, 8};
 	/** Técnicas de controle (prender, silenciar, cegar): Barreirista paga 30% menos. */
 	private static final boolean[] CONTROL = new boolean[COUNT];
 
 	static {
 		for (String key : new String[] {"thread_bind", "thread_trap", "thread_cocoon", "funeral_toll", "echo",
 				"double_toll", "judgment_bell", "ash_cloud", "gale_burst", "vortex", "spark", "frozen_ground", "glacial_age",
-				"quake", "fissure", "strangle", "cross_swap", "delirium"}) {
+				"quake", "fissure", "strangle", "cross_swap", "delirium", "simple_domain"}) {
 			for (int i = 0; i < KEYS.length; i++) {
 				if (KEYS[i].equals(key)) {
 					CONTROL[i] = true;
@@ -208,9 +240,9 @@ public final class Techniques {
 	/** Hit-stop: o alvo do Impacto Ressonante congela por 4 ticks. */
 	public static final int IMPACT_HITSTOP_TICKS = 4;
 
-	/** Pode aparar agora? Só nos primeiros ticks de um bloqueio armado. */
+	/** Pode aparar agora? Só nos primeiros ticks de um bloqueio armado (ampliado por Auras → Bastião). */
 	public static boolean canParry(SorcererData d, long now) {
-		return d.blocking && d.parryArmed && now - d.blockStartTick <= PARRY_WINDOW;
+		return d.blocking && d.parryArmed && now - d.blockStartTick <= PARRY_WINDOW + (int) d.skillBonus[SkillTree.PARRY_WINDOW];
 	}
 
 	/** Começou a bloquear: arma a aparada se o último bloqueio terminou há tempo suficiente. */
@@ -265,15 +297,59 @@ public final class Techniques {
 			return false;
 		}
 		if (tech < INNATE_BASE) {
+			if (tech == DIVERGENT_FIST) {
+				return (d.knownTechniques & bit(tech)) != 0 || SkillTree.hasActiveTech(d, tech);
+			}
 			return (d.knownTechniques & bit(tech)) != 0;
 		}
+		if (tech == SIMPLE_DOMAIN) {
+			return SkillTree.hasSimpleDomain(d);
+		}
+		if (tech == REVERSE_TECHNIQUE) {
+			return SkillTree.hasReverseTechnique(d);
+		}
+		if (tech == DOMAIN_EXPANSION) {
+			return SkillTree.hasDomainExpansion(d);
+		}
+		if (isSkillArt(tech)) {
+			return SkillTree.hasActiveTech(d, tech);
+		}
 		return innateUnlocked(d.innate, d.grade, d.masteryXp[masteryRoot(tech)], tech);
+	}
+
+	/** Habilidades de Topo (Barreira Simples, Técnica Reversa, Expansão de Domínio). */
+	public static boolean isApexArt(int tech) {
+		return tech >= INNATE_END && tech < SKILL_ART_BASE;
+	}
+
+	/** Habilidades ativas desbloqueadas pelas Árvores de Habilidade (equipáveis nos slots Z X C V). */
+	public static boolean isSkillArt(int tech) {
+		return tech >= SKILL_ART_BASE && tech < COUNT;
+	}
+
+	/** Habilidades físicas/sensoriais que Corpo Restringido pode usar pagando Estamina em vez de EA. */
+	public static boolean isPhysicalSkillArt(int tech) {
+		return tech == AURA_SLAM || tech == CRIMSON_RUSH || tech == PHANTOM_STEP
+				|| tech == KEEN_BARRAGE || tech == FOCUSED_COUNTER || tech == SENSE_WAVE;
+	}
+
+	/** Custo em centésimos de estamina para Corpo Restringido usar uma habilidade física da árvore. */
+	public static int physicalStaminaCost(int tech) {
+		return switch (tech) {
+			case AURA_SLAM -> 2500;
+			case CRIMSON_RUSH -> 3000;
+			case PHANTOM_STEP -> 2200;
+			case KEEN_BARRAGE -> 2800;
+			case FOCUSED_COUNTER -> 2400;
+			case SENSE_WAVE -> 2000;
+			default -> 0;
+		};
 	}
 
 	// ---------- Técnicas inatas ----------
 
 	public static boolean isInnate(int tech) {
-		return tech >= INNATE_BASE && tech < COUNT;
+		return tech >= INNATE_BASE && tech < INNATE_END;
 	}
 
 	/** Família (técnica inata) de um id, ou -1 para fundamentos e aprendidas. */
@@ -360,8 +436,8 @@ public final class Techniques {
 			d.techDirty = true;
 			return true;
 		}
-		// Reforço e esquiva têm teclas próprias.
-		if (!knows(d, tech) || tech == REINFORCE || tech == DODGE) {
+		// Reforço, esquiva, Técnica Reversa (H) e Expansão de Domínio (B) têm teclas próprias.
+		if (!knows(d, tech) || tech == REINFORCE || tech == DODGE || tech == REVERSE_TECHNIQUE || tech == DOMAIN_EXPANSION) {
 			return false;
 		}
 		for (int s = 0; s < SLOT_COUNT; s++) {
@@ -425,9 +501,10 @@ public final class Techniques {
 		return sorcererClass == Origins.BARRIER && isControl(tech) ? c * Origins.BARRIER_CONTROL_COST_PERCENT / 100 : c;
 	}
 
-	/** Custo final: base com descontos × escala de dano (TechniqueDamage.costScale). */
+	/** Custo final: base com descontos × escala de dano (TechniqueDamage.costScale) × Voto (Último Fôlego). */
 	public static int cost(SorcererData d, int tech) {
-		return Math.round(cost(tech, d.costReductionBp, masteryLevel(d, tech), d.sorcererClass) * TechniqueDamage.costScale(d, tech));
+		return Math.round(cost(tech, d.costReductionBp, masteryLevel(d, tech), d.sorcererClass)
+				* TechniqueDamage.costScale(d, tech) * BindingVows.costMultiplier(d));
 	}
 
 	/** Maestria V: recarga −20%. */
@@ -514,10 +591,10 @@ public final class Techniques {
 
 	// ---------- Impacto Ressonante ----------
 
-	/** Janela em ticks após ligar o reforço: 3 + (CTL + PER) / 40, até 6; Foco soma 2. */
+	/** Janela em ticks após ligar o reforço: 3 + (CTL + PER) / 40, até 6; Foco soma 2; Árvore Foco soma bônus. */
 	public static int impactWindow(SorcererData d, long now) {
 		int w = IMPACT_BASE_WINDOW + (int) ((d.effective[Attr.CTL] + d.effective[Attr.PER]) / 40f);
-		w = Math.min(IMPACT_MAX_WINDOW, w) + Origins.impactWindowBonus(d);
+		w = Math.min(IMPACT_MAX_WINDOW, w) + Origins.impactWindowBonus(d) + (int) d.skillBonus[SkillTree.IMPACT_WINDOW];
 		if (now < d.focusUntil) {
 			w += FOCUS_WINDOW_BONUS;
 		}
@@ -544,10 +621,11 @@ public final class Techniques {
 		}
 		d.impactUsed = true;
 		d.pendingImpactTick = now;
-		d.energy = Math.min(d.maxEnergy, d.energy + d.maxEnergy * IMPACT_REFUND_PERCENT / 100);
+		int refundPct = IMPACT_REFUND_PERCENT + (int) d.skillBonus[SkillTree.IMPACT_REFUND];
+		d.energy = Math.min(d.maxEnergy, d.energy + d.maxEnergy * refundPct / 100);
 		if (++d.impactStreak >= IMPACT_STREAK_FOR_FOCUS) {
 			d.impactStreak = 0;
-			d.focusUntil = now + FOCUS_TICKS;
+			d.focusUntil = now + FOCUS_TICKS + (int) d.skillBonus[SkillTree.FOCUS_DURATION];
 		}
 		return true;
 	}

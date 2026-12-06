@@ -38,7 +38,7 @@ A maestria só sobe com acertos úteis, em alvos hostis. O XP é acumulado:
 | V | ×1,20 | −10% | −20% |
 
 - A potência multiplica o dano do Pulso e o segundo impacto do Punho Divergente.
-- O desconto de custo da maestria III vem depois do desconto do Controle (até 45%).
+- O desconto de custo da maestria III soma-se apenas às reduções da árvore de classe (Controle não reduz mais custo; ele escala o custo junto ao dano — veja a seção *Custo de EA com Controle*).
 - Ímpeto cheio, consumido pela próxima técnica, multiplica a potência por mais ×1,3.
 
 ### Por técnica
@@ -542,3 +542,206 @@ Ids: 4 + família × 5 + habilidade (15 famílias, 79 técnicas). NBT formato 6,
 - Maldição Menor: Husk comum com nome e marca da missão (XP de abate normal).
 - Carcereiro Pútrido (chefe): Husk com 150 de vida, 9 de dano, escala 1,8, 60% de resistência a empurrão, velocidade 0,26.
 - Checagem de área, nível e grau: a cada 20 ticks por jogador (1 a cada 4 passos de 5 ticks).
+
+
+## Fase 4.5: Quadro de Missões (Mission Board)
+
+- **3 missões diárias** por jogador, liberadas para todas as origens criadas (incluindo Maldição Desperta), renovadas ao amanhecer (`dayTime / 24000`, adiada enquanto houver missão ativa).
+- **Slot separado** da missão de história (as duas podem progredir juntas). Só 1 missão do quadro ativa por vez; desistir deixa o cartão gasto até o próximo amanhecer.
+
+### Distribuição de grau dos cartões
+
+| Grau do jogador | 1 grau abaixo | Mesmo grau | 1 grau acima |
+|---|---|---|---|
+| Grau 4 | — | 85% | 15% |
+| Grau 3 | 40% | 50% | 10% |
+| Grau 2, Grau 1, Semi-Especial | 35% | 55% | 10% |
+| Especial | 35% | 65% | — |
+
+- Garantia: sempre há pelo menos 1 cartão no grau do jogador (inclusive após trocas).
+- Multiplicador por diferença de grau: **× 0,6** abaixo do grau do jogador; **× 1,0** no mesmo grau ou acima.
+
+### Tipos de missão
+
+| Tipo | Peso (Grau 4 / demais) | Objetivo | Mult. XP/TP |
+|---|---|---|---|
+| Exorcismo | 16% / 16% | Abater `8 + 4 × grau` hostis | × 1,00 |
+| Caçada | 14% / 16% | Ir à área (48 blocos, r8) e abater 1 Maldição Marcada elite | × 1,30 |
+| Purificação | 14% / 14% | Ir à área (48 blocos, r8) e limpar `4 + grau` Restos de Maldição | × 1,15 |
+| Treino | 10% / — | 10 técnicas ou 15 golpes reforçados (só Grau 4 com EA desperta e não Corpo Restringido) | × 0,40 |
+| Maestria de Combate | 14% / 16% | Aparadas perfeitas (`3+g`), esquivas (`4+2g`), combos (`4+2g`) ou ataques fortes (`5+2g`) | × 1,10 |
+| Defesa de Barreira | 12% / 14% | Ir à área (48 blocos, r8) e sustentar a zona (r14) por `15 + 5×g` s sob ondas de maldições | × 1,25 |
+| Caça de Grau | 10% / 12% | Abater `3 + g` hostis de grau mínimo (Grau 3+ / Grau 2+ / Grau 1+ conforme o cartão) | × 1,20 |
+| Prova de Ressonância | 10% / 12% | Impactos Ressonantes (`2+g`), técnicas (`12+4g`) ou golpes reforçados (`15+5g`); Corpo Restringido converte para Maestria | × 1,05 |
+
+- O sorteio diário prefere 3 tipos distintos entre os 3 cartões do dia.
+
+### Recompensas base por grau e custos
+
+| Grau | XP base | TP base | Bônus 3/3 (×1,5 TP) | Modificadores (Caçada) | Loot table (`data/sorcerers/loot_table/board/`) |
+|---|---|---|---|---|---|
+| Grau 4 (`grade_0`) | 150 | 20 | +30 TP | 1 | Pão/cenoura, ferro/carvão/couro, equipamento de couro ou espada de ferro |
+| Grau 3 (`grade_1`) | 1.500 | 50 | +75 TP | 1 | Carne cozida, ferro/ouro, ferro encantado (nível 5–10) |
+| Grau 2 (`grade_2`) | 4.500 | 100 | +150 TP | 2 | Cenoura/maçã dourada, diamante/ouro, ferro encantado (nível 15) |
+| Grau 1 (`grade_3`) | 10.000 | 180 | +270 TP | 2 | Maçã/cenoura dourada, diamante/esmeralda, diamante encantado (nível 20) |
+| Semi-Especial (`grade_4`) | 18.000 | 280 | +420 TP | 3 | Maçã dourada, diamante/fragmento de netherite, diamante encantado (nível 30) |
+| Especial (`grade_5`) | 28.000 | 400 | +600 TP | 4 | Maçã dourada (ou encantada rara), lingote de netherite/diamante, diamante encantado (nível 30) |
+
+- **Troca (reroll):** 1ª do dia grátis; a k-ésima troca paga custa `(50 + 25 × grauJogador) × k` TP.
+- **Reinício diário com diamantes:** **2 diamantes** sorteiam imediatamente 3 novas missões diárias.
+- **Bônus diário:** pago uma vez ao concluir as 3 missões do dia (cartão abandonado não conta): `×1,5` TP base + Fama base do grau do jogador.
+
+### Reconhecimento (Fama)
+
+- Ganha Fama ao concluir missões do Mission Board: base `{10, 25, 50, 90, 150, 250}` por grau (Grau 4 → Especial), multiplicada pelo tipo e pela penalidade de grau abaixo (`×0,6`).
+- Ranques: **Desconhecido** (0), **Promissor** (50), **Conhecido** (200 → **2 trocas grátis/dia** no Mission Board), **Respeitado** (600), **Renomado** (1.500 → **+10% TP** nos contratos do Board), **Lendário** (4.000).
+
+### Karma (Feiticeiros, 0–100, inicial 50)
+
+| Faixa | Karma | Benefício |
+|---|---|---|
+| Maligno | 0–19 | +6% dano causado, −5% regeneração de vida fora de combate |
+| Delinquente | 20–39 | +3% dano causado, +3% velocidade de movimento |
+| Neutro | 40–59 | +5% XP de personagem e maestria |
+| Íntegro | 60–79 | −5% dano recebido, +5% regeneração de EA |
+| Herói | 80–100 | −8% dano recebido, +8% regeneração de EA, +5% regeneração de vida |
+
+- **Fontes:** abater hostil `+1`, chefe `+5`, missão da história `+8`, missão secundária da escola `+6` (futuro); abater aldeão `-10`, Iron Golem `-15`, feiticeiro aliado (`sorcerers_school_ally`) `-20`, missão secundária de vilão `-8` (futuro). Mobs gerados por **Mob Spawner** (`sorcerers_from_spawner`) dão **25% do XP** normal (mín. 1) e **0 de Karma**. Missões do Mission Board não alteram Karma. Maldição Desperta não usa Karma de feiticeiro.
+
+### Grau das Criaturas Hostis
+
+| Grau | Chance natural | Vida | Dano | Armadura | Mult. XP abate |
+|---|---|---|---|---|---|
+| Grau 4 | 50% | × 1,00 | × 1,00 | +0 | × 1,00 |
+| Grau 3 | 32% | × 1,25 | × 1,15 | +2 | × 1,30 |
+| Grau 2 | 13% | × 1,60 | × 1,35 | +4 | × 1,75 |
+| Grau 1 | 5% | × 2,10 | × 1,60 | +7 | × 2,40 |
+| Semi-Especial | 0% (chefes) | × 2,75 | × 1,90 | +10 | × 3,20 |
+| Especial | 0% (boss battles) | × 14,00 | × 4,00 | +18 | × 6,50 |
+
+- **Rebalanceamento Global (Fase 5 — Bloco 1):**
+  - **Atributos do Jogador (`AttrFormulas`, `EnergyLogic`, `Stamina`):** FOR `+0,22` dano e `+0,015` knockback/pt; RES `+1,5` vida, `+0,15` armadura, `+0,7%` KB resist (teto 65%) e `+0,018 HP/s` regen/pt; AGI `+0,6%` velocidade e `+1,4%` ritmo de ataque/pt; EA máxima `100 + 18 × RSV_efetiva`; Estamina máxima `100 + 1,5 × AGI + 0,8 × RES`.
+  - **Escalonamento Dinâmico de Maldições (`MobGrades`, `MobGradeEvents`):** multiplicadores por grau elevados para vida `{1.0, 1.6, 2.8, 5.0, 8.5, 14.0}`, dano `{1.0, 1.3, 1.75, 2.35, 3.1, 4.0}`, armadura `{0, 3, 6, 10, 14, 18}`, XP `{1.0, 1.4, 2.1, 3.2, 4.5, 6.5}` e TP bônus `{0, 0, 8, 22, 45, 90}`. Spawns naturais em até 96 blocos de um jogador adaptam a tabela de graus ao grau do jogador (`rollNaturalForGrade` — jogadores Grau 2+ passam a encontrar mais Grau 2/1 e 3%–10% Semi-Especial) e aplicam escala por nível acima do 10 (`+2,5%` vida e `+1,5%` dano por nível).
+  - **Mobs do Quadro (`MissionBoard`):** Caçada vida `60 × (1 + 1,4g + 0,35g²)`, dano `6 + 3,2g`, blindada `8 + 3g`; Purificação/Barreira vida `28 × (1 + 0,9g + 0,15g²)`, dano `4 + 2,2g`.
+  - **Chefes da História (`QuestWorld`):** Portador de Dedo `220 HP / 11 ATQ` (Grau 1); **Mahito** (Cap. 2, `VARIANT_MAHITO`) `480 HP / 15 ATQ / 10 Armadura` (Grau Especial), com *Transfiguração Ociosa* (Wither + Lentidão) e **Expansão de Domínio Inimiga** (*Auto-Encarnação da Perfeição*, raio 14, 10 s, abaixo de 75% HP).
+- **10 Ferramentas Amaldiçoadas (`item/CursedTools.java`):** 5 originais + 5 novas:
+  - *Demônio Carniceiro* (`slaughter_demon`, Grau 4, `¥ 550`, Fama 0): veloz (`-1.4f`), `+10%` dano + Brilho 5 s.
+  - *Cutelo da Proporção 7:3* (`ratio_cleaver`, Grau 2, `¥ 2.200`, Conhecido / recompensa Cap. 2): `+15%` dano + 30% chance de crítico 7:3 (`+45%` dano extra + Fraqueza I 3 s).
+  - *Nuvem Brincalhona* (`playful_cloud`, Grau 1, `¥ 4.200`, Respeitado): `+25%` dano físico puro + alcance `+1.0` + forte repulsão.
+  - *Osso de Dragão* (`dragon_bone`, Grau 1, `¥ 4.600`, Respeitado): `+15%` dano + Velocidade I + descarga cinética em cone (`+35%`) no 3º golpe.
+  - *Katana Divisora de Almas* (`soul_katana`, Semi-Esp., `¥ 7.500`, Renomado): `+30%` dano perfurante + Wither II (3 s) + Lentidão I (2 s).
+- **Loja do Arsenal em Ienes (Maki Zenin, `logic/ArsenalShop.java` / `ArsenalScreen`):** 17 itens com abas de categoria (`Todos`, `Armas`, `Uniforme`, `Itens`), grade 2 colunas rolável (roda do mouse + botões ▲/▼ + barra visual) e botão fixo de **Reforja** (`+1..+4`, `+12%` dano/nível, `{500, 1200, 2500, 5000}` ¥).
+- **Sparring Não-Letal (`quest/SparringEvents.java`):** 7 colegas (inclui **Kento Nanami** com Técnica 7:3): Nobara (`75 HP` / `¥ 160`), Megumi (`105 HP` / `¥ 220`), Yuji (`115 HP` / `¥ 250`), Panda (`135 HP` / `¥ 290`), Maki (`155 HP` / `¥ 360`), **Nanami** (`175 HP` · 320 XP / 70 TP / `¥ 450`), Gojo (`280 HP` / `¥ 700`). Vencer dispara `Quests.SPARRING_WIN` para duelos da história!
+- **Capítulo 2 ("Sombra na Cidade", `ch2_q01..ch2_q12`):** 12 missões após Promoção Grau 3, incluindo 3 duelos canônicos (Nanami em `ch2_q03`, Maki em `ch2_q06`, Megumi em `ch2_q09`), 4 incursões na Metrópole Amaldiçoada, chefe **Mahito** em `ch2_q10` e **Promoção a Grau 2** no nível 20 (`ch2_q12`: `CHAPTER_2_COMPLETED`, `Grade.GRADE_2`, `+1.600 XP`, `+¥ 2.000` e *Cutelo 7:3*).
+- **Pontos de atributo por missão de história (Bloco 2, feedback):** missão comum = `clamp(XP / 400, 2, 4)` (`Quests.XP_PER_STORY_POINT/MIN/MAX_STORY_POINTS`); missões marcadas `major()` (chefes, promoções e duelos canônicos: `ch1_q05` Portador de Dedo, `ch1_q06` Promoção a Grau 3, `ch2_q03`, `ch2_q06`, `ch2_q09`, `ch2_q10` Mahito, `ch2_q12` Promoção a Grau 2) = **6** (`MAJOR_STORY_POINTS`). Capítulo 1: **26** pontos; Capítulo 2: **44**; total **70** (antes 24). Devolvidos pelo Selo do Renascimento (`defaultPoints + comprados + storyPointsEarned`).
+- **Ijichi (Bloco 1.2):** transporte Escola ↔ Cidade sem custo e sem recarga; exige estar a até 8 blocos dele. Renascimento no posto da Cidade = ponto de teleporte da Cidade (`0, +1, +18`), forçado (sem cama).
+- **26 Side-Quests nos 12 NPCs (`MentorQuests`):** +2 missões para **Kento Nanami** (*Precisão 7:3* — 8 aparadas perfeitas, `800 XP / 150 TP / ¥ 900`; *Hora Extra* — 6 maldições Grau 2+, `1.400 XP / 250 TP / ¥ 1.600`).
+- **Exibição de vida/grau:** exige a habilidade **Leitura Vital** (árvore *Controle e Leitura*) para revelar barra de vida e grau no Lock-on e naturalmente acima da cabeça dos hostis próximos (≤20 blocos).
+- **Descanso no Instituto:** dentro da zona segura do Instituto dos Feiticeiros (fora de combate), a regeneração de vida e de Energia Amaldiçoada é multiplicada por **×2** (`EnergyLogic.INSTITUTE_REGEN_MULT`).
+- **Spawn diurno e imunidade solar:** criaturas hostis nascem naturalmente durante o dia fora de fontes de luz de bloco (tochas/lanternas) e fora da zona segura da Escola Jujutsu (`HostileDaySpawnMixin`), e hostis sensíveis ao sol são imunes a queimadura solar (`HostileSunImmunityMixin`).
+- **Espíritos Amaldiçoados (`CursedSpiritEntity`):** 4 variantes — *Errante*, *Elite Marcada*, *Portador de Dedo* e *Mahito*.
+- **Sistema de Dinheiro — Ienes (`¥`, `SorcererData.yen`):** Mission Board (`{250..12000}` ¥ + bônus diário `×1,5`), Side-Quests (`350–2500 ¥`), Sparring (`160–700 ¥`), Eventos de Cortina (`800+400g ¥`), Santuários Selados (`350–800 ¥`) e Capítulo 2 (`2.000 ¥`).
+- **Uniforme da Escola Jujutsu (`UniformBonus`):** Faixa `¥ 450`, Casaco `¥ 900`, Calça `¥ 750`, Botas `¥ 500`. Bônus: **2+ peças** `+12%` regen EA; **4 peças** `+10%` Estamina máx. e `-10%` dano mágico recebido.
+- **Eventos de Cortina (`CurtainEvents`) e Santuários Selados (`SealedShrineBlock`):** Cortina na Cidade Amaldiçoada (cúpula negra r24, recarga natural 8 min); 2 Santuários Selados nas bordas da Cidade (`350–800 ¥`, `40–90 TP`, relíquia rara e 50% de emboscada).
+
+### Cidade Amaldiçoada 256×256 (Fase 5 Bloco 2, etapa 1)
+
+- **Tamanho:** `SiteLayout.CITY_HALF = 128` (257×257 blocos) + borda de transição 8 → ~18×18 = 324 chunks, construídos a **1 chunk por tick** (~16 s). Obra dispara a `CITY_TRIGGER_RADIUS = 300` blocos do centro; limpeza até `CityBuilder.CLEAR_HEIGHT = 52` acima do piso.
+- **Planta (`CityLayout`, `LAYOUT_VERSION = 2`):** avenidas em cruz (asfalto `|d| ≤ 6`, meio-fio 7, calçada 8–10); ruas secundárias em `±64` e `±123` (asfalto ±3, meio-fio 4, calçada 5); 16 quarteirões de 48×48 (`11..58` e `70..117` em cada sentido); 60 lotes de superfície.
+- **Lotes:** Relógio (24), 7 torres de vidro (20–35), corporativo (28), galeria (24), 6 apartamentos (18–24), hospital (16), delegacia (10), estação elevada (deck a +8), lojas (6–9), konbinis (6), casas (8), 4 estacionamentos, parque com fonte (r5), 2 Santuários (centros `-82, -92` e `+107, +107`), 3 lotes RESERVED, **Escola Abandonada** reservada `-117..-70 × -58..-11` (48×48, só terreno e muro de 2 blocos) e **Centro de Detenção** `11..58 × 70..117`.
+- **Centro de Detenção:** muro de 7 blocos com 4 guaritas (12), portão ao Norte (x `31..38`), bloco de celas de 2 andares (`16..53 × 100..112`) e arena do chefe com centro `(+34, +88)` e raio 10 — âncora do `ch1_q05` (Portador de Dedo).
+- **Metrô:** túnel `x -116..116`, `z -3..3`, piso em cityY − 9 (anda em −8), teto −3, trilhos em `z = ±2`; plataforma Leste `x 38..58` (z `4..10` e `-10..-4`) e Oeste `x -58..-48`, piso −8; 3 escadas de 8 degraus; **arena reservada do Túnel do Metrô** `x 72..112`, `z -12..12`, teto −2, centro `(+92, 0)`.
+- **Âncoras urbanas mantidas:** saguões `(±21, ±21)` e cruzamento `(0, 0)` (Mahito); posto da Cidade e spawn de teleporte inalterados (`0, +1, +18`).
+
+### Cenários fixos da Cidade (Bloco 2, etapa 2 — `logic/CityEncounters`)
+
+- **Escola Abandonada:** prédio `x -108..-86 × z -54..-34`, 3 andares de 5 blocos (laje a 15), corredor central `z -45..-43`, salas com divisórias em `x -101/-94`, escada de mão em `(-107, -53)`; ginásio `x -108..-86 × z -30..-15`, altura 10; passarela `x -99..-95`; portões a leste em `z -46..-42` e `-25..-20`.
+- **Gatilhos (AABB, checados no passo de 20 ticks do jogador dentro da Cidade):** térreo do prédio → 5 maldições (Grau 3); ginásio → chefe + 2 (chefe Grau 2); arena do Metrô (`x 74..110`, `z -10..10`, piso −8) → chefe + 3.
+- **Números:** maldição comum `40` de vida / `6` de dano; chefe de cenário `160` / `11` (escala e resistência a repulsão do chefe de missão). Recarga por cenário `COOLDOWN_TICKS = 6000` (5 min) e não desperta de novo enquanto houver maldição do cenário viva na AABB. Contam como hostis comuns (XP, Karma +1, missões do quadro/secundárias), não como alvos das missões principais.
+
+### Facção Renegada (Bloco 2, etapa 3)
+
+- **NPCs (só na Cidade):** Junpei Yoshino (`NPC_JUNPEI = 13`, pátio da Escola Abandonada `-80, -40`), Daigo Kurogane (`14`, posto `+8, +20`) e Mio Nezumi (`15`, plataforma oeste do Metrô `-49, +7`, piso −7). Marcador `!` **roxo**.
+- **Acesso:** `MentorQuests.RENEGADE_KARMA_MAX = 40` (e Karma aplicável: nunca Maldição Desperta). Entregar custa `Karma.VILLAIN_SIDE_QUEST = −8`; renegados não dão Fama.
+- **8 missões (ids 26..33):** Junpei 10 hostis / 8 combos / 4 hostis Grau 2+ (nv 16); Kurogane 12 ataques fortes / 10 aparadas perfeitas / 20 técnicas (nv 18); Nezumi 10 esquivas perfeitas / 3 hostis Grau 1+ (nv 24). Cadeias em sequência e cada missão é única (sem repetição = sem farm).
+- **Reações e economia por alinhamento (etapa 5):** faixa extrema baixa = Maligno (0–19), alta = Herói (80–100); Shoko recusa Tratamento (cura total, perto dela) e missões ao Maligno. Preço da Maki (`ArsenalShop.priceModPct`): Karma Maligno +25 / Delinquente +12 / Neutro 0 / Íntegro −5 / Herói −10 (%), Fama Respeitado −5 / Renomado −8 / Lendário −10; soma limitada a **−20% .. +25%** (vale também para a reforja). Sem alinhamento (Maldição Desperta) só a Fama pesa.
+- **Contratos de elite (Fama Renomado, nível 25, Cap. 1):** Yaga (Karma > 40) e Kurogane (Karma ≤ 40), 4 hostis Grau 1+ cada; **1.800 XP · 300 TP · 3.000 ¥** (Yaga +100 Fama; Kurogane 0 Fama e −8 Karma). Fica acima do treino de Domínio (1.500 XP) e abaixo do dobro.
+- **Recompensa total = caminho heroico de referência** (Gojo, Megumi, Nobara, Yuji, Maki, Toge, Panda, Nanami 1): **4.000 XP · 795 TP · 4.100 ¥** (JUnit `RenegadeQuestsTest`).
+
+### Custo de EA com Controle (atualização)
+
+- **Controle não reduz mais o custo das técnicas** (redução de custo vem apenas da árvore de classe).
+- Fórmula: `custo × mín(3,5, 1 + máx(0, escalaDeDano − 1) × 0,85 + CTL_efetivo × 0,02)` (exceto Reforço e Esquiva).
+- Exemplo: Pulso com CTL 20 → `× 2,42` (antes `× 1,60`); técnicas de dano com CTL 50 chegam ao teto `× 3,5` (antes `× 2,0`).
+
+### Mobs do Quadro
+
+| Mob / Modificador | Atributos / Efeito |
+|---|---|
+| Maldição Marcada (Caçada, grau g) | Vida `40 × (1 + 0,8g)`, dano `5 + 2g`, escala 1,3 |
+| Modificador Veloz | Velocidade × 1,35 |
+| Modificador Blindada | Armadura `8 + 2g`, resistência a empurrão 0,5 |
+| Modificador Vampírica | Cura 25% do dano causado |
+| Modificador Explosiva | Explode ao morrer com potência `2 + 0,3g` sem quebrar blocos (`ExplosionInteraction.NONE`) |
+| Resto de Maldição (Purificação, grau g) | Vida `20 × (1 + 0,5g)`, dano `3 + 1,5g` |
+
+## Fase 10: Árvore de Habilidades Completa (`logic/SkillTree.java`)
+
+- **Moeda própria:** `1 Ponto de Habilidade` a cada **3 níveis** (`level / 3 + bonusSkillPoints`), independente de classe ou origem (33 pontos até o nível 100). **Respec no Survival:** redistribui todos os pontos das árvores por **250 TP** (limpando automaticamente slots de ativas que deixaram de ser conhecidas).
+- **Custo em TP por camada:** Raiz/Tronco `0 TP`, Galho tier 1 `60 TP`, Galho tier 2 `140 TP`, Ápice `300 TP` (além de 1 Ponto de Habilidade).
+- **5 árvores × 16 nós = 80 nós (15 galhos de build + 11 pré-requisitos cross-tree):**
+  - **Controle e Leitura** (sem atributo mínimo, todas as raças): *Leitura* (**Leitura Vital** — libera barra de vida e grau no Lock-on e 3D acima de hostis ≤20 blocos; **Pulso Sensorial** ativa), *Corpo* (velocidade, alcance corpo a corpo, velocidade de ataque, vida máxima) e *Fluxo* (reserva de EA, corte de custo de técnicas, regen fora de combate, eficiência de estamina).
+  - **Foco** (`PER ≥ 10` ou `CTL ≥ 10`, todas as raças): *Ressonância* (janela/mult./devolução do Impacto + duração do Foco), *Precisão* (**Passo Fantasma** ativa, **Rajada de Golpes** ativa, chance/dano crítico, combos), *Mente Serena* (**Postura de Contra-Golpe** ativa com requisito cross-tree em Auras, Concentração, regen em combate, Ímpeto Transcendente +15% potência).
+  - **Auras** (`FOR ≥ 10` ou `RES ≥ 10`, todas as raças): *Vanguarda* (**Punho Divergente** movido da história para cá, **Impacto Sísmico** ativa, **Avanço Rompedor** ativa, +FOR/RES/AGI no Reforço, Ataque Forte, Investida), *Bastião* (**Punho Vampírico** ativa com requisito cross-tree em Energia Reversa, bloqueio, Aparada, −8% dano recebido), *Presença* (Aura Passiva de Grupo a 10→16 blocos: Resistência, regen de vida/EA e dano físico para aliados).
+  - **Energia Reversa** (`CTL ≥ 30`, exceto Corpo Restringido e Maldição; raiz exige `RCT_LEARNED`): *Vitalidade* (cura/s, bônus vida baixa, auto-cura), *Purificação* (limpa debuffs, projeção em aliados, corte de Sobrecarga), *Energia Positiva* (dano/pulso/atordoamento anti-maldição).
+  - **Domínio & Barreiras** (`RSV ≥ 20`, exceto Corpo Restringido): *Domínio Simples* (exige `SIMPLE_DOMAIN_LEARNED`, duração/redução), *Supremacia* (Expansão exige `DOMAIN_LEARNED`, poder em Choque, +4 blocos de raio), *Sustentação* (duração de domínios/zonas, recarga/poder de Votos, −50% Sobrecarga pós-domínio).
+
+### Habilidades Ativas das Árvores (`technique/SkillActiveTechniques.java`)
+
+| Habilidade | Árvore | Custo (EA / Estamina CR) | Recarga | Efeito principal |
+|---|---|---|---|---|
+| Punho Divergente (`divergent_fist`) | Auras | 15 EA | 5 s | Prepara próximo soco com 2º impacto de energia atrasado (80% ATQ) |
+| Impacto Sísmico (`aura_slam`) | Auras | 20 EA / 24 Est. | 6 s | Golpe físico em área (r 4,5–5,5), empurrão radial e Lentidão II (2 s) |
+| Avanço Rompedor (`crimson_rush`) | Auras | 22 EA / 26 Est. | 7 s | Investida frontal (6,5 blocos) perfurando inimigos + Fraqueza II (2 s) |
+| Punho Vampírico (`siphon_strike`) | Auras (req. Reversa) | 26 EA | 10 s | Próximo golpe (4 s) cura 15% do dano e marca 6 s; abate drena 20% da vida máx. (teto 24 HP) |
+| Passo Fantasma (`phantom_step`) | Foco | 16 EA / 20 Est. | 5 s | Deslocamento instantâneo seguro até 6,5–8,5 blocos + 6 ticks i-frames + arma Investida |
+| Rajada de Golpes (`keen_barrage`) | Foco | 18 EA / 22 Est. | 6 s | 3 golpes rápidos no alvo à frente com chance de crítico dobrada |
+| Postura de Contra-Golpe (`focused_counter`) | Foco (req. Auras) | 20 EA / 24 Est. | 9 s | Postura de 2 s: anula o próximo golpe corpo a corpo e devolve contra-ataque ×1,8 + Lentidão IV |
+| Pulso Sensorial (`sense_wave`) | Controle e Leitura | 12 EA / 14 Est. | 8 s | Revela todos os hostis em 24–40 blocos com Glowing (6 s) |
+
+## Fase 6.5 (Bloco A): Barreira Simples, Técnica Reversa (`F`) e Votos Vinculantes
+
+- **Barreira Simples (`ApexLogic`, slot `Z X C V`):** custo base 30 EA, recarga 16 s, raio `3,5` (`4,25` na Maestria IV+), duração `6 s + 0,75 s × (Maestria − 1) + SIMPLE_DOMAIN_DURATION`, redução `20% + 3% × (Maestria − 1) + SIMPLE_DOMAIN_REDUCTION` (teto 55%; metade contra melee comum). Sem *Barreira Móvel*, desfaz ao sair do anel.
+- **Técnica Reversa (`ApexLogic`, tecla `F`):**
+  - **Canalização (segurar `F`, ou toque único com *Fluxo Constante*):** base `3,0 HP/s` (`+12%` por Maestria + `RCT_HEAL_RATE` + `RCT_LOW_HP_BONUS` abaixo de 40% HP), razão base `2 EA → 1 HP` (`−10%` na Maestria III e até `−55%` com `RCT_COST`).
+  - **Fluxo Constante (ápice de *Vitalidade*, Nível 65, Maestria IV, 280 TP):** liga/desliga no `F`, **desativa a regeneração de EA enquanto ativo**, cura `×1,75` a `×2,35` (Maestria I→V), gasta `×1,70` a `×1,22` EA/HP (+ manutenção `4,0→2,08 EA/s`) e, durante a **exaustão pós-Domínio**, acelera a sobrecarga (**3×**) e a recarga do Domínio (**4×**) gastando `18,4→11,2 EA/s` (antes de descontos). Limpa Veneno/Wither/Lentidão/Fraqueza com `RCT_CLEANSE`; cura aliados em `5–10` blocos com `RCT_ALLY_RANGE` (`85%` da taxa).
+  - **Corpo Imortal (`RCT_AUTO_HEAL`):** cura automática de `+25% HP máx.` (mín. 4 HP) ao cair abaixo de 25% de vida, pagando 60% do custo normal de EA, recarga de 45 s.
+  - **Pulso Positivo (`Shift + F`):** custo base 28 EA, recarga 7 s, raio `3,5 + RCT_PULSE_RADIUS`, dano `(9 + 0,25 × CTL) × Maestria × (1,6 + RCT_CURSE_DAMAGE)` em maldições/mortos-vivos (`×0,45` em vivos comuns), + atordoamento 1,5 s com `RCT_CURSE_STUN`.
+- **Votos Vinculantes (`BindingVows`, Grau 2+, máx. 2 ativos, escala `1 + VOW_POWER`):**
+  - *Revelar a Técnica:* `+15%` dano em habilidades inatas (anuncia técnica em ≤24 blocos ao entrar em combate).
+  - *Juramento de Distância:* `+20%` dano a >8 blocos, `−20%` dano a <4 blocos.
+  - *Pacto do Último Fôlego:* abaixo de 30% HP, `+30%` dano e `−25%` custo de EA (teto −45%).
+  - *Voto do Silêncio:* bloqueia habilidades inatas durante o voto; concede `+22%` dano físico/fundamental e `−25%` custo de estamina corpo a corpo.
+  - *Pacto da Barreira Aberta (requer Domínio aprendido):* desativa a contenção de saída do Domínio; concede `+6` blocos de raio (teto `26`) e `+20%` dano de acerto garantido.
+  - Quebrar/desativar qualquer voto em combate dispara **Sobrecarga imediata** (reduzida em até 35% por *Restauração Plena*).
+
+## Fase 6.5 (Bloco B): Expansão de Domínio (`B`) e 3 Professores NPC
+
+- **Expansão de Domínio (`DomainLogic`, `ActiveDomains`, tecla `B`):**
+  - **Requisitos:** nó *Expansão de Domínio* (`DOMAIN_LEARNED`, Nível 50+, RSV 20+), técnica inata desperta, fora de Sobrecarga e não Corpo Restringido.
+  - **Custo:** `60%` da EA máxima (mín. `80 EA`, `−10%` na Maestria III, reduzido por *Pacto do Último Fôlego*).
+  - **Raio / Duração / Recarga:** raio `12 + DOMAIN_RADIUS` (teto `20` blocos), duração `10 s + 1 s × (Maestria − 1) + DOMAIN_DURATION`, recarga `120 s` (`−20%` na Maestria V, reduzida por `DOMAIN_COOLDOWN` e árvore de classe).
+  - **Acerto garantido (1×/s para as 15 famílias inatas):** dano base `(4,5 + 0,14 × CTL + 0,04 × RSV) × Maestria × (1 + BARRIER_POWER)` + efeito temático da família. **Anulado** por *Barreira Simples* ativa e pela **imunidade natural de Corpo Restringido**.
+  - **Choque de Domínios:** `Refinamento = Maestria + CTL/25 + DOMAIN_CLASH × 4 + Ímpeto/1000`; diferença `≥ 10%` esmaga o domínio rival (Sobrecarga no perdedor); diferença `< 10%` anula os acertos garantidos de ambos.
+  - **Pós-domínio:** Sobrecarga reduzida em até `50%` por *Mente Inabalável* (`DOMAIN_OVERLOAD_CUT`) + corte de *Restauração Plena*.
+- **10 Side-Quests da Escola Jujutsu (`MentorQuests`, exibem `!` azul acima do NPC e aparecem em Missões → `Secundárias`):**
+  - *Atsuya Kusakabe (Barreira Simples):* Nível 25 + RSV 20 → 10 bloqueios/aparadas → `SIMPLE_DOMAIN_LEARNED` (+400 XP, +80 TP, +20 Fama).
+  - *Shoko Ieiri (Técnica Reversa):* Nível 35 + CTL 30 (humanos/receptáculos) → 10 abates Grau 3+ → `RCT_LEARNED` (+800 XP, +150 TP, +35 Fama).
+  - *Yuki Tsukumo (Expansão de Domínio):* Nível 50 + RSV 20 + Maestria IV na inata → 3 abates Grau 1+ → `DOMAIN_LEARNED` (+1.500 XP, +300 TP, +60 Fama).
+  - *Satoru Gojo (pós-Cap. 1 + Nível 12):* 20 técnicas em combate → +600 XP, +120 TP, +40 Fama.
+  - *Megumi Fushiguro (pós-Cap. 1):* 8 abates Grau 3+ → +450 XP, +90 TP, +30 Fama.
+  - *Nobara Kugisaki (pós-Cap. 1):* 12 hostis exorcizados → +400 XP, +80 TP, +25 Fama.
+  - *Yuji Itadori (pós-Cap. 1):* 25 golpes reforçados → +400 XP, +80 TP, +25 Fama.
+  - *Maki Zenin (pós-Cap. 1):* 15 bloqueios/aparadas → +450 XP, +95 TP, +30 Fama.
+  - *Toge Inumaki (pós-Cap. 1):* 25 técnicas em combate → +450 XP, +90 TP, +30 Fama.
+  - *Panda (pós-Cap. 1):* 10 hostis exorcizados → +450 XP, +90 TP, +30 Fama.

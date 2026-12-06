@@ -65,6 +65,15 @@ public final class SorcererKeys {
 	/** Diário de Missões (Fase 4). */
 	public static final KeyMapping JOURNAL = new KeyMapping("key.sorcerers.journal",
 			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
+	/** Mapa da Cidade (sugestão 4 da Fase 5). */
+	public static final KeyMapping CITY_MAP = new KeyMapping("key.sorcerers.city_map",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
+	/** Técnica Reversa (Fase 6.5): segurar F canaliza cura (ou toque com Fluxo Constante); Shift+F = Pulso Positivo. */
+	public static final KeyMapping REVERSE = new KeyMapping("key.sorcerers.reverse",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
+	/** Expansão de Domínio (Fase 6.5 Bloco B): tecla dedicada B. */
+	public static final KeyMapping DOMAIN = new KeyMapping("key.sorcerers.domain",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 	public static final KeyMapping[] SLOTS = {
 			new KeyMapping("key.sorcerers.slot_1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY),
 			new KeyMapping("key.sorcerers.slot_2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY),
@@ -73,6 +82,9 @@ public final class SorcererKeys {
 
 	private static boolean wasConcentrating;
 	private static boolean wasBlocking;
+	private static boolean wasRct;
+	private static boolean rctWasDown;
+	private static boolean domainWasDown;
 	private static final boolean[] slotWasDown = new boolean[SLOTS.length];
 	private static boolean lockWasDown;
 	private static boolean heavyWasDown;
@@ -90,6 +102,9 @@ public final class SorcererKeys {
 		KeyBindingHelper.registerKeyBinding(LOCK_ON);
 		KeyBindingHelper.registerKeyBinding(HEAVY);
 		KeyBindingHelper.registerKeyBinding(JOURNAL);
+		KeyBindingHelper.registerKeyBinding(CITY_MAP);
+		KeyBindingHelper.registerKeyBinding(REVERSE);
+		KeyBindingHelper.registerKeyBinding(DOMAIN);
 		for (KeyMapping slot : SLOTS) {
 			KeyBindingHelper.registerKeyBinding(slot);
 		}
@@ -134,6 +149,15 @@ public final class SorcererKeys {
 		}
 		while (BLOCK.consumeClick()) {
 			// o bloqueio lê o estado direto do botão
+		}
+		// Com Técnica Reversa aprendida, se F estiver na mesma tecla que trocar mão secundária, engole a troca.
+		if (com.sorcerersandcurses.logic.SkillTree.hasReverseTechnique(ClientSorcererState.mirror())
+				&& KeyBindingHelper.getBoundKeyOf(REVERSE).equals(KeyBindingHelper.getBoundKeyOf(client.options.keySwapOffhand))
+				&& physicallyDown(client, REVERSE)) {
+			while (client.options.keySwapOffhand.consumeClick()) {
+				// evita trocar arma de mão ao ativar Técnica Reversa no F
+			}
+			client.options.keySwapOffhand.setDown(false);
 		}
 		boolean down = physicallyDown(client, BLOCK);
 		if (!down || ClientSorcererState.guardBroken()) {
@@ -189,7 +213,8 @@ public final class SorcererKeys {
 	private static boolean interactiveBlock(Level level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		Block b = state.getBlock();
-		return b instanceof BaseEntityBlock || b instanceof DoorBlock || b instanceof TrapDoorBlock
+		return b instanceof com.sorcerersandcurses.world.MissionBoardBlock
+				|| b instanceof BaseEntityBlock || b instanceof DoorBlock || b instanceof TrapDoorBlock
 				|| b instanceof FenceGateBlock || b instanceof ButtonBlock || b instanceof LeverBlock
 				|| b instanceof BedBlock || b instanceof NoteBlock || b instanceof DiodeBlock
 				|| b instanceof CakeBlock || b instanceof RespawnAnchorBlock || b instanceof ComposterBlock
@@ -198,7 +223,9 @@ public final class SorcererKeys {
 	}
 
 	private static boolean interactiveEntity(Entity e) {
-		return e instanceof com.sorcerersandcurses.quest.QuestNpcEntity || e instanceof Merchant || e instanceof AbstractHorse || e instanceof VehicleEntity
+		return e instanceof com.sorcerersandcurses.quest.QuestNpcEntity
+				|| e instanceof com.sorcerersandcurses.technique.TrainingDummyEntity
+				|| e instanceof Merchant || e instanceof AbstractHorse || e instanceof VehicleEntity
 				|| e instanceof ItemFrame || e instanceof ArmorStand || e instanceof Allay
 				|| (e instanceof TamableAnimal t && t.isTame());
 	}
@@ -230,6 +257,33 @@ public final class SorcererKeys {
 			ClientPlayNetworking.send(blocking ? ActionPayload.BLOCK_ON : ActionPayload.BLOCK_OFF);
 		}
 		wasBlocking = blocking;
+
+		while (REVERSE.consumeClick()) {
+			// lida pela borda física para suportar segurar (cura), toque (Fluxo Constante) e Shift+F (pulso positivo)
+		}
+		boolean rctDown = client.screen == null && physicallyDown(client, REVERSE) && player.isAlive();
+		if (rctDown && !rctWasDown && player.isShiftKeyDown() && canSend) {
+			ClientPlayNetworking.send(ActionPayload.RCT_PULSE_ACTION);
+		} else if (com.sorcerersandcurses.logic.SkillTree.hasConstantFlow(ClientSorcererState.mirror())) {
+			// Com Fluxo Constante: um toque alterna ligada/desligada, sem precisar segurar a tecla.
+			if (rctDown && !rctWasDown && !player.isShiftKeyDown() && canSend) {
+				ClientPlayNetworking.send(ActionPayload.RCT_TOGGLE);
+			}
+			wasRct = false;
+		} else {
+			boolean rctChannel = rctDown && !player.isShiftKeyDown();
+			if (rctChannel != wasRct && canSend) {
+				ClientPlayNetworking.send(rctChannel ? ActionPayload.RCT_ON : ActionPayload.RCT_OFF);
+			}
+			wasRct = rctChannel;
+		}
+		rctWasDown = rctDown;
+
+		boolean domainDown = physicallyDown(client, DOMAIN);
+		if (pressed(client, DOMAIN, domainWasDown, domainDown) && canSend) {
+			ClientPlayNetworking.send(ActionPayload.EXPAND_DOMAIN_ACTION);
+		}
+		domainWasDown = domainDown;
 
 		for (int s = 0; s < SLOTS.length; s++) {
 			boolean down = physicallyDown(client, SLOTS[s]);
@@ -265,6 +319,11 @@ public final class SorcererKeys {
 		while (JOURNAL.consumeClick()) {
 			if (client.screen == null) {
 				client.setScreen(SorcererTabs.create(SorcererTabs.TAB_QUESTS, true));
+			}
+		}
+		while (CITY_MAP.consumeClick()) {
+			if (client.screen == null) {
+				client.setScreen(new CityMapScreen());
 			}
 		}
 		ClientFx.tick(client);

@@ -86,6 +86,16 @@ public final class TechMarkers {
 			case Techniques.DIVERGENT_FIST -> Ui.GOLD;
 			case Techniques.REINFORCE -> 0xFF6FD3FF;
 			case Techniques.DODGE -> 0xFFB8C4D8;
+			case Techniques.SIMPLE_DOMAIN -> 0xFF7FD9FF;
+			case Techniques.REVERSE_TECHNIQUE -> 0xFF66F0A8;
+			case Techniques.DOMAIN_EXPANSION -> 0xFFC56BFF;
+			case Techniques.AURA_SLAM -> 0xFFE86A42;
+			case Techniques.CRIMSON_RUSH -> 0xFFFF5252;
+			case Techniques.SIPHON_STRIKE -> 0xFFE05297;
+			case Techniques.PHANTOM_STEP -> 0xFF7AE6FF;
+			case Techniques.KEEN_BARRAGE -> 0xFFFFCF5C;
+			case Techniques.FOCUSED_COUNTER -> 0xFFFFB24A;
+			case Techniques.SENSE_WAVE -> 0xFF63D9B5;
 			default -> Ui.CURSED_BLUE;
 		};
 	}

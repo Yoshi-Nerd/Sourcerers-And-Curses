@@ -60,6 +60,7 @@ public final class OriginGameTests implements FabricGameTest {
 
 	private static Zombie dummy(GameTestHelper helper, double x, double y, double z) {
 		Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(x, y, z));
+		com.sorcerersandcurses.player.MobGradeEvents.assign(zombie, Grade.GRADE_4, true);
 		zombie.setNoAi(true);
 		zombie.setNoGravity(true);
 		zombie.setHealth(zombie.getMaxHealth());
@@ -172,7 +173,7 @@ public final class OriginGameTests implements FabricGameTest {
 		SorcererData d = SorcererAttachments.get(p);
 		int humanMax = SorcererAttachments.get(human).maxEnergy;
 		// Mesma RSV efetiva sem raça → reserva ×1,25 do Receptáculo por cima do escalonamento.
-		int expected = Math.round((100f + 12f * d.effective[Attr.RSV]) * 100f * Origins.VESSEL_RESERVE);
+		int expected = Math.round((100f + 18f * d.effective[Attr.RSV]) * 100f * Origins.VESSEL_RESERVE);
 		check(Math.abs(d.maxEnergy - expected) <= 1 && d.maxEnergy > humanMax * 1.25f,
 				"reserva ×1,25: " + d.maxEnergy + " vs " + humanMax);
 		Zombie zombie = dummy(helper, 2.5, 2, 5.5);

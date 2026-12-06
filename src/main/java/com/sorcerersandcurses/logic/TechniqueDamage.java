@@ -22,9 +22,10 @@ public final class TechniqueDamage {
 	public static final float PULSE_PER_CTL = 0.3f;
 	public static final float PULSE_PER_RSV = 0.05f;
 	public static final float FIST_PER_CTL = 0.015f;
-	/** Custo de EA cresce com a escala de dano (hotfix 2): 1 + (escala − 1) × 0,5, teto ×2. */
-	public static final float COST_PER_SCALE = 0.5f;
-	public static final float COST_SCALE_CAP = 2f;
+	/** Custo de EA cresce com a escala de dano e com Controle: 1 + (escala − 1) × 0,85 + CTL × 0,02, teto ×3,5. */
+	public static final float COST_PER_SCALE = 0.85f;
+	public static final float COST_PER_CTL = 0.02f;
+	public static final float COST_SCALE_CAP = 3.5f;
 
 	/** Sem dano direto (efeito em si mesmo, invocação...). */
 	public static final byte NONE = 0;
@@ -55,6 +56,8 @@ public final class TechniqueDamage {
 			0f, 3f, 2f, 0f, 6f, // Troca: Troca, Pedra, Troca Cruzada, Engodo, Roda
 			3f, 0.5f, 1f, 3f, 1.5f, // Miasma: Cuspe, Nuvem (pulso), Sangue Ácido (pulso), Estouro (por acúmulo), Pântano (pulso)
 			2f, 2f, 2f, 4f, 6f, // Febre: Toque Febril (+ 5 × 1), Contágio, Delírio, Podridão, Epidemia
+			0f, 0f, 0f, // Topo: Barreira Simples, Técnica Reversa, Expansão de Domínio
+			5f, 6f, 4f, 0f, 3f, 7f, 0f, // Ativas das Árvores: Slam, Rush, Siphon, Step, Barrage, Counter, SenseWave
 	};
 	private static final byte[] MODE = {
 			HIT, HIT, NONE, HIT,
@@ -73,6 +76,8 @@ public final class TechniqueDamage {
 			NONE, HIT, HIT, NONE, HIT,
 			HIT, ZONE, ZONE, HIT, ZONE,
 			HIT, HIT, HIT, HIT, HIT,
+			NONE, NONE, NONE,
+			HIT, HIT, HIT, NONE, HIT, HIT, NONE,
 	};
 	/** Técnicas cujo dano é em área (o bônus de área do Hibana e da árvore vale). */
 	private static final boolean[] AREA = {
@@ -92,6 +97,8 @@ public final class TechniqueDamage {
 			false, false, false, false, false,
 			false, true, true, true, true,
 			false, true, true, false, true,
+			true, false, true,
+			true, true, false, false, false, false, true,
 	};
 	/** Dano extra que chega depois (explosão da vela/semente), somado ao médio. */
 	private static final float[] FOLLOW_UP = new float[Techniques.COUNT];
@@ -151,10 +158,15 @@ public final class TechniqueDamage {
 		return scaling(tech) == PHYSICAL ? physical(d) : magic(d);
 	}
 
-	/** Fator do custo de EA: técnicas que batem mais forte custam mais. */
+	/** Fator do custo de EA: técnicas escalam com o dano e com o Controle (exceto Reforço e Esquiva). */
 	public static float costScale(SorcererData d, int tech) {
+		if (tech == Techniques.REINFORCE || tech == Techniques.DODGE) {
+			return 1f;
+		}
 		float s = attrScale(d, tech);
-		return s <= 1f ? 1f : Math.min(COST_SCALE_CAP, 1f + (s - 1f) * COST_PER_SCALE);
+		float scaleExtra = s > 1f ? (s - 1f) * COST_PER_SCALE : 0f;
+		float ctlExtra = d.effective[Attr.CTL] * COST_PER_CTL;
+		return Math.min(COST_SCALE_CAP, 1f + scaleExtra + ctlExtra);
 	}
 
 	/** Fração do dano de ataque que o segundo impacto do Punho Divergente causa. */

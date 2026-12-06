@@ -46,6 +46,11 @@ public final class PlayerSorcerer {
 	/** Origens de maldição: Tufão +10% de velocidade, Terremoto sem empurrão. */
 	private static final ResourceLocation TYPHOON_SPEED = SorcerersMod.id("typhoon_speed");
 	private static final ResourceLocation EARTHQUAKE_KB = SorcerersMod.id("earthquake_kb");
+	private static final ResourceLocation KARMA_SPEED = SorcerersMod.id("karma_speed");
+	private static final ResourceLocation SKILL_MOVE_SPEED = SorcerersMod.id("skill_move_speed");
+	private static final ResourceLocation SKILL_MELEE_REACH = SorcerersMod.id("skill_melee_reach");
+	private static final ResourceLocation SKILL_ATK_SPEED = SorcerersMod.id("skill_attack_speed");
+	private static final ResourceLocation SKILL_MAX_HEALTH = SorcerersMod.id("skill_max_health");
 
 	/** Modificadores de estado são imutáveis e criados uma vez: alternar não aloca. */
 	private static final ResourceLocation REINFORCE_ID = SorcerersMod.id("reinforce_damage");
@@ -80,9 +85,17 @@ public final class PlayerSorcerer {
 	/** Passo periódico do jogador (a cada 5 ticks, deslocado pelo id). */
 	public static void update(ServerPlayer player, SorcererData d, long now) {
 		boolean wasReinforcing = d.reinforcing;
+		byte pieces = countUniformPieces(player);
+		if (pieces != d.uniformPieces) {
+			d.uniformPieces = pieces;
+			d.derivedDirty = true;
+		}
+		d.lowHp = player.getHealth() < player.getMaxHealth() * com.sorcerersandcurses.logic.BindingVows.LOW_HP_THRESHOLD;
 		EnergyLogic.update(d, now);
 		regenerateHealth(player, d, now);
 		OriginRules.update(player, d, now);
+		com.sorcerersandcurses.technique.ApexTechniques.tickSimpleDomain(player, d, now);
+		com.sorcerersandcurses.technique.ApexTechniques.tickRct(player, d, now);
 		if (wasReinforcing && !d.reinforcing) {
 			removeModifier(player, Attributes.ATTACK_DAMAGE, REINFORCE_ID);
 		}
@@ -91,11 +104,39 @@ public final class PlayerSorcerer {
 			player.displayClientMessage(Component.translatable("message.sorcerers.focus_lost"), true);
 			PlayerTechniques.fx(player.serverLevel(), FxPayload.FOCUS_LOST, player.getX(), player.getY(0.6), player.getZ());
 		}
-		// Missões (Fase 4): 1 a cada 4 passos = a cada 20 ticks, deslocado pelo id como o passo.
+		// Feedback visual contínuo leve (a cada 10 ticks) para marca do Punho Vampírico e Postura de Contra-Golpe.
+		if ((now + player.getId()) % 10 == 0) {
+			if (now < d.focusedCounterUntil) {
+				PlayerTechniques.fx(player.serverLevel(), FxPayload.COUNTER_STANCE, player.getX(), player.getY(0.5), player.getZ());
+			}
+			if (now < d.siphonMarkUntil && d.siphonTargetId >= 0) {
+				net.minecraft.world.entity.Entity marked = player.serverLevel().getEntity(d.siphonTargetId);
+				if (marked != null && marked.isAlive()) {
+					PlayerTechniques.fx(player.serverLevel(), FxPayload.SIPHON_MARK, marked.getX(), marked.getY(0.6), marked.getZ());
+				} else {
+					d.siphonTargetId = -1;
+					d.siphonMarkUntil = 0;
+				}
+			}
+		}
+		// Missões (Fase 4), Quadro (4.5), proximidade da Cidade e Aura de Grupo (Fase 10): a cada 20 ticks.
 		if ((now + player.getId()) % 20 == 0) {
 			com.sorcerersandcurses.quest.QuestEvents.periodic(player, d);
+			com.sorcerersandcurses.quest.BoardEvents.periodic(player, d);
+			com.sorcerersandcurses.world.WorldSites.checkCityProximity(player);
+			applyGroupAura(player, d);
 		}
 		flush(player, d, now);
+	}
+
+	private static byte countUniformPieces(ServerPlayer player) {
+		int count = 0;
+		for (int i = 0; i < 4; i++) {
+			if (player.getInventory().armor.get(i).getItem() instanceof com.sorcerersandcurses.item.SorcererArmorItem) {
+				count++;
+			}
+		}
+		return (byte) count;
 	}
 
 	/**
@@ -108,7 +149,44 @@ public final class PlayerSorcerer {
 		}
 		float perStep = AttrFormulas.healthRegenPerSecond(d.effective[Attr.RES]) / EnergyLogic.UPDATES_PER_SECOND
 				* OriginRules.healthRegenMultiplier(d);
+		if (d.lastRegion == 1) {
+			perStep *= EnergyLogic.INSTITUTE_REGEN_MULT;
+		}
 		player.heal(perStep);
+	}
+
+	/** Galho Presença da Árvore de Auras: concede bônus sutis a aliados próximos a cada 20 ticks (custo zero sem nós). */
+	private static void applyGroupAura(ServerPlayer player, SorcererData d) {
+		float def = d.skillBonus[com.sorcerersandcurses.logic.SkillTree.GROUP_DEFENSE];
+		float reg = d.skillBonus[com.sorcerersandcurses.logic.SkillTree.GROUP_REGEN];
+		float dmg = d.skillBonus[com.sorcerersandcurses.logic.SkillTree.GROUP_DAMAGE];
+		if (def <= 0f && reg <= 0f && dmg <= 0f) {
+			return;
+		}
+		double radius = 10.0 + d.skillBonus[com.sorcerersandcurses.logic.SkillTree.GROUP_RANGE];
+		double rSq = radius * radius;
+		java.util.List<ServerPlayer> players = player.serverLevel().players();
+		for (int i = 0, n = players.size(); i < n; i++) {
+			ServerPlayer ally = players.get(i);
+			if (ally == player || !ally.isAlive() || ally.isSpectator() || ally.distanceToSqr(player) > rSq) {
+				continue;
+			}
+			if (def > 0f) {
+				ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 0, true, false));
+			}
+			if (dmg > 0f) {
+				ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, 0, true, false));
+			}
+			if (reg > 0f) {
+				if (ally.getHealth() < ally.getMaxHealth()) {
+					ally.heal(0.5f * reg);
+				}
+				SorcererData ad = SorcererAttachments.get(ally);
+				if (ad.hasFlag(StoryFlags.CE_UNLOCKED) && ad.energy < ad.maxEnergy) {
+					ad.energy = Math.min(ad.maxEnergy, ad.energy + Math.round(ad.maxEnergy * 0.01f * reg));
+				}
+			}
+		}
 	}
 
 	/** Aplica o que estiver sujo e envia o que mudou. Seguro chamar fora do tick. */
@@ -116,7 +194,10 @@ public final class PlayerSorcerer {
 		applyDerived(player, d);
 		if (d.sheetDirty) {
 			d.sheetDirty = false;
-			ServerPlayNetworking.send(player, SheetPayload.of(d));
+			ProgressionAlerts.check(player, d);
+			com.sorcerersandcurses.world.WorldSitesData sites = player.server != null
+					? com.sorcerersandcurses.world.WorldSitesData.get(player.server.overworld()) : null;
+			ServerPlayNetworking.send(player, SheetPayload.of(d, sites));
 		}
 		if (d.techDirty) {
 			d.techDirty = false;
@@ -125,6 +206,14 @@ public final class PlayerSorcerer {
 		if (d.questDirty) {
 			d.questDirty = false;
 			ServerPlayNetworking.send(player, com.sorcerersandcurses.net.QuestPayload.of(d));
+		}
+		if (d.boardDirty) {
+			d.boardDirty = false;
+			ServerPlayNetworking.send(player, com.sorcerersandcurses.net.BoardPayload.of(d));
+		}
+		if (d.skillDirty) {
+			d.skillDirty = false;
+			ServerPlayNetworking.send(player, com.sorcerersandcurses.net.SkillTreePayload.of(d));
 		}
 		int state = EnergyLogic.stateBits(d, now);
 		if (EnergyLogic.shouldSync(d, now, state)) {
@@ -184,7 +273,11 @@ public final class PlayerSorcerer {
 			com.sorcerersandcurses.logic.EnergyLogic.recomputeDerived(d);
 			d.energy = d.maxEnergy; // volta da morte com a reserva cheia
 		}
-		flush(player, d, now(player));
+		ProgressionAlerts.syncBaseline(d);
+		long tick = now(player);
+		flush(player, d, tick);
+		com.sorcerersandcurses.technique.ActiveDomains.syncPlayer(player, tick);
+		SorcererAdvancements.syncState(player, d);
 		if (healToFull) {
 			player.setHealth(player.getMaxHealth());
 		}
@@ -206,6 +299,16 @@ public final class PlayerSorcerer {
 		set(p, Attributes.MOVEMENT_SPEED, TYPHOON_SPEED, origin == com.sorcerersandcurses.logic.Origins.TYPHOON
 				? com.sorcerersandcurses.logic.Origins.TYPHOON_SPEED : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(p, Attributes.KNOCKBACK_RESISTANCE, EARTHQUAKE_KB, origin == com.sorcerersandcurses.logic.Origins.EARTHQUAKE ? 1.0 : 0.0,
+				AttributeModifier.Operation.ADD_VALUE);
+		set(p, Attributes.MOVEMENT_SPEED, KARMA_SPEED, com.sorcerersandcurses.logic.Karma.speedBonus(d),
+				AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		set(p, Attributes.MOVEMENT_SPEED, SKILL_MOVE_SPEED, d.skillBonus[com.sorcerersandcurses.logic.SkillTree.MOVE_SPEED],
+				AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		set(p, Attributes.ENTITY_INTERACTION_RANGE, SKILL_MELEE_REACH, d.skillBonus[com.sorcerersandcurses.logic.SkillTree.MELEE_REACH],
+				AttributeModifier.Operation.ADD_VALUE);
+		set(p, Attributes.ATTACK_SPEED, SKILL_ATK_SPEED, d.skillBonus[com.sorcerersandcurses.logic.SkillTree.ATTACK_SPEED],
+				AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		set(p, Attributes.MAX_HEALTH, SKILL_MAX_HEALTH, d.skillBonus[com.sorcerersandcurses.logic.SkillTree.MAX_HEALTH_FLAT],
 				AttributeModifier.Operation.ADD_VALUE);
 		if (p.getHealth() > p.getMaxHealth()) {
 			p.setHealth(p.getMaxHealth());
@@ -369,6 +472,42 @@ public final class PlayerSorcerer {
 			case ActionPayload.BLOCK_START -> setBlocking(player, d, true);
 			case ActionPayload.BLOCK_STOP -> setBlocking(player, d, false);
 			case ActionPayload.HEAVY_ATTACK -> PlayerTechniques.startHeavy(player, d, now(player));
+			case ActionPayload.BOARD_ACCEPT -> com.sorcerersandcurses.quest.BoardEvents.accept(player, d, arg);
+			case ActionPayload.BOARD_ABANDON -> com.sorcerersandcurses.quest.BoardEvents.abandon(player, d);
+			case ActionPayload.BOARD_REROLL -> com.sorcerersandcurses.quest.BoardEvents.reroll(player, d, arg, false);
+			case ActionPayload.BOARD_RESET_DIAMOND -> com.sorcerersandcurses.quest.BoardEvents.resetWithDiamonds(player, d);
+			case ActionPayload.SPEND_SKILL_NODE -> {
+				if (com.sorcerersandcurses.logic.SkillTree.spend(d, arg)) {
+					player.playNotifySound(net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,
+							net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.25f);
+				}
+			}
+			case ActionPayload.RESPEC_SKILL_TREE -> {
+				if (com.sorcerersandcurses.logic.SkillTree.respec(d)) {
+					player.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+							net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.85f);
+					player.displayClientMessage(Component.translatable("message.sorcerers.tree_respec_done"), true);
+				}
+			}
+			case ActionPayload.RCT_START -> {
+				if (arg == 1) {
+					com.sorcerersandcurses.technique.ApexTechniques.toggleRctConstantFlow(player, d);
+				} else {
+					com.sorcerersandcurses.technique.ApexTechniques.setRctChanneling(player, d, true);
+				}
+			}
+			case ActionPayload.RCT_STOP -> com.sorcerersandcurses.technique.ApexTechniques.setRctChanneling(player, d, false);
+			case ActionPayload.RCT_PULSE -> com.sorcerersandcurses.technique.ApexTechniques.pulseRct(player, d, now(player));
+			case ActionPayload.TOGGLE_VOW -> com.sorcerersandcurses.technique.ApexTechniques.toggleVow(player, d, arg, now(player));
+			case ActionPayload.EXPAND_DOMAIN -> com.sorcerersandcurses.technique.ActiveDomains.expandPlayer(player, d, now(player));
+			case ActionPayload.NPC_SIDE_QUEST -> com.sorcerersandcurses.quest.QuestEvents.handleNpcSideQuest(player, d, arg);
+			case ActionPayload.TRACK_SIDE_QUEST -> com.sorcerersandcurses.quest.QuestEvents.handleTrackSideQuest(player, d, arg);
+			case ActionPayload.BUY_ARSENAL -> com.sorcerersandcurses.item.ArsenalEvents.buy(player, d, arg);
+			case ActionPayload.START_SPARRING -> com.sorcerersandcurses.quest.SparringEvents.start(player, arg);
+			case ActionPayload.REFORGE_TOOL -> com.sorcerersandcurses.item.ArsenalEvents.reforgeMainHand(player, d);
+			case ActionPayload.IJICHI_SERVICE -> com.sorcerersandcurses.world.WorldSites.ijichiService(player, arg);
+			case ActionPayload.SHOKO_TREATMENT -> com.sorcerersandcurses.quest.QuestEvents.handleShokoTreatment(player, d);
+			case ActionPayload.DIALOG_CHOICE -> com.sorcerersandcurses.quest.QuestEvents.handleDialogChoice(player, d, arg, amount);
 			default -> {
 				// Criação do personagem, classe, especialização e slots (Fase 3).
 				if (!OriginRules.handleAction(player, d, action, arg, amount)) {
@@ -382,7 +521,9 @@ public final class PlayerSorcerer {
 	/** Dano dado ou recebido por um jogador: combate, Ímpeto e interrupção da concentração. */
 	public static void onCombatHit(ServerPlayer player, boolean dealt) {
 		SorcererData d = SorcererAttachments.get(player);
-		EnergyLogic.onCombatHit(d, now(player), dealt);
+		long now = now(player);
+		EnergyLogic.onCombatHit(d, now, dealt);
+		com.sorcerersandcurses.technique.ApexTechniques.onCombatStartVows(player, d, now);
 		if (!dealt && d.concentrating) {
 			setConcentrating(player, d, false);
 		}

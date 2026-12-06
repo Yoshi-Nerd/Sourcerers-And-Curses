@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "sorcerers:return_talisman"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.board_first.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.board_first.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -25,16 +25,57 @@ public final class Quests {
 	public static final byte REACH = 6;
 	public static final byte LEVEL = 7;
 	public static final byte GRADE = 8;
+	public static final byte PARRY = 9;
+	public static final byte DODGE = 10;
+	public static final byte COMBO = 11;
+	public static final byte HEAVY_HIT = 12;
+	public static final byte IMPACT_HIT = 13;
+	public static final byte DUMMY_HIT = 14;
+	public static final byte SURVIVE_ZONE = 15;
+	public static final byte HIGH_GRADE_KILL = 16;
+	public static final byte SPARRING_WIN = 17;
 
 	// Alvos de abate (argumento de KILL).
 	public static final int TARGET_HOSTILE = 0;
 	public static final int TARGET_QUEST_CURSE = 1;
 	public static final int TARGET_BOSS = 2;
+	public static final int TARGET_BOARD_HUNT = 3;
+	public static final int TARGET_BOARD_CURSE = 4;
+	public static final int TARGET_MAHITO = 5;
 
-	// NPCs (argumento de TALK). Formato salvo da entidade: só acrescente.
-	public static final int NPC_MENTOR = 0;
-	public static final int NPC_PRINCIPAL = 1;
-	public static final String[] NPC_KEYS = {"mentor", "principal"};
+	// NPCs (argumento de TALK / SPARRING_WIN). Formato salvo da entidade: só acrescente.
+	public static final int NPC_MENTOR = 0;         // Satoru Gojo
+	public static final int NPC_PRINCIPAL = 1;      // Masamichi Yaga
+	public static final int NPC_BARRIER_MASTER = 2; // Atsuya Kusakabe
+	public static final int NPC_RCT_MASTER = 3;     // Shoko Ieiri
+	public static final int NPC_DOMAIN_MASTER = 4;  // Yuki Tsukumo
+	public static final int NPC_MEGUMI = 5;         // Megumi Fushiguro
+	public static final int NPC_NOBARA = 6;         // Nobara Kugisaki
+	public static final int NPC_YUJI = 7;           // Yuji Itadori
+	public static final int NPC_MAKI = 8;           // Maki Zenin
+	public static final int NPC_TOGE = 9;           // Toge Inumaki
+	public static final int NPC_PANDA = 10;         // Panda
+	public static final int NPC_NANAMI = 11;        // Kento Nanami
+	public static final int NPC_IJICHI = 12;        // Kiyotaka Ijichi (transporte, sem side-quests)
+	// Facção Renegada (Bloco 2, etapa 3): só na Cidade e só oferecem missões com Karma baixo.
+	public static final int NPC_JUNPEI = 13;        // Junpei Yoshino (Escola Abandonada)
+	public static final int NPC_KUROGANE = 14;      // Daigo Kurogane (renegado original, posto da Cidade)
+	public static final int NPC_NEZUMI = 15;        // Mio Nezumi (renegada original, plataforma do Metrô)
+	/** Papéis 0..11 têm side-quests (grade 2 × 6 da aba Secundárias); os seguintes são de serviço. */
+	public static final int SIDE_QUEST_NPCS = 12;
+	/** Papéis 0..12 ficam na Escola Jujutsu; a partir daqui só existem na Cidade. */
+	public static final int INSTITUTE_NPCS = 13;
+	/** Renegados (formato salvo: só acrescente). */
+	public static final int[] RENEGADE_NPCS = {NPC_JUNPEI, NPC_KUROGANE, NPC_NEZUMI};
+	public static final String[] NPC_KEYS = {
+			"mentor", "principal", "barrier_master", "rct_master", "domain_master",
+			"megumi", "nobara", "yuji", "maki", "toge", "panda", "nanami", "ijichi",
+			"junpei", "kurogane", "nezumi"
+	};
+
+	public static boolean isRenegade(int role) {
+		return role >= NPC_JUNPEI && role <= NPC_NEZUMI;
+	}
 
 	// Itens de missão (argumento de USE_ITEM).
 	public static final int ITEM_FINGER = 0;
@@ -43,6 +84,9 @@ public final class Quests {
 	public static final byte SPAWN_NONE = 0;
 	public static final byte SPAWN_CURSES = 1;
 	public static final byte SPAWN_BOSS = 2;
+	public static final byte SPAWN_MAHITO = 3;
+	/** Chefe do ginásio da Escola Abandonada (Interlúdio do Arco do Junpei). */
+	public static final byte SPAWN_GYM_BOSS = 4;
 
 	/** Distância (blocos) da área marcada a partir de onde o jogador estava quando o objetivo começou. */
 	public static final int ANCHOR_DISTANCE = 40;
@@ -52,6 +96,8 @@ public final class Quests {
 	public static final int CURSES_SPAWNED = 5;
 	/** Nível exigido para a promoção a Grau 3 no fim do capítulo 1. */
 	public static final int PROMOTION_LEVEL = 6;
+	/** Nível exigido para a promoção a Grau 2 no fim do capítulo 2. */
+	public static final int CH2_PROMOTION_LEVEL = 20;
 
 	// Resultado de um evento.
 	public static final int NO_CHANGE = 0;
@@ -76,6 +122,14 @@ public final class Quests {
 		/** Técnica aprendida ao concluir (Techniques.*), ou NONE. */
 		public final int learn;
 		public final byte spawn;
+		/** Missão de chefe, duelo canônico ou promoção: vale MAJOR_STORY_POINTS pontos de atributo. */
+		public boolean major;
+
+		/** Marca a missão como chefe/duelo/promoção na definição (só usado na tabela ALL). */
+		Quest major() {
+			this.major = true;
+			return this;
+		}
 
 		Quest(String key, int chapter, int prereq, int xp, long flag, int grade, int startItem, int learn, byte spawn,
 				int... objectives) {
@@ -119,30 +173,97 @@ public final class Quests {
 	public static final int CH1_ESCORT = 7;
 	public static final int CH1_REFINED = 8;
 
+	// Capítulo 2: Sombra na Cidade — Arco de Kento Nanami & Mahito (12 missões, índices 9..20).
+	public static final int CH2_Q01 = 9;
+	public static final int CH2_Q02 = 10;
+	public static final int CH2_Q03 = 11;
+	public static final int CH2_Q04 = 12;
+	public static final int CH2_Q05 = 13;
+	public static final int CH2_Q06 = 14;
+	public static final int CH2_Q07 = 15;
+	public static final int CH2_Q08 = 16;
+	public static final int CH2_Q09 = 17;
+	public static final int CH2_Q10 = 18;
+	public static final int CH2_Q11 = 19;
+	public static final int CH2_PROMOTION = 20;
+
+	// Interlúdio: Arco do Junpei (6 missões, índices 21..26) entre a Promoção a Grau 2 e o futuro Capítulo 3.
+	public static final int JP_Q01 = 21;
+	public static final int JP_Q02 = 22;
+	public static final int JP_Q03 = 23;
+	public static final int JP_Q04 = 24;
+	public static final int JP_Q05 = 25;
+	public static final int JP_Q06 = 26;
+	/** Valor de {@link Quest#chapter} do Interlúdio (não é salvo: o futuro Capítulo 3 usa 4 e a chave "ch3"). */
+	public static final int JUNPEI_CHAPTER = 3;
+
 	private static final Quest[] ALL = {
 			new Quest("ch1_q01", 1, NONE, 100, StoryFlags.CE_UNLOCKED, NONE, ITEM_FINGER, NONE, SPAWN_NONE,
 					USE_ITEM, ITEM_FINGER, 1),
-			new Quest("ch1_q02", 1, CH1_AWAKENING, 200, 0L, NONE, NONE, Techniques.DIVERGENT_FIST, SPAWN_NONE,
+			new Quest("ch1_q02", 1, CH1_AWAKENING, 200, 0L, NONE, NONE, NONE, SPAWN_NONE,
 					TALK, NPC_MENTOR, 1, BLOCK, ANY, 5, REINFORCE_HIT, ANY, 10),
 			new Quest("ch1_q03", 1, CH1_MENTOR, 300, 0L, NONE, NONE, NONE, SPAWN_NONE,
 					TALK, NPC_PRINCIPAL, 1, TECHNIQUE, ANY, 5),
 			new Quest("ch1_q04", 1, CH1_EVALUATION, 400, 0L, NONE, NONE, NONE, SPAWN_CURSES,
-					TALK, NPC_PRINCIPAL, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, CURSES_SPAWNED),
+					TALK, NPC_NOBARA, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, CURSES_SPAWNED),
 			new Quest("ch1_q05", 1, CH1_BUILDING, 600, 0L, NONE, NONE, NONE, SPAWN_BOSS,
-					TALK, NPC_PRINCIPAL, 1, REACH, 10, 1, KILL, TARGET_BOSS, 1),
+					TALK, NPC_MEGUMI, 1, REACH, 10, 1, KILL, TARGET_BOSS, 1).major(),
 			new Quest("ch1_q06", 1, CH1_REFINED, 400, StoryFlags.CHAPTER_1_COMPLETED, Grade.GRADE_3, NONE, NONE, SPAWN_NONE,
-					LEVEL, PROMOTION_LEVEL, 1, TALK, NPC_PRINCIPAL, 1),
+					LEVEL, PROMOTION_LEVEL, 1, TALK, NPC_PRINCIPAL, 1).major(),
 			new Quest("ch1_q07", 1, CH1_DETENTION, 350, 0L, NONE, NONE, NONE, SPAWN_CURSES,
-					TALK, NPC_MENTOR, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 6),
+					TALK, NPC_YUJI, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 6),
 			new Quest("ch1_q08", 1, CH1_RUMORS, 350, 0L, NONE, NONE, NONE, SPAWN_NONE,
-					TALK, NPC_PRINCIPAL, 1, KILL, TARGET_HOSTILE, 12),
+					TALK, NPC_MAKI, 1, KILL, TARGET_HOSTILE, 12),
 			new Quest("ch1_q09", 1, CH1_ESCORT, 400, 0L, NONE, NONE, NONE, SPAWN_NONE,
 					TALK, NPC_MENTOR, 1, TECHNIQUE, ANY, 15, REINFORCE_HIT, ANY, 20),
+			// Capítulo 2: Sombra na Cidade (12 missões com duelos canônicos e chefe Mahito)
+			new Quest("ch2_q01", 2, CH1_PROMOTION, 450, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_NANAMI, 1, COMBO, ANY, 8),
+			new Quest("ch2_q02", 2, CH2_Q01, 600, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 6),
+			new Quest("ch2_q03", 2, CH2_Q02, 750, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_NANAMI, 1, SPARRING_WIN, NPC_NANAMI, 1).major(),
+			new Quest("ch2_q04", 2, CH2_Q03, 650, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					PARRY, ANY, 6, DODGE, ANY, 8),
+			new Quest("ch2_q05", 2, CH2_Q04, 800, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					TALK, NPC_NANAMI, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 8),
+			new Quest("ch2_q06", 2, CH2_Q05, 850, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_MAKI, 1, SPARRING_WIN, NPC_MAKI, 1, HEAVY_HIT, ANY, 10).major(),
+			new Quest("ch2_q07", 2, CH2_Q06, 950, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					HIGH_GRADE_KILL, Grade.GRADE_2, 6),
+			new Quest("ch2_q08", 2, CH2_Q07, 900, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					TALK, NPC_YUJI, 1, REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 10),
+			new Quest("ch2_q09", 2, CH2_Q08, 1000, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_MEGUMI, 1, SPARRING_WIN, NPC_MEGUMI, 1, IMPACT_HIT, ANY, 3).major(),
+			new Quest("ch2_q10", 2, CH2_Q09, 1800, 0L, NONE, NONE, NONE, SPAWN_MAHITO,
+					TALK, NPC_NANAMI, 1, REACH, 10, 1, KILL, TARGET_MAHITO, 1).major(),
+			new Quest("ch2_q11", 2, CH2_Q10, 700, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_NANAMI, 1, TALK, NPC_MENTOR, 1),
+			new Quest("ch2_q12", 2, CH2_Q11, 1600, StoryFlags.CHAPTER_2_COMPLETED, Grade.GRADE_2, NONE, NONE, SPAWN_NONE,
+					LEVEL, CH2_PROMOTION_LEVEL, 1, TALK, NPC_PRINCIPAL, 1).major(),
+			// Interlúdio: Arco do Junpei (Escola Abandonada da Cidade, chefe do ginásio e escolha de Karma no fim)
+			new Quest("jp_q01", JUNPEI_CHAPTER, CH2_PROMOTION, 900, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_NANAMI, 1, REACH, 10, 1),
+			new Quest("jp_q02", JUNPEI_CHAPTER, JP_Q01, 700, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_JUNPEI, 1),
+			new Quest("jp_q03", JUNPEI_CHAPTER, JP_Q02, 1100, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					REACH, 8, 1, KILL, TARGET_QUEST_CURSE, 8),
+			new Quest("jp_q04", JUNPEI_CHAPTER, JP_Q03, 1000, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_JUNPEI, 1, TECHNIQUE, ANY, 12, DODGE, ANY, 6),
+			new Quest("jp_q05", JUNPEI_CHAPTER, JP_Q04, 1800, 0L, NONE, NONE, NONE, SPAWN_GYM_BOSS,
+					TALK, NPC_JUNPEI, 1, REACH, 8, 1, KILL, TARGET_BOSS, 1).major(),
+			new Quest("jp_q06", JUNPEI_CHAPTER, JP_Q05, 1200, StoryFlags.JUNPEI_ARC_COMPLETED, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_JUNPEI, 1, TALK, NPC_NANAMI, 1),
 	};
 
 	/** Ordem da história (diário e início automático); o índice continua sendo o formato salvo. */
-	public static final int[] STORY_ORDER = {CH1_AWAKENING, CH1_MENTOR, CH1_EVALUATION, CH1_BUILDING, CH1_DETENTION,
-			CH1_RUMORS, CH1_ESCORT, CH1_REFINED, CH1_PROMOTION};
+	public static final int[] STORY_ORDER = {
+			CH1_AWAKENING, CH1_MENTOR, CH1_EVALUATION, CH1_BUILDING, CH1_DETENTION,
+			CH1_RUMORS, CH1_ESCORT, CH1_REFINED, CH1_PROMOTION,
+			CH2_Q01, CH2_Q02, CH2_Q03, CH2_Q04, CH2_Q05, CH2_Q06,
+			CH2_Q07, CH2_Q08, CH2_Q09, CH2_Q10, CH2_Q11, CH2_PROMOTION,
+			JP_Q01, JP_Q02, JP_Q03, JP_Q04, JP_Q05, JP_Q06
+	};
 
 	public static final int COUNT = ALL.length;
 
@@ -245,7 +366,14 @@ public final class Quests {
 			return NO_CHANGE;
 		}
 		Quest q = ALL[d.quest];
-		if (q.type[o] != type || (q.arg[o] != ANY && q.arg[o] != arg)) {
+		if (q.type[o] != type) {
+			return NO_CHANGE;
+		}
+		if (type == HIGH_GRADE_KILL) {
+			if (arg < q.arg[o]) {
+				return NO_CHANGE;
+			}
+		} else if (q.arg[o] != ANY && q.arg[o] != arg) {
 			return NO_CHANGE;
 		}
 		return advance(d, q, o);
@@ -300,9 +428,43 @@ public final class Quests {
 		d.questDirty = true;
 	}
 
+	/** XP de história por ponto de atributo livre (dificuldade da missão). */
+	public static final int XP_PER_STORY_POINT = 400;
+	/** Faixa de pontos livres das missões normais do modo história. */
+	public static final int MIN_STORY_POINTS = 1;
+	public static final int MAX_STORY_POINTS = 3;
+	/** Pontos das missões de chefe, duelo canônico e promoção (Quest.major). */
+	public static final int MAJOR_STORY_POINTS = 6;
+
+	/** Pontos de atributo livres ao concluir: chefe/duelo/promoção = 6; demais = XP / 400, entre 1 e 3. */
+	public static int storyPoints(int q) {
+		if (!valid(q)) {
+			return 0;
+		}
+		Quest def = ALL[q];
+		return def.major ? MAJOR_STORY_POINTS
+				: Math.max(MIN_STORY_POINTS, Math.min(MAX_STORY_POINTS, def.xp / XP_PER_STORY_POINT));
+	}
+
+	/** Soma dos pontos de história de todas as missões concluídas (derivado de questsDone, sem NBT novo). */
+	public static int storyPointsEarned(SorcererData d) {
+		return storyPointsFor(d.questsDone);
+	}
+
+	/** Mesma soma a partir da máscara de missões concluídas (usada também pela Ficha no cliente). */
+	public static int storyPointsFor(long done) {
+		int sum = 0;
+		for (int q = 0; q < COUNT; q++) {
+			if ((done & (1L << q)) != 0L) {
+				sum += storyPoints(q);
+			}
+		}
+		return sum;
+	}
+
 	/**
-	 * Conclui a missão ativa e aplica as recompensas puras (XP, flag, grau). Itens, mensagens e a próxima
-	 * missão ficam com o lado do Minecraft.
+	 * Conclui a missão ativa e aplica as recompensas puras (XP, pontos de atributo, flag, grau). Itens,
+	 * mensagens e a próxima missão ficam com o lado do Minecraft.
 	 * @return índice concluído, ou NONE
 	 */
 	public static int complete(SorcererData d) {
@@ -315,6 +477,8 @@ public final class Quests {
 		d.quest = NONE;
 		clearProgress(d);
 		Progression.addXp(d, def.xp);
+		d.unspentPoints += storyPoints(q);
+		Karma.add(d, Karma.STORY_QUEST);
 		if (def.flag != 0L) {
 			d.setFlag(def.flag, true);
 		}
@@ -357,6 +521,36 @@ public final class Quests {
 		d.questsDone = 0L;
 		clearProgress(d);
 		d.questDirty = true;
+	}
+
+	/** Capítulos disponíveis na história (para o seletor do Diário). */
+	public static final int CHAPTER_COUNT = 3;
+	/** Entrada 3 do Diário = Interlúdio do Arco do Junpei ("jp"); o futuro Capítulo 3 entra como 4 ("ch3"). */
+	public static final String[] CHAPTER_KEYS = {"ch1", "ch2", "jp"};
+
+	/** Missão do Interlúdio do Arco do Junpei. */
+	public static boolean isJunpeiArc(int q) {
+		return q >= JP_Q01 && q <= JP_Q06;
+	}
+
+	public static int chapterCount(int chapter) {
+		int n = 0;
+		for (int i = 0; i < COUNT; i++) {
+			if (ALL[i].chapter == chapter) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	public static int chapterDoneCount(SorcererData d, int chapter) {
+		int n = 0;
+		for (int i = 0; i < COUNT; i++) {
+			if (ALL[i].chapter == chapter && isDone(d, i)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	/** Índice pela chave (comandos), ou NONE. */

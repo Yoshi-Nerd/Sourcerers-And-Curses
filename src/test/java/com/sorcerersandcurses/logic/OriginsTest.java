@@ -145,7 +145,7 @@ class OriginsTest {
 		v.setFlag(StoryFlags.CE_UNLOCKED, true);
 		EnergyLogic.recomputeDerived(v);
 		// RSV inicial 5 + 4 do Hibana, escalonamento 1,25, reserva ×1,25.
-		assertEquals(Math.round((100f + 12f * 9 * 1.25f) * 100f * 1.25f), v.maxEnergy, 1);
+		assertEquals(Math.round((100f + 18f * 9 * 1.25f) * 100f * 1.25f), v.maxEnergy, 1);
 		assertEquals(300, Origins.overloadTicks(Origins.VESSEL, 200));
 		assertEquals(200, Origins.overloadTicks(Origins.HUMAN, 200));
 	}
