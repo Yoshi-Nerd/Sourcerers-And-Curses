@@ -9,7 +9,7 @@ class BindingVowsTest {
 	void gradeGateLimitAndCombatBreakOverload() {
 		SorcererData d = new SorcererData();
 		d.grade = Grade.GRADE_3;
-		d.innate = Origins.VOTIVE_FLAME;
+		d.innate = Origins.DISASTER_FLAMES;
 		assertFalse(BindingVows.unlocked(d));
 		assertEquals(BindingVows.TOGGLE_DENIED, BindingVows.toggle(d, BindingVows.DISTANCE_OATH, 100));
 
@@ -36,7 +36,7 @@ class BindingVowsTest {
 	void multipliersAndVowPowerScaling() {
 		SorcererData d = new SorcererData();
 		d.grade = Grade.GRADE_1;
-		d.innate = Origins.VOTIVE_FLAME;
+		d.innate = Origins.DISASTER_FLAMES;
 		d.skillBonus[SkillTree.VOW_POWER] = 0.20f;
 
 		BindingVows.toggle(d, BindingVows.DISTANCE_OATH, 0);
@@ -58,7 +58,7 @@ class BindingVowsTest {
 	void silentVowAndOpenBarrierMechanics() {
 		SorcererData d = new SorcererData();
 		d.grade = Grade.GRADE_1;
-		d.innate = Origins.VOTIVE_FLAME;
+		d.innate = Origins.DISASTER_FLAMES;
 
 		// Voto do Silêncio bloqueia inata, amplia dano físico (+22%) e corta estamina corpo a corpo (-25%)
 		assertEquals(BindingVows.TOGGLE_ON, BindingVows.toggle(d, BindingVows.SILENT_VOW, 0));

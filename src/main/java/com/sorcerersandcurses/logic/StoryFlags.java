@@ -22,11 +22,12 @@ public final class StoryFlags {
 	public static final long JUNPEI_ARC_COMPLETED = 1L << 9;
 	public static final long JUNPEI_REDEEMED = 1L << 10;
 	public static final long JUNPEI_FALLEN = 1L << 11;
+	public static final long CHAPTER_3_COMPLETED = 1L << 12;
 
 	/** Nomes na mesma ordem dos bits, usados pelo comando /sc flag. */
 	public static final String[] NAMES = {"ce_unlocked", "sukuna_vessel", "chapter_1_completed", "origin_chosen",
 			"initial_spawn_done", "simple_domain_learned", "rct_learned", "domain_learned", "chapter_2_completed",
-			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen"};
+			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen", "chapter_3_completed"};
 
 	private StoryFlags() {}
 

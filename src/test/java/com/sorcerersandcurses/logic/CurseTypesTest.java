@@ -29,7 +29,7 @@ class CurseTypesTest {
 		}
 		assertFalse(Origins.validOrigin(Origins.AWAKENED_CURSE, Origins.CURSE_TYPE_COUNT));
 		assertEquals("curse_type.sorcerers.disease", Origins.originLangKey(Origins.AWAKENED_CURSE, Origins.DISEASE_TYPE));
-		assertEquals("clan.sorcerers.hibana", Origins.originLangKey(Origins.HUMAN, Origins.HIBANA));
+		assertEquals("clan.sorcerers.gojo", Origins.originLangKey(Origins.HUMAN, Origins.GOJO));
 	}
 
 	@Test
@@ -56,7 +56,7 @@ class CurseTypesTest {
 			assertTrue(Origins.isDisease(d.innate));
 			seen[d.innate] = true;
 		}
-		assertTrue(seen[Origins.VENOM_MIASMA] && seen[Origins.CONTAGIOUS_FEVER], "as duas famílias de doença saem");
+		assertTrue(seen[Origins.DISASTER_PLANTS], "Doença usa Plantas da Calamidade temporariamente até a Fase 11");
 		assertEquals(Origins.PLAGUE, Origins.curseAspect(curse(Origins.DISEASE_TYPE, 0f, 0f, 1f)), "passivo Portador");
 	}
 
@@ -65,10 +65,8 @@ class CurseTypesTest {
 		for (int i = 0; i < 100; i++) {
 			for (float roll : new float[] {0.1f, 0.9f}) {
 				SorcererData d = curse(Origins.CURSE_TYPE_NONE, roll, i / 100f, 0.5f);
-				assertFalse(Origins.isElemental(d.innate), "sem tipo não tira elemento: " + d.innate);
-				assertFalse(Origins.isDisease(d.innate), "sem tipo não tira doença");
-				assertNotEquals(Origins.EXCHANGE, d.innate, "Troca só para feiticeiros humanos");
-				assertNotEquals(Origins.MUTABLE_FORM, d.innate);
+				assertNotEquals(Origins.BOOGIE_WOOGIE, d.innate, "Boogie Woogie só para feiticeiros humanos");
+				assertTrue(Origins.rollable(d.innate, Origins.POOL_CURSE));
 				assertEquals(new SorcererData().unspentPoints + Origins.CLANLESS_BONUS_POINTS, d.unspentPoints);
 			}
 		}
@@ -76,38 +74,24 @@ class CurseTypesTest {
 	}
 
 	@Test
-	void exchangeOnlyForHumanSorcerers() {
+	void boogieWoogieOnlyForHumanSorcerers() {
 		for (int pool : new int[] {Origins.POOL_CURSE, Origins.POOL_DISASTER, Origins.POOL_DISEASE}) {
-			assertFalse(Origins.rollable(Origins.EXCHANGE, pool), "pool " + pool);
+			assertFalse(Origins.rollable(Origins.BOOGIE_WOOGIE, pool), "pool " + pool);
 		}
-		assertTrue(Origins.rollable(Origins.EXCHANGE, Origins.POOL_HUMAN));
+		assertTrue(Origins.rollable(Origins.BOOGIE_WOOGIE, Origins.POOL_HUMAN));
 		assertEquals(Origins.POOL_HUMAN, Origins.poolOf(Origins.HUMAN, Origins.CLAN_NONE));
-		assertEquals(Origins.POOL_HUMAN, Origins.poolOf(Origins.VESSEL, Origins.CLAN_NONE));
+		assertEquals(Origins.POOL_HUMAN, Origins.poolOf(Origins.VESSEL, Origins.VESSEL_SPECIAL_CURSE));
 		assertEquals(Origins.POOL_CURSE, Origins.poolOf(Origins.AWAKENED_CURSE, Origins.CURSE_TYPE_NONE));
-		// Nenhum sorteio da maldição tira a Troca, nem o Dado do Destino.
 		for (int i = 0; i < 200; i++) {
-			assertNotEquals(Origins.EXCHANGE, Origins.rollInnate(0.95f, i / 200f, Origins.INNATE_NONE, Origins.POOL_CURSE));
-		}
-		// Humanos e receptáculos nunca tiram técnicas de doença.
-		for (int i = 0; i < Origins.INNATE_COUNT; i++) {
-			if (Origins.isDisease(i)) {
-				assertFalse(Origins.rollable(i, Origins.POOL_HUMAN));
-				assertFalse(Origins.rollable(i, Origins.POOL_CURSE));
-			}
+			assertNotEquals(Origins.BOOGIE_WOOGIE, Origins.rollInnate(0.95f, i / 200f, Origins.INNATE_NONE, Origins.POOL_CURSE));
 		}
 	}
 
 	@Test
-	void humanityRollIsRareAndOnlyWithoutType() {
-		SorcererData born = curse(Origins.CURSE_TYPE_NONE, 0f, 0f, Origins.HUMANITY_CHANCE - 0.001f);
-		assertEquals(Origins.MUTABLE_FORM, born.innate);
-		assertTrue(Origins.isHumanityCurse(born));
-		assertFalse(Origins.isHumanityCurse(curse(Origins.CURSE_TYPE_NONE, 0f, 0f, Origins.HUMANITY_CHANCE)));
-		assertFalse(Origins.isHumanityCurse(curse(Origins.DISEASE_TYPE, 0f, 0f, 0f)));
-		SorcererData human = new SorcererData();
-		assertTrue(Origins.createOrigin(human, Origins.HUMAN, Origins.CLAN_NONE, 0.9f, 0.5f, 0f));
-		assertNotEquals(Origins.MUTABLE_FORM, human.innate);
-		assertFalse(Origins.reroll(born, 0.1f, 0.5f), "Dado do Destino não tira a Forma Mutável");
+	void humanityRollIsPausedUntilPhase11() {
+		SorcererData born = curse(Origins.CURSE_TYPE_NONE, 0f, 0f, 0f);
+		assertFalse(Origins.isHumanityCurse(born));
+		assertEquals(0.0f, Origins.HUMANITY_CHANCE, 1e-6f);
 	}
 
 	@Test
@@ -133,7 +117,7 @@ class CurseTypesTest {
 		assertTrue(d.maxEnergy > 0);
 		assertEquals(d.maxEnergy, d.energy);
 		SorcererData h = new SorcererData();
-		Origins.createOrigin(h, Origins.HUMAN, Origins.HIBANA, 0f, 0f);
+		Origins.createOrigin(h, Origins.HUMAN, Origins.GOJO, 0f, 0f);
 		assertFalse(h.hasFlag(StoryFlags.CE_UNLOCKED), "feiticeiro desbloqueia pela história");
 	}
 
@@ -165,18 +149,18 @@ class CurseTypesTest {
 		}
 		assertEquals(Origins.DISEASE_TYPE, Origins.migrateCurseOrigin(Origins.PLAGUE));
 		assertEquals(Origins.CURSE_TYPE_NONE, Origins.migrateCurseOrigin(42));
-		// Antiga Peste (sem técnica de doença) vira Doença com Miasma; o slot da técnica antiga é trocado.
+		// Antiga Peste (sem técnica de doença) vira Doença com Plantas da Calamidade.
 		SorcererData d = curse(Origins.CURSE_TYPE_NONE, 0.1f, 0f, 1f);
 		d.setFlag(StoryFlags.CE_UNLOCKED, false);
 		d.clan = Origins.migrateCurseOrigin(Origins.PLAGUE);
 		Origins.migrateCurse(d);
-		assertEquals(Origins.VENOM_MIASMA, d.innate);
+		assertEquals(Origins.DISASTER_PLANTS, d.innate);
 		assertTrue(d.hasFlag(StoryFlags.CE_UNLOCKED), "maldição antiga ganha a energia desbloqueada");
-		// Antigo Tufão mantém o Vento Uivante.
+		// Desastre sem elemental passa para Chamas da Calamidade.
 		SorcererData t = curse(Origins.DISASTER, 0f, 0f, 1f);
-		t.innate = Origins.HOWLING_WIND;
+		t.innate = Origins.SHRINE;
 		Origins.migrateCurse(t);
-		assertEquals(Origins.HOWLING_WIND, t.innate);
+		assertEquals(Origins.DISASTER_FLAMES, t.innate);
 		// Humano não é tocado.
 		SorcererData h = new SorcererData();
 		Origins.createOrigin(h, Origins.HUMAN, Origins.CLAN_NONE, 0f, 0f);
@@ -200,7 +184,7 @@ class CurseTypesTest {
 		assertTrue(d.reinforcing);
 		assertTrue(d.energy >= before, "maldição não gasta energia no reforço");
 		SorcererData h = new SorcererData();
-		Origins.createOrigin(h, Origins.HUMAN, Origins.HIBANA, 0f, 0f);
+		Origins.createOrigin(h, Origins.HUMAN, Origins.GOJO, 0f, 0f);
 		h.setFlag(StoryFlags.CE_UNLOCKED, true);
 		h.attributes[Attr.CTL] = 40;
 		h.reinforcing = true;
@@ -212,16 +196,6 @@ class CurseTypesTest {
 	}
 
 	@Test
-	void humanityKeepsFullReinforce() {
-		SorcererData d = curse(Origins.CURSE_TYPE_NONE, 0f, 0f, 0f);
-		assertEquals(1f, Origins.reinforceStrength(d), 1e-6f);
-		assertEquals(0, Origins.reinforceDrain(d, 100));
-		SorcererData h = new SorcererData();
-		Origins.createOrigin(h, Origins.HUMAN, Origins.HIBANA, 0f, 0f);
-		assertEquals(EnergyLogic.reinforceDamageTaken(h), EnergyLogic.reinforceDamageTaken(d), 1e-6f);
-	}
-
-	@Test
 	void persistentCopyKeepsTheWholeSheet() {
 		SorcererData d = curse(Origins.DISASTER, 0.3f, 0.4f, 1f);
 		d.level = 30;
@@ -230,7 +204,7 @@ class CurseTypesTest {
 		d.sorcererClass = Origins.COMBAT;
 		d.classLevel = 10;
 		d.treeRanks[0] = 2;
-		d.slots[2] = (byte) Techniques.innateTech(d.innate, 0);
+		d.slots[2] = (short) Techniques.innateTech(d.innate, 0);
 		d.masteryXp[5] = 999;
 		d.reinforcing = true;
 		SorcererData n = new SorcererData();

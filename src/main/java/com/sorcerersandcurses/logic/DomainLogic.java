@@ -17,24 +17,22 @@ public final class DomainLogic {
 	public static final int CLASH_TIE = 0;
 	public static final int CLASH_WIN = 1;
 	public static final int CLASH_LOSE = 2;
+	/** Estilo de Domínio exclusivo do chefe Mahito (desacoplado das famílias de jogador). */
+	public static final byte BOSS_DOMAIN_MAHITO = 100;
 
-	/** Cor temática ARGB de cada uma das 15 famílias inatas (usada no domo e anel no cliente). */
+	/** Cor temática ARGB de cada uma das 11 famílias inatas canônicas (usada no domo e anel no cliente). */
 	public static final int[] DOMAIN_COLORS = {
-			0xFFB8C4D4, // 0: gray_threads — Tear do Silêncio Cinzento
-			0xFFFF6A28, // 1: votive_flame — Fornalha do Voto Ardente
-			0xFF8896A6, // 2: iron_seeds — Jardim das Lanças de Ferro
-			0xFFE8C24A, // 3: funeral_bell — Campanário do Dobrar Final
-			0xFF8BE2FF, // 4: broken_mirror — Câmara dos Cem Reflexos
-			0xFF9A8BA8, // 5: ash_tide — Costa das Cinzas Imóveis
-			0xFF98F0D2, // 6: howling_wind — Olho da Tormenta Branca
-			0xFFFF3A4E, // 7: crimson_thunder — Altar do Raio Carmesim
-			0xFF72D4FF, // 8: perpetual_frost — Santuário do Inverno Eterno
-			0xFFC29B68, // 9: ancient_stone — Monólito da Serra Primordial
-			0xFF56C84C, // 10: hungry_roots — Bosque da Raiz Voraz
-			0xFFD45A8E, // 11: mutable_form — Crisálida das Mil Formas
-			0xFFFFBE46, // 12: transposition — Tabuleiro da Inversão
-			0xFF7ED836, // 13: venom_miasma — Pântano do Miasma Puro
-			0xFFE86634  // 14: contagious_fever — Enfermaria do Delírio Rubro
+			0xFFE8C24A, // 0: cursed_speech — Eco da Palavra Absoluta
+			0xFF6CD6FF, // 1: projection — Câmara dos 24 Quadros
+			0xFF5A98FF, // 2: limitless — Vazio Ilimitado
+			0xFFD6324A, // 3: blood_manipulation — Santuário Carmesim
+			0xFFD88A56, // 4: straw_doll — Palco da Ressonância
+			0xFFC8263A, // 5: shrine — Santuário Malevolente
+			0xFFE0B44A, // 6: ratio — Corte da Proporção
+			0xFF8BE2FF, // 7: construction — Forja da Matéria
+			0xFFFFBE46, // 8: boogie_woogie — Palco da Troca
+			0xFFFF6A28, // 9: disaster_flames — Monte do Caixão de Ferro
+			0xFF56C84C  // 10: disaster_plants — Jardim Brilhante
 	};
 
 	private DomainLogic() {}
@@ -126,8 +124,11 @@ public final class DomainLogic {
 				* BindingVows.domainDamageMultiplier(owner);
 	}
 
-	/** Cor temática ARGB para a família inata. */
+	/** Cor temática ARGB para a família inata ou estilo de chefe. */
 	public static int color(int innate) {
+		if (innate == BOSS_DOMAIN_MAHITO) {
+			return 0xFF7B4FD6;
+		}
 		return innate >= 0 && innate < DOMAIN_COLORS.length ? DOMAIN_COLORS[innate] : 0xFFC56BFF;
 	}
 }

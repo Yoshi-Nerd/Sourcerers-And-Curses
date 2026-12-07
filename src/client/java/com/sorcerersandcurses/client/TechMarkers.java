@@ -41,9 +41,20 @@ public final class TechMarkers {
 	private static final long FLASH_MS = 320L;
 	private static final ResourceLocation VIGNETTE = SorcerersMod.id("textures/gui/aura_vignette.png");
 
-	/** Cor de cada família de técnica inata. */
-	private static final int[] FAMILY_COLORS = {0xFFD6D9E0, 0xFFFF8A3A, 0xFF9BC46A, 0xFFE8C547, 0xFF9FE3FF, 0xFFB7A6C4,
-			0xFFB8F0D8, 0xFFFF4D5E, 0xFF8FD8FF, 0xFFC9A27A, 0xFF6FCF5A, 0xFFD97A9A, 0xFFFFC85A, 0xFF9CD23A, 0xFFF0703A};
+	/** Cor de cada uma das 11 famílias canônicas de técnica inata. */
+	private static final int[] FAMILY_COLORS = {
+			0xFFE8C547, // 0: cursed_speech
+			0xFF6CD6FF, // 1: projection
+			0xFF5A98FF, // 2: limitless
+			0xFFD6324A, // 3: blood_manipulation
+			0xFFD88A56, // 4: straw_doll
+			0xFFC8263A, // 5: shrine
+			0xFFE0B44A, // 6: ratio
+			0xFF8BE2FF, // 7: construction
+			0xFFFFBE46, // 8: boogie_woogie
+			0xFFFF6A28, // 9: disaster_flames
+			0xFF56C84C  // 10: disaster_plants
+	};
 	private static final FormattedCharSequence[] NAMES = new FormattedCharSequence[Techniques.COUNT];
 	private static final int[] NAME_W = new int[Techniques.COUNT];
 	private static final Component[] SHORT = new Component[Techniques.COUNT];
@@ -51,12 +62,16 @@ public final class TechMarkers {
 
 	// Rótulos no mundo
 	private static final int[] ENTITY = new int[CAPACITY];
-	private static final byte[] TECH = new byte[CAPACITY];
+	private static final short[] TECH = new short[CAPACITY];
 	private static final long[] START = new long[CAPACITY];
 	private static final float[] LX = new float[CAPACITY];
 	private static final float[] LY = new float[CAPACITY];
 	private static final float[] LZ = new float[CAPACITY];
 	private static final boolean[] LIVE = new boolean[CAPACITY];
+	/** Acúmulos da marca (0 = rótulo simples). */
+	private static final byte[] STACKS = new byte[CAPACITY];
+	private static final FormattedCharSequence[] STACK_TEXT = new FormattedCharSequence[10];
+	private static final int[] STACK_W = new int[10];
 	private static int next;
 	private static int alive;
 
@@ -66,10 +81,84 @@ public final class TechMarkers {
 	private static final long[] SELF_END = new long[SELF_SLOTS];
 	private static final int[] SELF_SHOWN = new int[SELF_SLOTS];
 	private static final String[] SELF_TEXT = new String[SELF_SLOTS];
+	private static final int[] SELF_STACKS = new int[SELF_SLOTS];
 	private static long flashStart = -FLASH_MS;
 	private static int flashColor;
 
+	// Marcas persistentes do alvo travado (chips): pool fixo, texto montado só quando muda.
+	private static final int MARKS = 12;
+	private static final int[] MK_ENTITY = new int[MARKS];
+	private static final byte[] MK_FAMILY = new byte[MARKS];
+	private static final byte[] MK_STACKS = new byte[MARKS];
+	private static final long[] MK_UNTIL = new long[MARKS];
+	private static final String[] MK_TEXT = new String[MARKS];
+	private static int mkNext;
+	private static final String[] STACK_DIGITS = {"", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+
 	private TechMarkers() {}
+
+	private static void trackMark(int entity, int tech, int stacks, int seconds, long now) {
+		int family = Techniques.family(tech);
+		if (family < 0) {
+			return;
+		}
+		int slot = -1;
+		for (int i = 0; i < MARKS; i++) {
+			if (MK_UNTIL[i] > now && MK_ENTITY[i] == entity && MK_FAMILY[i] == family) {
+				slot = i;
+				break;
+			}
+		}
+		if (stacks == 15) {
+			if (slot >= 0) {
+				MK_UNTIL[slot] = 0;
+			}
+			return;
+		}
+		if (stacks <= 0) {
+			return;
+		}
+		if (slot < 0) {
+			slot = mkNext;
+			mkNext = (mkNext + 1) % MARKS;
+		}
+		MK_ENTITY[slot] = entity;
+		MK_FAMILY[slot] = (byte) family;
+		MK_STACKS[slot] = (byte) stacks;
+		MK_UNTIL[slot] = now + (seconds > 0 ? seconds : 8) * 1000L;
+		MK_TEXT[slot] = Component.translatable("resource.sorcerers." + family + ".name").getString() + " x" + stacks;
+	}
+
+	/** Chips das marcas que você pôs no alvo travado (Tab), logo abaixo do topo da tela. Sem alocação por quadro. */
+	public static void drawLockMarks(GuiGraphics g, Font font, int centerX, int y) {
+		Entity target = LockOn.target();
+		if (target == null) {
+			return;
+		}
+		long now = Util.getMillis();
+		int id = target.getId();
+		int total = 0;
+		for (int i = 0; i < MARKS; i++) {
+			if (MK_UNTIL[i] > now && MK_ENTITY[i] == id) {
+				total += font.width(MK_TEXT[i]) + 8;
+			}
+		}
+		if (total == 0) {
+			return;
+		}
+		int x = centerX - total / 2;
+		for (int i = 0; i < MARKS; i++) {
+			if (MK_UNTIL[i] > now && MK_ENTITY[i] == id) {
+				int w = font.width(MK_TEXT[i]);
+				int color = familyColor(MK_FAMILY[i]);
+				boolean blink = MK_UNTIL[i] - now < 1000 && (now / 120) % 2 == 0;
+				g.fill(x, y, x + w + 6, y + 11, 0xB00B0B10);
+				g.fill(x, y + 10, x + w + 6, y + 11, blink ? Ui.alpha(color, 0x60) : color);
+				g.drawString(font, MK_TEXT[i], x + 3, y + 2, color, false);
+				x += w + 8;
+			}
+		}
+	}
 
 	/** Cor da técnica: família para as inatas, azul amaldiçoado/dourado para os fundamentos. */
 	/** Cor de uma família de técnica inata. */
@@ -122,6 +211,21 @@ public final class TechMarkers {
 		if (e == null) {
 			return;
 		}
+		int stacks = p.ticks() & 15;
+		int seconds = p.ticks() >> 4;
+		trackMark(e.getId(), tech, stacks, seconds, now);
+		if (stacks == 15) {
+			return;
+		}
+		// Um golpe e a marca do mesmo alvo no mesmo instante dividem um rótulo só.
+		for (int k = 0; k < CAPACITY; k++) {
+			if (LIVE[k] && ENTITY[k] == e.getId() && TECH[k] == tech && now - START[k] < 150L) {
+				if (stacks > 0) {
+					STACKS[k] = (byte) stacks;
+				}
+				return;
+			}
+		}
 		if (NAMES[tech] == null) {
 			int c = color(tech);
 			NAMES[tech] = Component.literal("◈ ").append(Component.translatable("technique.sorcerers." + Techniques.KEYS[tech]))
@@ -132,12 +236,13 @@ public final class TechMarkers {
 		int i = next;
 		next = (next + 1) % CAPACITY;
 		ENTITY[i] = e.getId();
-		TECH[i] = (byte) tech;
+		TECH[i] = (short) tech;
 		START[i] = now;
 		LX[i] = (float) e.getX();
 		LY[i] = (float) (e.getY() + e.getBbHeight());
 		LZ[i] = (float) e.getZ();
 		LIVE[i] = true;
+		STACKS[i] = (byte) stacks;
 		alive = CAPACITY;
 		// Selo no chão: anel de partículas na cor da técnica.
 		double r = e.getBbWidth() * 0.6 + 0.45;
@@ -147,9 +252,11 @@ public final class TechMarkers {
 		}
 	}
 
-	private static void addSelf(int tech, long now, int ticks) {
+	private static void addSelf(int tech, long now, int rawTicks) {
 		flashStart = now;
 		flashColor = color(tech);
+		int ticks = rawTicks & 1023;
+		int stacks = rawTicks >> 10;
 		if (ticks <= 0) {
 			return;
 		}
@@ -177,6 +284,7 @@ public final class TechMarkers {
 		SELF_START[slot] = now;
 		SELF_END[slot] = now + ticks * 50L;
 		SELF_SHOWN[slot] = -1;
+		SELF_STACKS[slot] = stacks;
 	}
 
 	/** WorldRenderEvents.AFTER_ENTITIES: rótulos sobre os alvos. */
@@ -225,6 +333,15 @@ public final class TechMarkers {
 			pose.scale(scale, -scale, scale);
 			font.drawInBatch8xOutline(NAMES[tech], -NAME_W[tech] / 2f, 0f, (a << 24) | (color(tech) & 0xFFFFFF),
 					(a << 24) | 0x140608, pose.last().pose(), buffers, 0xF000F0);
+			int st = STACKS[i];
+			if (st > 0) {
+				if (STACK_TEXT[st] == null) {
+					STACK_TEXT[st] = Component.literal("x" + st).getVisualOrderText();
+					STACK_W[st] = font.width(STACK_TEXT[st]);
+				}
+				font.drawInBatch8xOutline(STACK_TEXT[st], -STACK_W[st] / 2f, 11f, (a << 24) | 0xFFFFFF,
+						(a << 24) | 0x140608, pose.last().pose(), buffers, 0xF000F0);
+			}
 			pose.popPose();
 		}
 		buffers.endBatch();
@@ -286,6 +403,9 @@ public final class TechMarkers {
 			Component name = shortName(tech);
 			float nw = font.width(name) * 0.5f;
 			Ui.scaledText(g, font, name, x + (size - nw) / 2f, y + 6, 0.5f, 0xFFFFFFFF, false);
+			if (SELF_STACKS[s] > 0) {
+				g.drawString(font, STACK_DIGITS[SELF_STACKS[s]], x + size - 3, y - 4, 0xFFFFFFFF, true);
+			}
 			String text = SELF_TEXT[s];
 			float tw = font.width(text) * 0.5f;
 			Ui.scaledText(g, font, text, x + (size - tw) / 2f, bottom + 3, 0.5f, color, true);

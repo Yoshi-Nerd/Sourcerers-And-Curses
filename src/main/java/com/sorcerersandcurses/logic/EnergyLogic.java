@@ -223,8 +223,8 @@ public final class EnergyLogic {
 	/** Dispara Sobrecarga aplicando corte adicional (ex.: pós-domínio) e corte de Restauração Plena (RCT). */
 	public static void triggerOverload(SorcererData d, long now, float extraCut) {
 		float cut = Math.min(0.75f, ApexLogic.overloadCut(d) + Math.max(0f, extraCut));
-		int lockTicks = Math.max(20, Math.round(Origins.overloadTicks(d.race, OVERLOAD_TECHNIQUE_LOCK_TICKS) * (1f - cut)));
-		int regenTicks = Math.max(20, Math.round(Origins.overloadTicks(d.race, OVERLOAD_REGEN_PENALTY_TICKS) * (1f - cut)));
+		int lockTicks = Math.max(20, Math.round(Origins.overloadTicks(d, OVERLOAD_TECHNIQUE_LOCK_TICKS) * (1f - cut)));
+		int regenTicks = Math.max(20, Math.round(Origins.overloadTicks(d, OVERLOAD_REGEN_PENALTY_TICKS) * (1f - cut)));
 		d.overloadUntil = now + lockTicks;
 		d.regenPenaltyUntil = now + regenTicks;
 		int[] buckets = d.spendBuckets;

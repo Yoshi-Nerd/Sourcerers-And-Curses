@@ -50,7 +50,7 @@ public final class PlayerTechniques {
 		if (slot < 0 || slot >= Techniques.SLOT_COUNT) {
 			return;
 		}
-		int tech = d.slots[slot];
+		int tech = Techniques.slotAt(d, slot);
 		if (!Techniques.valid(tech)) {
 			return;
 		}
@@ -146,7 +146,8 @@ public final class PlayerTechniques {
 			d.techDirty = true;
 			return;
 		}
-		if (!Stamina.trySpend(d, Stamina.DODGE_COST, now)) {
+		int dodgeCost = Math.round(Stamina.DODGE_COST * com.sorcerersandcurses.logic.Origins.clanDodgeStaminaMultiplier(d));
+		if (!Stamina.trySpend(d, dodgeCost, now)) {
 			d.techDirty = true; // corrige a previsão de recarga do cliente
 			player.displayClientMessage(Component.translatable("message.sorcerers.no_stamina"), true);
 			return;
@@ -492,6 +493,13 @@ public final class PlayerTechniques {
 		return 1f - reduction;
 	}
 
+	public static final float PVP_SPARRING_XP_MULT = 1.5f;
+
+	/** Acerto útil de uma técnica: soma maestria/nível com multiplicador de PvP/Sparring quando aplicável. */
+	public static void grantMastery(ServerPlayer player, int tech, int xp, boolean pvpOrSparring) {
+		grantMastery(player, tech, pvpOrSparring ? Math.max(1, Math.round(xp * PVP_SPARRING_XP_MULT)) : xp);
+	}
+
 	/** Acerto útil de uma técnica: soma maestria e avisa quando sobe de nível. */
 	public static void grantMastery(ServerPlayer player, int tech, int xp) {
 		SorcererData d = SorcererAttachments.get(player);
@@ -505,14 +513,21 @@ public final class PlayerTechniques {
 			d.markAttributesDirty(); // pontos do reforço sobem com a maestria
 			PlayerSorcerer.applyDerived(player, d);
 		}
+		if (Techniques.isInnate(tech)) {
+			int fam = Techniques.family(tech);
+			player.displayClientMessage(Component.translatable("message.sorcerers.tech_level_up",
+					Component.translatable("innate.sorcerers." + com.sorcerersandcurses.logic.Origins.innateKey(fam)),
+					newLevel), true);
+			player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.6f);
+			ServerPlayNetworking.send(player, new com.sorcerersandcurses.net.BannerPayload(
+					com.sorcerersandcurses.net.BannerPayload.MASTERY_UP, tech, newLevel));
+			return;
+		}
 		player.displayClientMessage(Component.translatable("message.sorcerers.mastery_up",
 				Component.translatable("technique.sorcerers." + Techniques.KEYS[tech]), Techniques.ROMAN[newLevel - 1]), true);
 		player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.6f);
 		ServerPlayNetworking.send(player, new com.sorcerersandcurses.net.BannerPayload(
 				com.sorcerersandcurses.net.BannerPayload.MASTERY_UP, tech, newLevel));
-		if (Techniques.isInnate(tech)) {
-			discover(player, d);
-		}
 	}
 
 	/**

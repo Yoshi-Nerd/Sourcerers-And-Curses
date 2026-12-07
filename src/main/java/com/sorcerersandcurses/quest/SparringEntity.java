@@ -199,6 +199,45 @@ public final class SparringEntity extends Monster {
 					sl.playSound(null, opp.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.85f, 0.9f);
 				}
 			}
+			case Quests.NPC_MIWA -> {
+				// Kasumi Miwa — Novo Estilo Sombra (Saque Rápido): avanço veloz e corte certeiro
+				setDeltaMovement(dx / dist * 0.95, 0.12, dz / dist * 0.95);
+				PlayerTechniques.fx(sl, FxPayload.DASH_STRIKE, getX(), getY(0.5), getZ());
+				if (dist <= 5.5) {
+					opp.hurt(damageSources().mobAttack(this), atk * 1.1f);
+					sl.playSound(null, opp.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.35f);
+				}
+			}
+			case Quests.NPC_MAI -> {
+				// Mai Zenin — Disparo Amaldiçoado à distância
+				if (dist <= 15.0 && hasLineOfSight(opp)) {
+					opp.hurt(damageSources().indirectMagic(this, this), atk * 1.1f);
+					PlayerTechniques.fx(sl, FxPayload.PULSE_HIT, opp.getX(), opp.getY(0.6), opp.getZ());
+					sl.playSound(null, blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.75f, 1.4f);
+				}
+			}
+			case Quests.NPC_KAMO -> {
+				// Noritoshi Kamo — Sangue Perfurante: rajada de médio alcance com debilitação
+				if (dist <= 12.0 && hasLineOfSight(opp)) {
+					opp.hurt(damageSources().indirectMagic(this, this), atk * 1.15f);
+					opp.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0, false, true));
+					PlayerTechniques.fx(sl, FxPayload.IMPACT, opp.getX(), opp.getY(0.6), opp.getZ());
+					sl.playSound(null, opp.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.75f, 0.85f);
+				}
+			}
+			case Quests.NPC_TODO -> {
+				// Aoi Todo — Boogie Woogie: palma que troca de posição com o oponente + impacto pesado!
+				if (dist <= 14.0 && hasLineOfSight(opp)) {
+					double sx = getX(), sy = getY(), sz = getZ();
+					double ox = opp.getX(), oy = opp.getY(), oz = opp.getZ();
+					teleportTo(ox, oy, oz);
+					opp.teleportTo(sl, sx, sy, sz, opp.getYRot(), opp.getXRot());
+					PlayerTechniques.fx(sl, FxPayload.AURA_SLAM, ox, oy + 0.5, oz);
+					PlayerTechniques.fx(sl, FxPayload.PULSE_HIT, sx, sy + 0.5, sz);
+					sl.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.9f, 1.25f);
+					opp.hurt(damageSources().mobAttack(this), atk * 1.2f);
+				}
+			}
 			default -> {
 			}
 		}

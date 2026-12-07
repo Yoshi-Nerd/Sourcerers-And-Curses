@@ -50,6 +50,9 @@ public final class ApexTechniques {
 		}
 		int dur = ApexLogic.simpleDomainDurationTicks(d);
 		d.simpleDomainUntil = now + dur;
+		// A Barreira Simples limpa as marcas de técnica e o sono que estejam em você.
+		Marks.cleanse(player);
+		InnateTechniques.wake(player, d, now);
 		d.simpleDomainX = player.getX();
 		d.simpleDomainZ = player.getZ();
 		TechIndicators.self(player, Techniques.SIMPLE_DOMAIN, dur);
@@ -286,6 +289,7 @@ public final class ApexTechniques {
 		if (target.removeEffect(MobEffects.WITHER)) removed = true;
 		if (target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN)) removed = true;
 		if (target.removeEffect(MobEffects.WEAKNESS)) removed = true;
+		if (Marks.cleanse(target)) removed = true;
 		return removed;
 	}
 

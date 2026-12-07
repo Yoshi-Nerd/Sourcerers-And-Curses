@@ -30,31 +30,32 @@ class InnateTechniquesTest {
 	}
 
 	@Test
-	void abilitiesAreDiscoveredByMastery() {
-		int f = Origins.FUNERAL_BELL;
-		for (int a = 0; a < 4; a++) {
-			int tech = Techniques.innateTech(f, a);
-			assertTrue(Techniques.innateUnlocked(f, 0, Techniques.xpForLevel(a + 1), tech), "habilidade " + a);
-			if (a > 0) {
-				assertFalse(Techniques.innateUnlocked(f, 0, Techniques.xpForLevel(a), tech), "habilidade " + a + " cedo");
-			}
+	void abilitiesAreUnlockedByTechniqueTree() {
+		SorcererData d = new SorcererData();
+		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.INUMAKI, 0f, 0f));
+		int root = Techniques.innateTech(Origins.CURSED_SPEECH, 0);
+		assertTrue(Techniques.knows(d, root));
+		for (int a = 1; a < Techniques.ABILITIES_PER_INNATE; a++) {
+			assertFalse(Techniques.knows(d, Techniques.innateTech(Origins.CURSED_SPEECH, a)), "habilidade " + a + " começa travada");
 		}
-		int ext5 = Techniques.innateTech(f, 4);
-		assertFalse(Techniques.innateUnlocked(Origins.ASH_TIDE, 0, 0, Techniques.innateTech(f, 0)), "outra família");
-		assertFalse(Techniques.innateUnlocked(f, Grade.GRADE_2 - 1, Techniques.xpForLevel(5), ext5));
-		assertTrue(Techniques.innateUnlocked(f, Grade.GRADE_2, Techniques.xpForLevel(5), ext5));
-		assertFalse(Techniques.innateUnlocked(f, Grade.GRADE_2, Techniques.xpForLevel(4), ext5));
+		d.masteryXp[root] = TechniqueTree.xpForLevel(TechniqueTree.MAX_LEVEL);
+		assertTrue(TechniqueTree.unlock(d, 1));
+		assertTrue(TechniqueTree.unlock(d, 3));
+		assertFalse(TechniqueTree.canUnlock(d, 5), "habilidade máxima exige Grau 2");
+		d.grade = Grade.GRADE_2;
+		assertTrue(TechniqueTree.unlock(d, 5));
+		assertTrue(Techniques.knows(d, Techniques.innateTech(Origins.CURSED_SPEECH, 5)));
 	}
 
 	@Test
 	void newOriginSlotsOnlyDiscovered() {
 		SorcererData d = new SorcererData();
-		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.SHIRAITO, 0f, 0f));
+		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.INUMAKI, 0f, 0f));
 		int innate = 0;
-		for (byte s : d.slots) {
+		for (short s : d.slots) {
 			if (Techniques.isInnate(s)) {
 				innate++;
-				assertEquals(Techniques.innateTech(Origins.GREY_THREADS, 0), s);
+				assertEquals(Techniques.innateTech(Origins.CURSED_SPEECH, 0), s);
 			}
 		}
 		assertEquals(1, innate, "só a primeira habilidade é conhecida no nível I");
@@ -63,20 +64,23 @@ class InnateTechniquesTest {
 	@Test
 	void masteryIsSharedByFamily() {
 		SorcererData d = new SorcererData();
-		d.innate = Origins.GREY_THREADS;
-		int root = Techniques.innateTech(Origins.GREY_THREADS, 0);
-		int other = Techniques.innateTech(Origins.GREY_THREADS, 2);
-		d.masteryXp[root] = Techniques.xpForLevel(4);
-		assertEquals(4, Techniques.masteryLevel(d, other));
-		assertTrue(Techniques.knows(d, Techniques.innateTech(Origins.GREY_THREADS, 3)));
-		assertFalse(Techniques.knows(d, Techniques.innateTech(Origins.GREY_THREADS, 4)));
-		assertFalse(Techniques.knows(d, Techniques.innateTech(Origins.VOTIVE_FLAME, 0)));
+		d.innate = Origins.CURSED_SPEECH;
+		int root = Techniques.innateTech(Origins.CURSED_SPEECH, 0);
+		int other = Techniques.innateTech(Origins.CURSED_SPEECH, 2);
+		d.masteryXp[root] = TechniqueTree.xpForLevel(8);
+		assertEquals(8, TechniqueTree.level(d));
+		assertEquals(root, Techniques.masteryRoot(other));
+		assertTrue(Techniques.knows(d, root));
+		assertFalse(Techniques.knows(d, other), "precisa desbloquear o nó na árvore");
+		assertTrue(TechniqueTree.unlock(d, 2));
+		assertTrue(Techniques.knows(d, other));
+		assertFalse(Techniques.knows(d, Techniques.innateTech(Origins.DISASTER_FLAMES, 0)));
 	}
 
 	@Test
 	void learnIgnoresInnate() {
 		SorcererData d = new SorcererData();
-		int tech = Techniques.innateTech(Origins.ASH_TIDE, 0);
+		int tech = Techniques.innateTech(Origins.BOOGIE_WOOGIE, 0);
 		Techniques.learn(d, tech, true);
 		assertFalse(Techniques.knows(d, tech));
 	}
@@ -84,12 +88,13 @@ class InnateTechniquesTest {
 	@Test
 	void slotsAcceptOnlyKnownAndNoDuplicates() {
 		SorcererData d = new SorcererData();
-		d.innate = Origins.VOTIVE_FLAME;
-		int a = Techniques.innateTech(Origins.VOTIVE_FLAME, 0);
-		int b = Techniques.innateTech(Origins.VOTIVE_FLAME, 1);
+		d.innate = Origins.DISASTER_FLAMES;
+		int a = Techniques.innateTech(Origins.DISASTER_FLAMES, 0);
+		int b = Techniques.innateTech(Origins.DISASTER_FLAMES, 1);
 		assertFalse(Techniques.setSlot(d, 0, b), "habilidade 2 ainda não descoberta");
-		d.masteryXp[Techniques.masteryRoot(a)] = Techniques.xpForLevel(2);
-		assertFalse(Techniques.setSlot(d, 0, Techniques.innateTech(Origins.IRON_SEEDS, 0)));
+		d.masteryXp[Techniques.masteryRoot(a)] = TechniqueTree.xpForLevel(2);
+		assertTrue(TechniqueTree.unlock(d, 1));
+		assertFalse(Techniques.setSlot(d, 0, Techniques.innateTech(Origins.PROJECTION, 0)));
 		assertFalse(Techniques.setSlot(d, 0, Techniques.REINFORCE));
 		assertFalse(Techniques.setSlot(d, 9, a));
 		assertTrue(Techniques.setSlot(d, 0, a));
@@ -97,19 +102,24 @@ class InnateTechniquesTest {
 		assertTrue(Techniques.setSlot(d, 1, a));
 		assertEquals(a, d.slots[1]);
 		assertEquals(b, d.slots[0], "a técnica troca de lugar com a que estava no slot");
+		// Barra 2 (slots 4..7) e slotAt()
+		assertTrue(Techniques.setSlot(d, 4, a));
+		d.activeBar = 1;
+		assertEquals(a, Techniques.slotAt(d, 0));
+		d.activeBar = 0;
 		assertTrue(Techniques.setSlot(d, 1, Techniques.NONE));
 		assertEquals(Techniques.NONE, d.slots[1]);
 	}
 
 	@Test
 	void barrierDiscountOnlyOnControl() {
-		int bind = Techniques.innateTech(Origins.GREY_THREADS, 0);
-		int breath = Techniques.innateTech(Origins.VOTIVE_FLAME, 2);
-		assertTrue(Techniques.isControl(bind));
-		assertFalse(Techniques.isControl(breath));
-		int full = Techniques.cost(bind, 0, 1, Origins.COMBAT);
-		assertEquals(full * Origins.BARRIER_CONTROL_COST_PERCENT / 100, Techniques.cost(bind, 0, 1, Origins.BARRIER));
-		assertEquals(Techniques.cost(breath, 0, 1, Origins.COMBAT), Techniques.cost(breath, 0, 1, Origins.BARRIER));
+		int halt = Techniques.innateTech(Origins.CURSED_SPEECH, 0);
+		int blast = Techniques.innateTech(Origins.CURSED_SPEECH, 1);
+		assertTrue(Techniques.isControl(halt));
+		assertFalse(Techniques.isControl(blast));
+		int full = Techniques.cost(halt, 0, 1, Origins.COMBAT);
+		assertEquals(full * Origins.BARRIER_CONTROL_COST_PERCENT / 100, Techniques.cost(halt, 0, 1, Origins.BARRIER));
+		assertEquals(Techniques.cost(blast, 0, 1, Origins.COMBAT), Techniques.cost(blast, 0, 1, Origins.BARRIER));
 	}
 
 	@Test

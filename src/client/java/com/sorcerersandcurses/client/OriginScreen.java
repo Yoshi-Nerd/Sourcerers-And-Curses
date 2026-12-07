@@ -30,7 +30,9 @@ public final class OriginScreen extends Screen {
 	private static final int HEADER_H = 28;
 	private static final int COL_W = 112;
 	private static final int[] RACE_COLORS = {0xFF63D3FF, 0xFFE5484D, 0xFFB46BF2, 0xFF6BE07A};
-	private static final int[] CLAN_COLORS = {0xFF8C96AC, 0xFFC9CCD6, 0xFFF0913A, 0xFF8A8F99, 0xFFE8C547};
+	private static final int[] CLAN_COLORS = {0xFF8C96AC, 0xFFE8C547, 0xFF6CD6FF, 0xFF5A98FF, 0xFFD6324A};
+	/** Origens de Receptáculo: Maldição Especial e Sukuna. */
+	private static final int[] VESSEL_ORIGIN_COLORS = {0xFFB46BF2, 0xFFE53935};
 	/** Sem tipo, Desastre Natural, Doença. */
 	private static final int[] CURSE_TYPE_COLORS = {0xFF8C96AC, 0xFFF0913A, 0xFF9CC23A};
 	private static final int[] ATTR_COLORS = {0xFFE5484D, 0xFFF0913A, 0xFF46C46B, 0xFF9B6BF2, 0xFF4AA8F0, 0xFFE8C547};
@@ -43,6 +45,8 @@ public final class OriginScreen extends Screen {
 	private static final float[][][] VALUE = new float[Origins.CLAN_COUNT][Origins.RACE_COUNT][Attr.COUNT];
 	/** [origem][atributo]: o mesmo para a Maldição Desperta com cada origem. */
 	private static final float[][] CURSE_VALUE = new float[Origins.CURSE_TYPE_COUNT][Attr.COUNT];
+	/** [origem][atributo]: o mesmo para o Receptáculo com cada origem. */
+	private static final float[][] VESSEL_VALUE = new float[Origins.VESSEL_ORIGIN_COUNT][Attr.COUNT];
 	private static final String[][] MULT_TEXT = new String[Origins.RACE_COUNT][Attr.COUNT];
 	private static float maxValue;
 	private static final int CHART_H = 62;
@@ -70,14 +74,24 @@ public final class OriginScreen extends Screen {
 				maxValue = Math.max(maxValue, CURSE_VALUE[o][a]);
 			}
 		}
+		int vessel = Origins.VESSEL;
+		for (int vo = 0; vo < Origins.VESSEL_ORIGIN_COUNT; vo++) {
+			for (int a = 0; a < Attr.COUNT; a++) {
+				VESSEL_VALUE[vo][a] = (Origins.RACE_START[vessel][a] + Origins.VESSEL_ORIGIN_START[vo][a] + PROJECTED_POINTS)
+						* Origins.attrMultiplier(vessel, true, a);
+				maxValue = Math.max(maxValue, VESSEL_VALUE[vo][a]);
+			}
+		}
 	}
 
 	private static int race = Origins.HUMAN;
 	private static int clan = Origins.CLAN_NONE;
+	private static int vesselOrigin = Origins.VESSEL_SPECIAL_CURSE;
 	private static int origin = Origins.CURSE_TYPE_NONE;
 
 	private final FlatButton[] raceButtons = new FlatButton[Origins.RACE_COUNT];
 	private final FlatButton[] clanButtons = new FlatButton[Origins.CLAN_COUNT];
+	private final FlatButton[] vesselButtons = new FlatButton[Origins.VESSEL_ORIGIN_COUNT];
 	private final FlatButton[] originButtons = new FlatButton[Origins.CURSE_TYPE_COUNT];
 	private FlatButton confirm;
 	private final List<FormattedCharSequence> lines = new ArrayList<>();
@@ -112,6 +126,11 @@ public final class OriginScreen extends Screen {
 			clanButtons[k] = addRenderableWidget(new FlatButton(left + 22 + COL_W, y + k * 22, COL_W, 18,
 					Component.translatable("clan.sorcerers." + Origins.CLAN_KEYS[k]), CLAN_COLORS[k], () -> clan = value));
 		}
+		for (int vo = 0; vo < Origins.VESSEL_ORIGIN_COUNT; vo++) {
+			final int value = vo;
+			vesselButtons[vo] = addRenderableWidget(new FlatButton(left + 22 + COL_W, y + vo * 22, COL_W, 18,
+					Component.translatable(Origins.originLangKey(Origins.VESSEL, vo)), VESSEL_ORIGIN_COLORS[vo], () -> vesselOrigin = value));
+		}
 		for (int o = 0; o < Origins.CURSE_TYPE_COUNT; o++) {
 			final int value = o;
 			originButtons[o] = addRenderableWidget(new FlatButton(left + 22 + COL_W, y + o * 22, COL_W, 18,
@@ -135,7 +154,9 @@ public final class OriginScreen extends Screen {
 			onClose();
 			return;
 		}
-		int sentClan = Origins.canHaveClan(race) ? clan : race == Origins.AWAKENED_CURSE ? origin : Origins.CLAN_NONE;
+		int sentClan = Origins.canHaveClan(race) ? clan
+				: race == Origins.VESSEL ? vesselOrigin
+				: race == Origins.AWAKENED_CURSE ? origin : Origins.CLAN_NONE;
 		ClientPlayNetworking.send(new ActionPayload(ActionPayload.CREATE_ORIGIN, (byte) race, sentClan));
 		onClose();
 	}
@@ -148,15 +169,21 @@ public final class OriginScreen extends Screen {
 	private void refresh() {
 		boolean locked = ClientSorcererState.originChosen();
 		boolean clans = Origins.canHaveClan(race);
+		boolean vessel = race == Origins.VESSEL;
 		boolean curse = race == Origins.AWAKENED_CURSE;
 		for (int r = 0; r < raceButtons.length; r++) {
 			raceButtons[r].setSelected(r == race);
 			raceButtons[r].active = !locked;
 		}
 		for (int k = 0; k < clanButtons.length; k++) {
-			clanButtons[k].visible = !curse;
+			clanButtons[k].visible = !curse && !vessel;
 			clanButtons[k].setSelected(clans && k == clan);
 			clanButtons[k].active = clans && !locked;
+		}
+		for (int vo = 0; vo < vesselButtons.length; vo++) {
+			vesselButtons[vo].visible = vessel;
+			vesselButtons[vo].setSelected(vessel && vo == vesselOrigin);
+			vesselButtons[vo].active = vessel && !locked;
 		}
 		for (int o = 0; o < originButtons.length; o++) {
 			originButtons[o].visible = curse;
@@ -164,7 +191,7 @@ public final class OriginScreen extends Screen {
 			originButtons[o].active = curse && !locked;
 		}
 		confirm.active = !locked;
-		int shownClan = clans ? clan : curse ? 100 + origin : -1;
+		int shownClan = clans ? clan : vessel ? 200 + vesselOrigin : curse ? 100 + origin : -1;
 		if (race == builtRace && shownClan == builtClan) {
 			return;
 		}
@@ -185,9 +212,23 @@ public final class OriginScreen extends Screen {
 					: Component.translatable("screen.sorcerers.origin.clan_bonus", bonus)).withColor(Ui.GOLD), w);
 			add(Component.translatable(key + ".passive").withColor(CURSE_TYPE_COLORS[origin]), w);
 			add(Component.translatable("screen.sorcerers.origin.pool", poolText(Origins.poolOf(race, origin))).withColor(Ui.GOLD), w);
-			if (origin == Origins.CURSE_TYPE_NONE) {
+			if (origin == Origins.CURSE_TYPE_NONE && Origins.HUMANITY_CHANCE > 0f) {
 				add(Component.translatable("screen.sorcerers.origin.humanity_chance",
 						Math.round(Origins.HUMANITY_CHANCE * 100)).withColor(0xFFB46BF2), w);
+			}
+		} else if (vessel) {
+			String key = Origins.originLangKey(race, vesselOrigin);
+			add(Component.translatable(key).withColor(VESSEL_ORIGIN_COLORS[vesselOrigin]), w);
+			add(Component.translatable(key + ".desc"), w);
+			String bonus = bonusLine(Origins.VESSEL_ORIGIN_START[vesselOrigin]);
+			add((bonus.isEmpty() ? Component.translatable("screen.sorcerers.origin.origin_bonus_none")
+					: Component.translatable("screen.sorcerers.origin.clan_bonus", bonus)).withColor(Ui.GOLD), w);
+			add(Component.translatable(key + ".passive").withColor(VESSEL_ORIGIN_COLORS[vesselOrigin]), w);
+			if (vesselOrigin == Origins.VESSEL_SUKUNA) {
+				add(Component.translatable("screen.sorcerers.origin.innate",
+						Component.translatable("innate.sorcerers." + Origins.INNATE_KEYS[Origins.SHRINE])).withColor(Ui.GOLD), w);
+			} else {
+				add(Component.translatable("screen.sorcerers.origin.pool", poolText(Origins.POOL_HUMAN)).withColor(Ui.GOLD), w);
 			}
 		} else if (clans) {
 			add(Component.translatable("clan.sorcerers." + Origins.CLAN_KEYS[clan]).withColor(CLAN_COLORS[clan]), w);
@@ -195,6 +236,11 @@ public final class OriginScreen extends Screen {
 			String bonus = bonusLine(Origins.CLAN_START[clan]);
 			add((bonus.isEmpty() ? Component.translatable("screen.sorcerers.origin.clan_bonus_none")
 					: Component.translatable("screen.sorcerers.origin.clan_bonus", bonus)).withColor(Ui.GOLD), w);
+			if (clan == Origins.CLAN_NONE) {
+				add(Component.translatable("screen.sorcerers.origin.pool", poolText(Origins.POOL_HUMAN)).withColor(Ui.GOLD), w);
+			} else {
+				add(Component.translatable("clan.sorcerers." + Origins.CLAN_KEYS[clan] + ".passive").withColor(CLAN_COLORS[clan]), w);
+			}
 			byte innate = Origins.clanInnate(clan);
 			if (innate >= 0) {
 				add(Component.translatable("screen.sorcerers.origin.innate",
@@ -268,7 +314,9 @@ public final class OriginScreen extends Screen {
 		Ui.brushTitle(g, font, title, left + 18, top + 8, 1.25f, Ui.TEXT, Ui.CRIMSON_DARK);
 		Ui.scaledText(g, font, Component.translatable("screen.sorcerers.origin.hint"), left + 14, top + HEADER_H + 4, 0.75f, Ui.TEXT_DIM, false);
 		Ui.sectionTitle(g, font, Component.translatable("screen.sorcerers.origin.race"), left + 12, top + HEADER_H + 14, COL_W, Ui.GOLD);
-		Ui.sectionTitle(g, font, Component.translatable(race == Origins.AWAKENED_CURSE ? "screen.sorcerers.origin.curse_origin"
+		Ui.sectionTitle(g, font, Component.translatable(
+				race == Origins.AWAKENED_CURSE ? "screen.sorcerers.origin.curse_origin"
+				: race == Origins.VESSEL ? "screen.sorcerers.origin.vessel_origin"
 				: "screen.sorcerers.origin.clan"), left + 22 + COL_W, top + HEADER_H + 14, COL_W, Ui.GOLD);
 		int x = descX();
 		int y = top + HEADER_H + 12;
@@ -308,7 +356,8 @@ public final class OriginScreen extends Screen {
 			int gx = x + 6 + a * groupW + (groupW - barsW) / 2;
 			for (int r = 0; r < Origins.RACE_COUNT; r++) {
 				int bx = gx + r * (BAR_W + BAR_GAP);
-				float value = r == Origins.AWAKENED_CURSE ? CURSE_VALUE[origin][a] : VALUE[clan][r][a];
+				float value = r == Origins.AWAKENED_CURSE ? CURSE_VALUE[origin][a]
+						: r == Origins.VESSEL ? VESSEL_VALUE[vesselOrigin][a] : VALUE[clan][r][a];
 				int bh = Math.max(1, Math.round(value / maxValue * CHART_H));
 				int color;
 				if (r == race) {
@@ -352,6 +401,7 @@ public final class OriginScreen extends Screen {
 			g.renderTooltip(font, Component.translatable("screen.sorcerers.origin.chart.tip", raceNames[hoverRace],
 					Component.translatable("attribute.sorcerers." + Attr.KEYS[hoverAttr] + ".name"),
 					Origins.RACE_START[hoverRace][hoverAttr] + (Origins.canHaveClan(hoverRace) ? Origins.CLAN_START[clan][hoverAttr]
+						: hoverRace == Origins.VESSEL ? Origins.VESSEL_ORIGIN_START[vesselOrigin][hoverAttr]
 						: hoverRace == Origins.AWAKENED_CURSE ? Origins.CURSE_TYPE_START[origin][hoverAttr] : 0), MULT_TEXT[hoverRace][hoverAttr]), mouseX, mouseY);
 		}
 	}

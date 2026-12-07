@@ -92,4 +92,19 @@ class NpcReactionsTest {
 		villain.mentorStage[MentorQuests.KUROGANE_ELITE] = MentorQuests.STAGE_ACTIVE;
 		assertNotEquals(0L, MentorQuests.onKillHostile(villain, Grade.GRADE_1) & (1L << MentorQuests.KUROGANE_ELITE));
 	}
+
+	@Test
+	void junpeiOutcomeAndKyotoReactionsWork() {
+		SorcererData redeemed = human(50, 0);
+		redeemed.setFlag(StoryFlags.JUNPEI_REDEEMED, true);
+		assertEquals("npc.sorcerers.nanami.junpei_redeemed", NpcReactions.greetingKey(Quests.NPC_NANAMI, redeemed));
+		assertEquals("npc.sorcerers.yuji.junpei_redeemed", NpcReactions.greetingKey(Quests.NPC_YUJI, redeemed));
+		assertNull(NpcReactions.greetingKey(Quests.NPC_TODO, redeemed), "NPCs sem reação ao Junpei usam fala padrão");
+
+		SorcererData fallen = human(30, 0);
+		fallen.setFlag(StoryFlags.JUNPEI_FALLEN, true);
+		assertEquals("npc.sorcerers.junpei.junpei_fallen", NpcReactions.greetingKey(Quests.NPC_JUNPEI, fallen));
+		assertEquals("npc.sorcerers.nanami.junpei_fallen", NpcReactions.greetingKey(Quests.NPC_NANAMI, fallen));
+		assertEquals("npc.sorcerers.todo.karma_high", NpcReactions.greetingKey(Quests.NPC_TODO, human(90, 0)));
+	}
 }

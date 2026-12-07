@@ -36,6 +36,7 @@ public final class QuestWorld {
 	public static final String CURSE_TAG = "sorcerers_quest_curse";
 	public static final String BOSS_TAG = "sorcerers_quest_boss";
 	public static final String MAHITO_TAG = "sorcerers_quest_mahito";
+	public static final String HANAMI_TAG = "sorcerers_quest_hanami";
 	public static final String BOARD_HUNT_TAG = "sorcerers_board_hunt";
 	public static final String BOARD_CURSE_TAG = "sorcerers_board_curse";
 	public static final String BOARD_MOD_SWIFT_TAG = "sorcerers_board_mod_swift";
@@ -60,10 +61,17 @@ public final class QuestWorld {
 	public static final double MAHITO_ARMOR = 10;
 	public static final double MAHITO_KB_RESIST = 0.7;
 	public static final double MAHITO_SPEED = 0.30;
+	// Chefe do Capítulo 3: Hanami [Grau Especial] (números em docs/BALANCEAMENTO.md).
+	public static final double HANAMI_HEALTH = 620;
+	public static final double HANAMI_DAMAGE = 16;
+	public static final double HANAMI_ARMOR = 8;
+	public static final double HANAMI_KB_RESIST = 0.8;
+	public static final double HANAMI_SPEED = 0.28;
 
 	private static final Component CURSE_NAME = Component.translatable("entity.sorcerers.quest_curse");
 	private static final Component BOSS_NAME = Component.translatable("entity.sorcerers.quest_boss");
 	private static final Component MAHITO_NAME = Component.translatable("entity.sorcerers.mahito_boss");
+	private static final Component HANAMI_NAME = Component.translatable("entity.sorcerers.hanami_boss");
 	private static final Component BOARD_HUNT_NAME = Component.translatable("entity.sorcerers.board_hunt");
 	private static final Component BOARD_REMNANT_NAME = Component.translatable("entity.sorcerers.board_remnant");
 	private static final List<Monster> REUSABLE_BOARD_MOBS = new ArrayList<>();
@@ -81,6 +89,9 @@ public final class QuestWorld {
 		if (tags.contains(MAHITO_TAG)) {
 			return Quests.TARGET_MAHITO;
 		}
+		if (tags.contains(HANAMI_TAG)) {
+			return Quests.TARGET_HANAMI;
+		}
 		if (tags.contains(BOSS_TAG)) {
 			return Quests.TARGET_BOSS;
 		}
@@ -97,7 +108,7 @@ public final class QuestWorld {
 	public static boolean isMissionMob(net.minecraft.world.entity.Entity e) {
 		Set<String> tags = e.getTags();
 		return !tags.isEmpty() && (tags.contains(CURSE_TAG) || tags.contains(BOSS_TAG) || tags.contains(MAHITO_TAG)
-				|| tags.contains(BOARD_HUNT_TAG) || tags.contains(BOARD_CURSE_TAG));
+				|| tags.contains(HANAMI_TAG) || tags.contains(BOARD_HUNT_TAG) || tags.contains(BOARD_CURSE_TAG));
 	}
 
 	private static boolean isBoardMob(Monster e) {
@@ -179,6 +190,21 @@ public final class QuestWorld {
 	public static void markArea(ServerPlayer p, SorcererData d) {
 		ServerLevel overworld = p.server.overworld();
 		com.sorcerersandcurses.world.WorldSitesData sites = com.sorcerersandcurses.world.WorldSitesData.get(overworld);
+		if (p.serverLevel() == overworld && sites.instituteBuilt
+				&& (d.quest == Quests.CH3_Q05 || d.quest == Quests.CH3_Q08 || d.quest == Quests.CH3_Q09)) {
+			int ox = d.quest == Quests.CH3_Q09 ? com.sorcerersandcurses.logic.SiteLayout.CH3_HANAMI_X
+					: (d.quest == Quests.CH3_Q08 ? com.sorcerersandcurses.logic.SiteLayout.CH3_INVASION_X
+							: com.sorcerersandcurses.logic.SiteLayout.CH3_TOURNAMENT_X);
+			int oz = d.quest == Quests.CH3_Q09 ? com.sorcerersandcurses.logic.SiteLayout.CH3_HANAMI_Z
+					: (d.quest == Quests.CH3_Q08 ? com.sorcerersandcurses.logic.SiteLayout.CH3_INVASION_Z
+							: com.sorcerersandcurses.logic.SiteLayout.CH3_TOURNAMENT_Z);
+			int x = sites.instituteX + ox;
+			int z = sites.instituteZ + oz;
+			int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+			Quests.setAnchor(d, x, y, z);
+			p.displayClientMessage(Component.translatable("message.sorcerers.area_marked", x, y, z), false);
+			return;
+		}
 		if (p.serverLevel() == overworld && sites.cityLocated && isCityQuest(d.quest)) {
 			int x = sites.cityX + com.sorcerersandcurses.logic.SiteLayout.cityQuestOffsetX(d.quest);
 			int z = sites.cityZ + com.sorcerersandcurses.logic.SiteLayout.cityQuestOffsetZ(d.quest);
@@ -249,15 +275,30 @@ public final class QuestWorld {
 		int prefY = d.questAnchorY;
 		if (spawn == Quests.SPAWN_CURSES) {
 			boolean ch2 = Quests.valid(d.quest) && Quests.get(d.quest).chapter >= 2;
-			for (int i = 0; i < count; i++) {
-				double a = i * (Math.PI * 2 / count);
+			int total = count;
+			if (d.quest == Quests.CH3_Q08) {
+				if (d.hasFlag(com.sorcerersandcurses.logic.StoryFlags.JUNPEI_REDEEMED)) {
+					p.setHealth(p.getMaxHealth());
+					d.energy = d.maxEnergy;
+					d.markSheetDirty();
+					p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+							net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 300, 0, false, true));
+					p.sendSystemMessage(Component.translatable("message.sorcerers.ch3_junpei_warning"));
+				} else if (d.hasFlag(com.sorcerersandcurses.logic.StoryFlags.JUNPEI_FALLEN)) {
+					total += 2;
+					p.sendSystemMessage(Component.translatable("message.sorcerers.ch3_junpei_ambush"));
+				}
+			}
+			for (int i = 0; i < total; i++) {
+				double a = i * (Math.PI * 2 / total);
 				CursedSpiritEntity c = spawnCurse(level, p, cx + Math.cos(a) * 4, prefY, cz + Math.sin(a) * 4, cx, cz, false);
 				if (c != null && ch2) {
-					base(c, Attributes.MAX_HEALTH, 65.0);
-					base(c, Attributes.ATTACK_DAMAGE, 8.5);
-					base(c, Attributes.ARMOR, 4.0);
+					boolean ch3 = Quests.isChapter3(d.quest);
+					base(c, Attributes.MAX_HEALTH, ch3 ? 85.0 : 65.0);
+					base(c, Attributes.ATTACK_DAMAGE, ch3 ? 10.0 : 8.5);
+					base(c, Attributes.ARMOR, ch3 ? 5.0 : 4.0);
 					c.setHealth(c.getMaxHealth());
-					com.sorcerersandcurses.player.MobGradeEvents.assign(c, Grade.GRADE_2, false);
+					com.sorcerersandcurses.player.MobGradeEvents.assign(c, ch3 && i % 3 == 0 ? Grade.GRADE_1 : Grade.GRADE_2, false);
 				}
 			}
 			p.displayClientMessage(Component.translatable("message.sorcerers.curses_appear"), true);
@@ -270,6 +311,9 @@ public final class QuestWorld {
 		} else if (spawn == Quests.SPAWN_MAHITO) {
 			spawnMahito(level, p, cx, prefY, cz);
 			p.displayClientMessage(Component.translatable("message.sorcerers.mahito_appears"), true);
+		} else if (spawn == Quests.SPAWN_HANAMI) {
+			spawnHanami(level, p, cx, prefY, cz);
+			p.displayClientMessage(Component.translatable("message.sorcerers.hanami_appears"), true);
 		}
 	}
 
@@ -307,6 +351,26 @@ public final class QuestWorld {
 		base(h, Attributes.ARMOR, MAHITO_ARMOR);
 		base(h, Attributes.KNOCKBACK_RESISTANCE, MAHITO_KB_RESIST);
 		base(h, Attributes.MOVEMENT_SPEED, MAHITO_SPEED);
+		h.setHealth(h.getMaxHealth());
+		com.sorcerersandcurses.player.MobGradeEvents.assign(h, Grade.SPECIAL, false);
+		level.addFreshEntity(h);
+		QuestBossBars.track(h);
+		return h;
+	}
+
+	/** Invoca o chefe do Capítulo 3 (Hanami — Grau Especial, com Raízes, Feixe Floral e Domínio inimigo). */
+	public static CursedSpiritEntity spawnHanami(ServerLevel level, ServerPlayer target, double x, int preferredY, double z) {
+		CursedSpiritEntity h = spawnTagged(level, target, x, preferredY, z, x, z, 4,
+				HANAMI_TAG, HANAMI_NAME, true, CursedSpiritEntity.VARIANT_HANAMI);
+		if (h == null) {
+			return null;
+		}
+		base(h, Attributes.MAX_HEALTH, HANAMI_HEALTH);
+		base(h, Attributes.ATTACK_DAMAGE, HANAMI_DAMAGE);
+		base(h, Attributes.ARMOR, HANAMI_ARMOR);
+		base(h, Attributes.SCALE, 1.35);
+		base(h, Attributes.KNOCKBACK_RESISTANCE, HANAMI_KB_RESIST);
+		base(h, Attributes.MOVEMENT_SPEED, HANAMI_SPEED);
 		h.setHealth(h.getMaxHealth());
 		com.sorcerersandcurses.player.MobGradeEvents.assign(h, Grade.SPECIAL, false);
 		level.addFreshEntity(h);

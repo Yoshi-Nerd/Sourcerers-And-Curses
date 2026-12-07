@@ -236,4 +236,18 @@ if __name__ == "__main__":
     build_human_npc("npc_nezumi.png", (236, 210, 194, 255), (104, 62, 132, 255), (130, 84, 162, 255),
                     (48, 40, 60, 255), (28, 26, 36, 255), (96, 44, 140, 255), (200, 168, 60, 255),
                     (220, 190, 60, 255), hood_col=(84, 40, 120, 255))
-    print("Generated 16 NPC skins (13 da Escola Jujutsu + 3 renegados) in", OUT_DIR)
+    # 16: Aoi Todo — cabelo preto em coque, faixa clara/uniforme de Kyoto, físico imponente
+    build_human_npc("npc_todo.png", (220, 180, 148, 255), (24, 24, 28, 255), (42, 42, 48, 255),
+                    (46, 36, 44, 255), (30, 24, 30, 255), (186, 56, 56, 255), gold, (48, 36, 32, 255))
+    # 17: Mai Zenin — cabelo verde-escuro curto, uniforme escuro de Kyoto com detalhe carmesim
+    build_human_npc("npc_mai.png", (236, 206, 184, 255), (28, 56, 44, 255), (42, 76, 60, 255),
+                    (32, 28, 40, 255), (22, 20, 30, 255), (156, 46, 68, 255), gold, (152, 122, 58, 255))
+    # 18: Noritoshi Kamo — cabelo preto penteado, uniforme tradicional de Kyoto com detalhes carmesim
+    build_human_npc("npc_kamo.png", (232, 202, 178, 255), (26, 24, 30, 255), (44, 40, 48, 255),
+                    (52, 32, 40, 255), (32, 22, 28, 255), (168, 34, 44, 255), gold, (60, 44, 42, 255),
+                    high_collar=True)
+    # 19: Kasumi Miwa — cabelo azul-claro com franja reta, terno azul-marinho de Kyoto e gravata clara
+    build_human_npc("npc_miwa.png", (238, 212, 192, 255), (118, 176, 224, 255), (146, 200, 242, 255),
+                    (32, 42, 68, 255), (24, 32, 54, 255), (110, 170, 226, 255), (224, 232, 244, 255),
+                    (74, 134, 198, 255))
+    print("Generated 20 NPC skins (13 Escola + 3 renegados + 4 Kyoto) in", OUT_DIR)

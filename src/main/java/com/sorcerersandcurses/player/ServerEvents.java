@@ -74,11 +74,13 @@ public final class ServerEvents {
 			Entity attacker = source.getEntity();
 			if (attacker instanceof ServerPlayer player && attacker != entity) {
 				PlayerSorcerer.onCombatHit(player, true);
-				// Maestria do reforço: golpes corpo a corpo reforçados em alvos hostis.
-				if (source.getDirectEntity() == player && entity instanceof Enemy) {
+				// Maestria do reforço: golpes corpo a corpo reforçados em alvos hostis ou PvP.
+				if (source.getDirectEntity() == player
+						&& (entity instanceof Enemy || (entity instanceof net.minecraft.world.entity.player.Player op && player.canHarmPlayer(op)))) {
 					SorcererData d = SorcererAttachments.get(player);
 					if (d.reinforcing && !d.resolvingTechnique) {
-						PlayerTechniques.grantMastery(player, Techniques.REINFORCE, Techniques.xpPerHit(Techniques.REINFORCE));
+						boolean pvp = entity instanceof ServerPlayer || entity instanceof com.sorcerersandcurses.quest.SparringEntity;
+						PlayerTechniques.grantMastery(player, Techniques.REINFORCE, Techniques.xpPerHit(Techniques.REINFORCE), pvp);
 						com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.REINFORCE_HIT,
 								com.sorcerersandcurses.logic.Quests.ANY);
 						com.sorcerersandcurses.quest.QuestEvents.onMentorReinforceHit(player, d);
@@ -101,15 +103,6 @@ public final class ServerEvents {
 				}
 			}
 			return InteractionResult.PASS;
-		});
-
-		// Braço-Lâmina: a mão principal virou lâmina e não usa itens.
-		UseItemCallback.EVENT.register((player, world, hand) -> {
-			if (hand == InteractionHand.MAIN_HAND && !world.isClientSide() && player instanceof ServerPlayer sp
-					&& SorcererAttachments.get(sp).bladeArm) {
-				return InteractionResultHolder.fail(player.getItemInHand(hand));
-			}
-			return InteractionResultHolder.pass(player.getItemInHand(hand));
 		});
 
 		ServerLifecycleEvents.SERVER_STARTED.register(com.sorcerersandcurses.world.WorldSites::onServerStarted);

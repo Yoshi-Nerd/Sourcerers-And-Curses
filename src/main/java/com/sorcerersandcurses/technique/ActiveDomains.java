@@ -137,7 +137,7 @@ public final class ActiveDomains {
 			e.level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55f, 1.35f);
 			broadcastDomainMessage(e.level, e.x, e.z, radius + 16,
 					Component.translatable("message.sorcerers.domain_expanded",
-							player.getDisplayName(), Component.translatable("domain.sorcerers." + Origins.INNATE_KEYS[e.innate])));
+							player.getDisplayName(), domainName(e.innate)));
 			PlayerTechniques.grantMastery(player, Techniques.DOMAIN_EXPANSION, 10);
 			return true;
 		}
@@ -154,7 +154,7 @@ public final class ActiveDomains {
 		e.level = level;
 		e.ownerUuid = owner != null ? owner.getUUID() : null;
 		e.ownerEntityId = owner != null ? owner.getId() : -1;
-		e.innate = Origins.hasInnate(innate) ? innate : Origins.VOTIVE_FLAME;
+		e.innate = (innate == DomainLogic.BOSS_DOMAIN_MAHITO || Origins.hasInnate(innate)) ? innate : Origins.DISASTER_FLAMES;
 		e.x = x;
 		e.y = y;
 		e.z = z;
@@ -421,96 +421,83 @@ public final class ActiveDomains {
 		}
 	}
 
-	/** Os 15 acertos garantidos originais (1 por família inata). */
+	private static Component domainName(byte innate) {
+		if (innate == DomainLogic.BOSS_DOMAIN_MAHITO) {
+			return Component.translatable("domain.sorcerers.mahito_boss");
+		}
+		return Component.translatable("domain.sorcerers." + Origins.INNATE_KEYS[Math.max(0, Math.min(Origins.INNATE_COUNT - 1, innate))]);
+	}
+
+	/** Os 11 acertos garantidos das famílias canônicas + chefe Mahito. */
 	private static void applyFamilySureHit(Entry e, ServerPlayer owner, SorcererData ownerData, LivingEntity target, long now) {
 		float dmg = e.damage;
 		switch (e.innate) {
-			case Origins.GREY_THREADS -> {
-				// Tear do Silêncio Cinzento: cortes inevitáveis + imobilização breve
-				dealSureHit(e, owner, ownerData, target, dmg * 1.05f);
-				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, true));
-			}
-			case Origins.VOTIVE_FLAME -> {
-				// Fornalha do Voto Ardente: combustão contínua + dano de fogo alto
-				target.igniteForSeconds(3f);
-				dealSureHit(e, owner, ownerData, target, dmg * 1.15f);
-			}
-			case Origins.IRON_SEEDS -> {
-				// Jardim das Lanças de Ferro: estacas perfurantes + fraqueza
-				dealSureHit(e, owner, ownerData, target, dmg * 1.10f);
-				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 1, false, true));
-			}
-			case Origins.FUNERAL_BELL -> {
-				// Campanário do Dobrar Final: silêncio + pulso sônico
+			case Origins.CURSED_SPEECH -> {
+				// Fala Amaldiçoada: silêncio + pulso sônico garantido
 				InnateTechniques.silence(target, 30, now);
 				dealSureHit(e, owner, ownerData, target, dmg * 0.95f);
 			}
-			case Origins.BROKEN_MIRROR -> {
-				// Câmara dos Cem Reflexos: cegueira/desorientação + cortes de vidro
+			case Origins.PROJECTION -> {
+				// Câmara dos 24 Quadros: congelamento em quadro + golpes velozes
+				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 4, false, true));
+				dealSureHit(e, owner, ownerData, target, dmg * 1.08f);
+			}
+			case Origins.LIMITLESS -> {
+				// Vazio Ilimitado: sobrecarga sensorial severa + dano garantido
+				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 4, false, true));
 				target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0, false, true));
-				dealSureHit(e, owner, ownerData, target, dmg * 1.0f);
+				dealSureHit(e, owner, ownerData, target, dmg * 1.05f);
 			}
-			case Origins.ASH_TIDE -> {
-				// Costa das Cinzas Imóveis: sufocamento (Wither + Lentidão)
+			case Origins.BLOOD_MANIPULATION -> {
+				// Santuário Carmesim: sangramento contínuo + perfuração
 				target.addEffect(new MobEffectInstance(MobEffects.WITHER, 35, 1, false, true));
-				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, true));
-				dealSureHit(e, owner, ownerData, target, dmg * 0.90f);
+				dealSureHit(e, owner, ownerData, target, dmg * 1.05f);
 			}
-			case Origins.HOWLING_WIND -> {
-				// Olho da Tormenta Branca: empuxo para cima e corte de vento
-				Vec3 v = target.getDeltaMovement();
-				target.setDeltaMovement(v.x * 0.4, 0.38, v.z * 0.4);
-				target.hurtMarked = true;
-				dealSureHit(e, owner, ownerData, target, dmg * 1.0f);
-			}
-			case Origins.CRIMSON_THUNDER -> {
-				// Altar do Raio Carmesim: descargas elétricas de alto impacto
-				dealSureHit(e, owner, ownerData, target, dmg * 1.20f);
-				PlayerTechniques.fx(e.level, FxPayload.SPARK, target.getX(), target.getY(0.6), target.getZ());
-			}
-			case Origins.PERPETUAL_FROST -> {
-				// Santuário do Inverno Eterno: congelamento severo + dano glacial
-				target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze() + 40, target.getTicksFrozen() + 60));
-				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 3, false, true));
-				dealSureHit(e, owner, ownerData, target, dmg * 0.95f);
-			}
-			case Origins.ANCIENT_STONE -> {
-				// Monólito da Serra Primordial: gravidade esmagadora
-				Vec3 v = target.getDeltaMovement();
-				target.setDeltaMovement(0, Math.min(v.y, -0.45), 0);
-				target.hurtMarked = true;
-				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3, false, true));
+			case Origins.STRAW_DOLL -> {
+				// Palco da Ressonância: crava e ressoa dano espiritual
+				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 1, false, true));
 				dealSureHit(e, owner, ownerData, target, dmg * 1.10f);
 			}
-			case Origins.HUNGRY_ROOTS -> {
-				// Bosque da Raiz Voraz: aprisiona e drena vida para o dono
+			case Origins.SHRINE -> {
+				// Santuário Malevolente: chuva implacável de Desmantelar e Clivar
+				dealSureHit(e, owner, ownerData, target, dmg * 1.25f);
+				PlayerTechniques.fx(e.level, FxPayload.IMPACT, target.getX(), target.getY(0.6), target.getZ());
+			}
+			case Origins.RATIO -> {
+				// Corte da Proporção: acertos críticos nos pontos 7:3 + quebra de guarda
+				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 2, false, true));
+				dealSureHit(e, owner, ownerData, target, dmg * 1.15f);
+			}
+			case Origins.CONSTRUCTION -> {
+				// Forja da Matéria: saraivada perfurante de metal construído
+				dealSureHit(e, owner, ownerData, target, dmg * 1.08f);
+				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
+			}
+			case Origins.BOOGIE_WOOGIE -> {
+				// Palco da Troca: desorientação de giro + golpe inevitável
+				target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
+				target.setYRot(target.getYRot() + 120f);
+				dealSureHit(e, owner, ownerData, target, dmg * 1.05f);
+			}
+			case Origins.DISASTER_FLAMES -> {
+				// Monte do Caixão de Ferro: combustão contínua + calor vulcânico alto
+				target.igniteForSeconds(3f);
+				dealSureHit(e, owner, ownerData, target, dmg * 1.18f);
+			}
+			case Origins.DISASTER_PLANTS -> {
+				// Jardim Brilhante: raízes + fraqueza + drenagem vital
 				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 4, false, true));
+				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 1, false, true));
 				dealSureHit(e, owner, ownerData, target, dmg * 0.95f);
 				if (owner != null && owner.isAlive()) {
 					owner.heal(1.5f);
 				}
 			}
-			case Origins.MUTABLE_FORM -> {
-				// Crisálida das Mil Formas: dano espiritual direto + enfraquecimento
+			case DomainLogic.BOSS_DOMAIN_MAHITO -> {
+				// Auto-Encarnação da Perfeição (Mahito): dano espiritual + Wither e fraqueza
+				target.addEffect(new MobEffectInstance(MobEffects.WITHER, 35, 1, false, true));
 				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 35, 2, false, true));
 				dealSureHit(e, owner, ownerData, target, dmg * 1.15f);
-			}
-			case Origins.EXCHANGE -> {
-				// Tabuleiro da Inversão: desorienta posição e desfere golpe inevitável
-				target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-				target.setYRot(target.getYRot() + 120f);
-				dealSureHit(e, owner, ownerData, target, dmg * 1.05f);
-			}
-			case Origins.VENOM_MIASMA -> {
-				// Pântano do Miasma Puro: veneno concentrado + corrosão
-				target.addEffect(new MobEffectInstance(MobEffects.POISON, 50, 2, false, true));
-				dealSureHit(e, owner, ownerData, target, dmg * 0.95f);
-			}
-			case Origins.CONTAGIOUS_FEVER -> {
-				// Enfermaria do Delírio Rubro: febre debilitante (Náusea + Fraqueza + Wither)
-				target.addEffect(new MobEffectInstance(MobEffects.WITHER, 40, 1, false, true));
-				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 2, false, true));
-				dealSureHit(e, owner, ownerData, target, dmg * 0.95f);
 			}
 			default -> dealSureHit(e, owner, ownerData, target, dmg);
 		}

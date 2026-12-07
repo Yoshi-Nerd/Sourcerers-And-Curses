@@ -43,7 +43,8 @@ public final class CursedSpiritEntity extends Monster {
 	public static final int VARIANT_ELITE = 1;
 	public static final int VARIANT_FINGER_BEARER = 2;
 	public static final int VARIANT_MAHITO = 3;
-	public static final int VARIANT_COUNT = 4;
+	public static final int VARIANT_HANAMI = 4;
+	public static final int VARIANT_COUNT = 5;
 
 	private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(
 			CursedSpiritEntity.class, EntityDataSerializers.INT);
@@ -148,6 +149,11 @@ public final class CursedSpiritEntity extends Monster {
 			tryExpandMahitoDomain(sl);
 			return;
 		}
+		// Hanami expande seu Domínio (Jardim Brilhante) quando abaixo de 45% de vida!
+		if (v == VARIANT_HANAMI && domainCooldown <= 0 && getHealth() <= getMaxHealth() * 0.45f && distSq <= 256.0) {
+			tryExpandHanamiDomain(sl);
+			return;
+		}
 		if (telegraphTicks > 0) {
 			telegraphTicks--;
 			if (telegraphTicks == 0) {
@@ -164,18 +170,39 @@ public final class CursedSpiritEntity extends Monster {
 			specialCooldown = 95;
 			addEffect(new MobEffectInstance(MobEffects.GLOWING, 16, 0, false, false));
 			sl.playSound(null, blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.55f, 1.6f);
-		} else if ((v == VARIANT_FINGER_BEARER || v == VARIANT_MAHITO) && distSq <= 256.0) {
-			telegraphTicks = v == VARIANT_MAHITO ? 14 : 16;
-			specialCooldown = v == VARIANT_MAHITO ? 85 : 100;
+		} else if ((v == VARIANT_FINGER_BEARER || v == VARIANT_MAHITO || v == VARIANT_HANAMI) && distSq <= 256.0) {
+			telegraphTicks = v == VARIANT_MAHITO ? 14 : (v == VARIANT_HANAMI ? 15 : 16);
+			specialCooldown = v == VARIANT_MAHITO ? 85 : (v == VARIANT_HANAMI ? 80 : 100);
 			addEffect(new MobEffectInstance(MobEffects.GLOWING, 20, 0, false, false));
 			sl.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 0.55f, 1.5f);
 		}
 	}
 
+	/** Expande o Domínio inimigo de Hanami (abaixo de 45% HP), ativando defesa de Barreira Simples e Choque. */
+	public boolean tryExpandHanamiDomain(ServerLevel sl) {
+		long now = sl.getGameTime();
+		ActiveDomains.Entry e = ActiveDomains.expandEntityOrTest(sl, this, Origins.DISASTER_PLANTS,
+				getX(), getY(), getZ(), 16f, 220, 6.0f, 5.0f, now);
+		domainCooldown = 380;
+		if (e == null) {
+			return false;
+		}
+		sl.playSound(null, blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.8f, 0.7f);
+		Component msg = Component.translatable("message.sorcerers.hanami_domain");
+		java.util.List<ServerPlayer> players = sl.players();
+		for (int i = 0, n = players.size(); i < n; i++) {
+			ServerPlayer p = players.get(i);
+			if (p.distanceToSqr(this) <= 36.0 * 36.0) {
+				p.sendSystemMessage(msg);
+			}
+		}
+		return true;
+	}
+
 	/** Expande o Domínio inimigo de Mahito (Auto-Encarnação da Perfeição), ativando defesa de Barreira Simples e Choque. */
 	public boolean tryExpandMahitoDomain(ServerLevel sl) {
 		long now = sl.getGameTime();
-		ActiveDomains.Entry e = ActiveDomains.expandEntityOrTest(sl, this, Origins.MUTABLE_FORM,
+		ActiveDomains.Entry e = ActiveDomains.expandEntityOrTest(sl, this, com.sorcerersandcurses.logic.DomainLogic.BOSS_DOMAIN_MAHITO,
 				getX(), getY(), getZ(), 14f, 200, 5.5f, 4.5f, now);
 		domainCooldown = 360;
 		if (e == null) {
@@ -196,6 +223,21 @@ public final class CursedSpiritEntity extends Monster {
 	private void unleashSpecial(ServerLevel sl, LivingEntity target, int v) {
 		double distSq = distanceToSqr(target);
 		float atk = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+		if (v == VARIANT_HANAMI) {
+			// Raízes Amaldiçoadas (curta distância: enraizamento + impacto) ou Feixe do Botão Floral (longa distância)
+			if (distSq <= 42.25) {
+				PlayerTechniques.fx(sl, FxPayload.AURA_SLAM, target.getX(), target.getY(0.3), target.getZ());
+				sl.playSound(null, target.blockPosition(), SoundEvents.WOOD_BREAK, SoundSource.HOSTILE, 0.95f, 0.6f);
+				target.hurt(damageSources().mobAttack(this), atk * 1.25f);
+				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3, false, true));
+			} else if (distSq <= 324.0 && hasLineOfSight(target)) {
+				PlayerTechniques.fx(sl, FxPayload.EXORCISE, target.getX(), target.getY(0.6), target.getZ());
+				sl.playSound(null, blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.85f, 0.7f);
+				target.hurt(damageSources().indirectMagic(this, this), atk * 1.15f);
+				target.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0, false, true));
+			}
+			return;
+		}
 		if (v == VARIANT_MAHITO) {
 			// Transfiguração Ociosa: impacto sombrio que corrói alma (Wither I + Lentidão I)
 			PlayerTechniques.fx(sl, FxPayload.EXORCISE, target.getX(), target.getY(0.6), target.getZ());

@@ -94,8 +94,10 @@ public final class PulseEntity extends Projectile {
 		Entity owner = getOwner();
 		DamageSource source = damageSources().mobProjectile(this, owner instanceof LivingEntity le ? le : null);
 		boolean hurt = target.hurt(source, damage);
-		if (hurt && owner instanceof ServerPlayer player && target instanceof Enemy) {
-			PlayerTechniques.grantMastery(player, Techniques.PULSE, Techniques.xpPerHit(Techniques.PULSE));
+		if (hurt && owner instanceof ServerPlayer player
+				&& (target instanceof Enemy || (target instanceof net.minecraft.world.entity.player.Player op && player.canHarmPlayer(op)))) {
+			boolean pvp = target instanceof ServerPlayer || target instanceof com.sorcerersandcurses.quest.SparringEntity;
+			PlayerTechniques.grantMastery(player, Techniques.PULSE, Techniques.xpPerHit(Techniques.PULSE), pvp);
 		}
 		if (hurt && owner instanceof ServerPlayer player && target instanceof LivingEntity living) {
 			OriginRules.onPulseHit(player, living, damage); // Caçador e Artilheiro

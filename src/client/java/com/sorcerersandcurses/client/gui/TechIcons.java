@@ -43,4 +43,11 @@ public final class TechIcons {
 		draw(g, tech, x, y, size);
 		g.setColor(1f, 1f, 1f, 1f);
 	}
+
+	/** Versão apagada do ícone passivo (bloqueado na árvore da técnica). */
+	public static void drawPassiveDim(GuiGraphics g, int innate, int x, int y, int size, float bright) {
+		g.setColor(bright, bright, bright, 1f);
+		drawPassive(g, innate, x, y, size);
+		g.setColor(1f, 1f, 1f, 1f);
+	}
 }

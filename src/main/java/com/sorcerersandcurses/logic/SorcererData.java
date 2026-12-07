@@ -42,8 +42,20 @@ public final class SorcererData {
 	public int stamina = Stamina.BASE_MAX;
 	/** Técnicas conhecidas (bit = id em Techniques). Fundamentos sempre ligados. */
 	public int knownTechniques = Techniques.FUNDAMENTALS;
-	/** Técnica em cada slot (Z, X, C, V); Techniques.NONE = vazio. */
-	public final byte[] slots = {Techniques.PULSE, Techniques.DIVERGENT_FIST, Techniques.NONE, Techniques.NONE};
+	/** Técnica em cada slot (Barra 1: Z, X, C, V; Barra 2: Z, X, C, V); Techniques.NONE = vazio. */
+	public final short[] slots = {
+			Techniques.PULSE, Techniques.DIVERGENT_FIST, Techniques.NONE, Techniques.NONE,
+			Techniques.NONE, Techniques.NONE, Techniques.NONE, Techniques.NONE
+	};
+	/** Barra de slots ativa (0 ou 1). */
+	public byte activeBar;
+	/** Árvore da técnica inata ativa (bitmask de nós desbloqueados; bit 0 = habilidade inicial). */
+	public int techniqueTreeMask = 1;
+	/** Máscara da árvore por família inata (preserva desbloqueios ao trocar pelo Pergaminho). */
+	public final short[] techniqueTreeMasks = new short[Origins.INNATE_COUNT];
+	{
+		java.util.Arrays.fill(techniqueTreeMasks, (short) 1);
+	}
 	/** XP de maestria por técnica. */
 	public final int[] masteryXp = new int[Techniques.COUNT];
 	/** Missões (Fase 4): ativa (Quests.NONE = nenhuma), contador por objetivo e concluídas (bit = índice). */
@@ -179,10 +191,8 @@ public final class SorcererData {
 	public long counterUntil;
 	/** Fios: dano em alvo ligado se espalha para os outros ligados. */
 	public long shareUntil;
-	/** Sementes de Ferro: próximo soco planta semente; Punho de Ferro; Espinhos. */
-	public long seedPrimedUntil;
+	/** Construção: bônus corpo a corpo com arma reforçada. */
 	public long ironFistUntil;
-	public long thornsUntil;
 	/** Punho Ressonante: críticos seguidos. */
 	public int critChain;
 	/** Arsenal: ferramentas diferentes usadas (bits) e até quando contam. */
@@ -191,30 +201,30 @@ public final class SorcererData {
 	/** Último aviso de ferramenta sem grau (para não repetir a cada golpe). */
 	public long toolWarnTick = -1000;
 
-	// Feedback v3: famílias novas, passivos e origens de maldição
-	/** Trovão Carmesim (passivo Carga Estática): o próximo golpe corpo a corpo até este tick causa +50%. */
-	public long staticUntil;
-	/** Geada Perpétua: Armadura de Gelo (atacantes ficam lentos). */
-	public long frostArmorUntil;
-	/** Pedra Ancestral: Pele de Pedra (−30% de dano, sem empurrão). */
+	// Estados de técnicas canônicas e passivos
+	/** Pedra / Barreira / Armadura (Pele de Pedra: −30% dano, sem empurrão). */
 	public long stoneSkinUntil;
-	/** Último dano recebido (passivo da Pedra: o primeiro golpe depois de 10 s calmos −50%). */
+	/** Último dano recebido (em combate). */
 	public long lastHurtTick = -10000;
-	/** Miasma Venenoso (passivo Glândulas de Veneno): golpes corpo a corpo desde o último acúmulo. */
-	public int venomHits;
-	/** Forma Mutável: Braço-Lâmina ligado. */
-	public boolean bladeArm;
-	/** Forma Mutável: Corpo Absorvente até este tick e o dano guardado para o próximo golpe. */
-	public long absorbUntil;
-	public float absorbed;
-	/** Troca: Engodo (o próximo golpe é crítico garantido) até este tick. */
+	/** Boogie Woogie: Engodo (próximo golpe crítico garantido) até este tick. */
 	public long feintUntil;
-	/** Troca (passivo Fuga Instintiva): pronta de novo neste tick. */
+	/** Boogie Woogie (passivo Fuga Instintiva): pronta de novo neste tick. */
 	public long escapeReadyAt;
-	/** Vento Uivante: sem dano de queda até este tick (Corrente Ascendente). */
-	public long featherUntil;
-	/** Vulcão: tick em que começou a exposição ao fogo atual (-1 = fora do fogo). */
+	/** Fala Amaldiçoada (Durma!): dormindo até este tick; acorda ao receber dano. Só em memória. */
+	public long sleepUntil;
+	public long sleepImmuneUntil;
+	/** Boogie Woogie: acúmulos de Ritmo e validade. Só em memória. */
+	public int bwRhythm;
+	public long bwRhythmUntil;
+	/** Projeção: Quadros e validade; Sangue: sangue comprimido até. Só em memória. */
+	public int projFrames;
+	public long projFramesUntil;
+	public long bloodChargedUntil;
+	/** Vulcão (Desastre): tick em que começou a exposição ao fogo atual (-1 = fora do fogo). */
 	public long fireExposedSince = -1;
+	/** PvP Diminishing Returns por categoria de controle (CrowdControlLogic), só em memória. */
+	public final byte[] ccDrStage = new byte[CrowdControlLogic.CAT_COUNT];
+	public final long[] ccDrResetAt = new long[CrowdControlLogic.CAT_COUNT];
 
 	/** Tick (do servidor) em que o estado de combate termina. */
 	public long combatUntil;
@@ -396,23 +406,23 @@ public final class SorcererData {
 		reflectAllUntil = 0;
 		counterUntil = 0;
 		shareUntil = 0;
-		seedPrimedUntil = 0;
 		ironFistUntil = 0;
-		thornsUntil = 0;
 		critChain = 0;
 		arsenalMask = 0;
 		arsenalUntil = 0;
-		staticUntil = 0;
-		frostArmorUntil = 0;
 		stoneSkinUntil = 0;
 		lastHurtTick = -10000;
-		bladeArm = false;
-		absorbUntil = 0;
-		absorbed = 0f;
 		feintUntil = 0;
 		escapeReadyAt = 0;
-		featherUntil = 0;
+		sleepUntil = 0;
+		sleepImmuneUntil = 0;
+		bwRhythm = 0;
+		bwRhythmUntil = 0;
+		projFrames = 0;
+		projFramesUntil = 0;
+		bloodChargedUntil = 0;
 		fireExposedSince = -1;
+		CrowdControlLogic.reset(this);
 	}
 
 	/** Copia os campos persistentes de outro objeto (usado pelo comando de reset e testes). */
@@ -440,6 +450,9 @@ public final class SorcererData {
 		stamina = o.stamina;
 		knownTechniques = o.knownTechniques;
 		System.arraycopy(o.slots, 0, slots, 0, slots.length);
+		activeBar = o.activeBar;
+		techniqueTreeMask = o.techniqueTreeMask;
+		System.arraycopy(o.techniqueTreeMasks, 0, techniqueTreeMasks, 0, techniqueTreeMasks.length);
 		System.arraycopy(o.masteryXp, 0, masteryXp, 0, masteryXp.length);
 		quest = o.quest;
 		System.arraycopy(o.questProgress, 0, questProgress, 0, questProgress.length);

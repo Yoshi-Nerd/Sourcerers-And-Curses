@@ -49,7 +49,9 @@ class SiteLayoutTest {
 	void safeZoneAndCardinalDirectionsWork() {
 		assertTrue(SiteLayout.insideInstitute(100, 100, 100, 100));
 		assertTrue(SiteLayout.insideInstitute(144, 56, 100, 100));
-		assertFalse(SiteLayout.insideInstitute(145, 100, 100, 100));
+		assertTrue(SiteLayout.insideInstitute(145, 100, 100, 100), "Pista de Corrida acoplada a Leste");
+		assertFalse(SiteLayout.insideInstitute(55, 100, 100, 100), "Oeste fora dos muros");
+		assertFalse(SiteLayout.insideInstitute(100 + SiteLayout.TRACK_MAX_X + 1, 100, 100, 100), "Leste fora da Pista");
 		assertEquals(0, SiteLayout.cardinalIndex(0, -10), "Norte");
 		assertEquals(1, SiteLayout.cardinalIndex(10, -10), "Nordeste");
 		assertEquals(2, SiteLayout.cardinalIndex(10, 0), "Leste");

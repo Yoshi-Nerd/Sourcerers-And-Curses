@@ -76,8 +76,7 @@ public final class QuestGameTests implements FabricGameTest {
 		check(megumi != null, "Megumi chega");
 		QuestEvents.talk(p, megumi);
 		check(Quests.objectiveType(d) == Quests.TALK, "escolha de Karma da Megumi segura a conversa");
-		check(QuestEvents.handleDialogChoice(p, d, com.sorcerersandcurses.logic.DialogChoices.MEGUMI_CIVILIANS,
-				com.sorcerersandcurses.logic.DialogChoices.A), "escolha da Megumi");
+		check(chooseNear(p, d, megumi, com.sorcerersandcurses.logic.DialogChoices.MEGUMI_CIVILIANS), "escolha da Megumi");
 		check(Quests.objectiveType(d) == Quests.REACH && d.questAnchorSet, "área marcada");
 		BlockPos here = p.blockPosition();
 		Quests.setAnchor(d, here.getX(), here.getY(), here.getZ());
@@ -175,8 +174,7 @@ public final class QuestGameTests implements FabricGameTest {
 		// 2. Chefe Mahito com Expansão de Domínio inimiga + conclusão de ch2_q10
 		check(QuestEvents.start(p, d, Quests.CH2_Q10, true), "inicia ch2_q10");
 		QuestEvents.talk(p, nanami);
-		check(QuestEvents.handleDialogChoice(p, d, com.sorcerersandcurses.logic.DialogChoices.NANAMI_MAHITO,
-				com.sorcerersandcurses.logic.DialogChoices.A), "escolha da Nanami antes de Mahito");
+		check(chooseNear(p, d, nanami, com.sorcerersandcurses.logic.DialogChoices.NANAMI_MAHITO), "escolha da Nanami antes de Mahito");
 		BlockPos here = helper.absolutePos(new BlockPos(4, 2, 4));
 		Quests.setAnchor(d, here.getX(), here.getY(), here.getZ());
 		p.teleportTo(here.getX() + 0.5, here.getY(), here.getZ() + 0.5);
@@ -215,5 +213,83 @@ public final class QuestGameTests implements FabricGameTest {
 		principal.discard();
 		p.server.getPlayerList().remove(p);
 		helper.succeed();
+	}
+
+	/** Bloco 3: Intercâmbio de Kyoto (duelo com Todo, aviso de Junpei em ch3_q08, chefe Hanami + Domínio e Promoção Grau 1). */
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void chapter3KyotoHanamiAndGrade1(GameTestHelper helper) {
+		ServerPlayer p = player(helper);
+		SorcererData d = SorcererAttachments.get(p);
+		d.setFlag(StoryFlags.ORIGIN_CHOSEN, true);
+		d.setFlag(StoryFlags.CE_UNLOCKED, true);
+		d.setFlag(StoryFlags.CHAPTER_1_COMPLETED, true);
+		d.setFlag(StoryFlags.CHAPTER_2_COMPLETED, true);
+		d.setFlag(StoryFlags.JUNPEI_ARC_COMPLETED, true);
+		d.setFlag(StoryFlags.JUNPEI_REDEEMED, true);
+		Progression.setLevel(d, 30);
+		Progression.setGrade(d, Grade.GRADE_2);
+
+		// 1. Duelo canônico contra Aoi Todo (ch3_q07)
+		check(QuestEvents.start(p, d, Quests.CH3_Q07, true), "inicia ch3_q07");
+		QuestNpcEntity todo = QuestWorld.findNpc(p, Quests.NPC_TODO);
+		check(todo != null, "Aoi Todo spawnado para ch3_q07");
+		QuestEvents.talk(p, todo);
+		check(Quests.objectiveType(d) == Quests.SPARRING_WIN, "objetivo agora é vencer sparring contra Todo");
+		check(SparringEvents.start(p, Quests.NPC_TODO), "inicia sparring com Todo");
+		List<SparringEntity> spars = helper.getLevel().getEntitiesOfClass(SparringEntity.class,
+				p.getBoundingBox().inflate(16), e -> e.isOpponent(p));
+		check(spars.size() == 1, "um parceiro Todo ativo");
+		SparringEvents.onSparringWon(p, spars.get(0));
+		check(Quests.isDone(d, Quests.CH3_Q07), "vencer sparring com Todo conclui ch3_q07");
+
+		// 2. Chefe Hanami com Expansão de Domínio inimiga + conclusão de ch3_q09
+		check(QuestEvents.start(p, d, Quests.CH3_Q09, true), "inicia ch3_q09");
+		QuestEvents.talk(p, todo);
+		BlockPos here = helper.absolutePos(new BlockPos(4, 2, 4));
+		Quests.setAnchor(d, here.getX(), here.getY(), here.getZ());
+		p.teleportTo(here.getX() + 0.5, here.getY(), here.getZ() + 0.5);
+		QuestEvents.periodic(p, d);
+		List<com.sorcerersandcurses.technique.CursedSpiritEntity> hanamis = helper.getLevel().getEntitiesOfClass(
+				com.sorcerersandcurses.technique.CursedSpiritEntity.class, new AABB(here).inflate(10),
+				h -> h.getTags().contains(QuestWorld.HANAMI_TAG));
+		check(hanamis.size() == 1, "Hanami spawnado: " + hanamis.size());
+		com.sorcerersandcurses.technique.CursedSpiritEntity hanami = hanamis.get(0);
+		try {
+			check(hanami.getMaxHealth() >= QuestWorld.HANAMI_HEALTH - 0.1, "Hanami tem vida de chefe");
+			check(hanami.tryExpandHanamiDomain(helper.getLevel()), "Hanami expande Domínio inimigo");
+			check(com.sorcerersandcurses.technique.ActiveDomains.count() > 0, "Domínio de Hanami ativo");
+			hanami.hurt(p.damageSources().playerAttack(p), Float.MAX_VALUE);
+			check(!hanami.isAlive(), "Hanami derrotado");
+			check(Quests.isDone(d, Quests.CH3_Q09), "ch3_q09 concluída");
+		} finally {
+			com.sorcerersandcurses.technique.ActiveDomains.clear();
+			QuestBossBars.untrack(hanami);
+		}
+
+		// 3. Promoção a Grau 1 entrega Ienes + Fama + flag CHAPTER_3_COMPLETED
+		check(QuestEvents.start(p, d, Quests.CH3_PROMOTION, true), "inicia promoção Grau 1");
+		int yenBefore = d.yen;
+		int fameBefore = d.fame;
+		QuestEvents.periodic(p, d);
+		QuestNpcEntity principal = QuestWorld.findNpc(p, Quests.NPC_PRINCIPAL);
+		check(principal != null, "Diretor Yaga pronto");
+		QuestEvents.talk(p, principal);
+		check(d.grade >= Grade.GRADE_1 && d.hasFlag(StoryFlags.CHAPTER_3_COMPLETED), "Grau 1 e Capítulo 3 concluído");
+		check(d.yen >= yenBefore + 3500, "recebeu 3500 ¥");
+		check(d.fame >= fameBefore + 120, "recebeu 120 Fama");
+
+		todo.discard();
+		principal.discard();
+		p.server.getPlayerList().remove(p);
+		helper.succeed();
+	}
+
+	/** Escolha de diálogo (opção A) de perto do NPC, voltando o jogador ao lugar de onde saiu. */
+	private static boolean chooseNear(ServerPlayer p, SorcererData d, QuestNpcEntity npc, int choice) {
+		double x = p.getX(), y = p.getY(), z = p.getZ();
+		p.teleportTo(npc.getX(), npc.getY(), npc.getZ());
+		boolean ok = QuestEvents.handleDialogChoice(p, d, choice, com.sorcerersandcurses.logic.DialogChoices.A);
+		p.teleportTo(x, y, z);
+		return ok;
 	}
 }

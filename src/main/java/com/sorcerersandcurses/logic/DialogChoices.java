@@ -25,15 +25,21 @@ public final class DialogChoices {
 	public static final int JUNPEI_FIRST = 3;
 	/** Interlúdio, jp_q06: o desfecho do arco (Junpei volta para a luz ou segue a vingança). */
 	public static final int JUNPEI_FINAL = 4;
-	public static final int COUNT = 5;
+	/** Cap. 3, ch3_q01: Todo pergunta qual é o seu estilo/convicção em combate. */
+	public static final int TODO_QUESTION = 5;
+	/** Cap. 3, ch3_q04: Maki e o peso do clã Zenin antes do duelo contra Mai. */
+	public static final int ZENIN_PRIDE = 6;
+	public static final int COUNT = 7;
 
-	public static final String[] KEYS = {"megumi_civilians", "nanami_mahito", "kurogane_offer", "junpei_first", "junpei_final"};
+	public static final String[] KEYS = {"megumi_civilians", "nanami_mahito", "kurogane_offer", "junpei_first",
+			"junpei_final", "todo_question", "zenin_pride"};
 	/** Missão de história em que a escolha aparece (NONE = livre). */
-	public static final int[] QUEST = {Quests.CH1_DETENTION, Quests.CH2_Q10, Quests.NONE, Quests.JP_Q02, Quests.JP_Q06};
+	public static final int[] QUEST = {Quests.CH1_DETENTION, Quests.CH2_Q10, Quests.NONE, Quests.JP_Q02, Quests.JP_Q06,
+			Quests.CH3_Q01, Quests.CH3_Q04};
 	public static final int[] ROLE = {Quests.NPC_MEGUMI, Quests.NPC_NANAMI, Quests.NPC_KUROGANE, Quests.NPC_JUNPEI,
-			Quests.NPC_JUNPEI};
+			Quests.NPC_JUNPEI, Quests.NPC_TODO, Quests.NPC_MAKI};
 	/** Variação de Karma: {opção A, opção B}. */
-	public static final int[][] KARMA = {{6, -6}, {6, -6}, {8, -10}, {5, -5}, {12, -12}};
+	public static final int[][] KARMA = {{6, -6}, {6, -6}, {8, -10}, {5, -5}, {12, -12}, {5, -5}, {6, -6}};
 
 	static {
 		if (COUNT > 16 || KEYS.length != COUNT || QUEST.length != COUNT || ROLE.length != COUNT || KARMA.length != COUNT) {

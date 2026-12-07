@@ -4,6 +4,7 @@ import com.sorcerersandcurses.SorcerersMod;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.AttrFormulas;
 import com.sorcerersandcurses.logic.EnergyLogic;
+import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.Progression;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.StoryFlags;
@@ -43,9 +44,8 @@ public final class PlayerSorcerer {
 	private static final ResourceLocation RES_KB_RESIST = SorcerersMod.id("res_kb_resist");
 	private static final ResourceLocation AGI_SPEED = SorcerersMod.id("agi_speed");
 	private static final ResourceLocation AGI_ATTACK_SPEED = SorcerersMod.id("agi_attack_speed");
-	/** Origens de maldição: Tufão +10% de velocidade, Terremoto sem empurrão. */
-	private static final ResourceLocation TYPHOON_SPEED = SorcerersMod.id("typhoon_speed");
-	private static final ResourceLocation EARTHQUAKE_KB = SorcerersMod.id("earthquake_kb");
+	/** Passiva I de Projeção: +8% velocidade de movimento. */
+	private static final ResourceLocation PROJECTION_PASSIVE_SPEED = SorcerersMod.id("projection_passive_speed");
 	private static final ResourceLocation KARMA_SPEED = SorcerersMod.id("karma_speed");
 	private static final ResourceLocation SKILL_MOVE_SPEED = SorcerersMod.id("skill_move_speed");
 	private static final ResourceLocation SKILL_MELEE_REACH = SorcerersMod.id("skill_melee_reach");
@@ -148,7 +148,7 @@ public final class PlayerSorcerer {
 			return;
 		}
 		float perStep = AttrFormulas.healthRegenPerSecond(d.effective[Attr.RES]) / EnergyLogic.UPDATES_PER_SECOND
-				* OriginRules.healthRegenMultiplier(d);
+				* OriginRules.healthRegenMultiplier(d) * Origins.clanHealMultiplier(d);
 		if (d.lastRegion == 1) {
 			perStep *= EnergyLogic.INSTITUTE_REGEN_MULT;
 		}
@@ -235,7 +235,6 @@ public final class PlayerSorcerer {
 		if (now < d.fistPrimedUntil) f |= EntityFlagsPayload.FIST;
 		if (d.grade == Grade.GRADE_4) f |= EntityFlagsPayload.RED_AURA;
 		if (d.race == com.sorcerersandcurses.logic.Origins.AWAKENED_CURSE) f |= EntityFlagsPayload.PURPLE_AURA;
-		if (d.bladeArm) f |= EntityFlagsPayload.BLADE;
 		return f;
 	}
 
@@ -267,7 +266,6 @@ public final class PlayerSorcerer {
 		removeModifier(player, Attributes.MOVEMENT_SPEED, CONCENTRATE_ROOT.id());
 		removeModifier(player, Attributes.MOVEMENT_SPEED, BLOCK_SLOW.id());
 		removeModifier(player, Attributes.MOVEMENT_SPEED, HEAVY_SLOW.id());
-		removeModifier(player, Attributes.ENTITY_INTERACTION_RANGE, SorcerersMod.id("blade_arm_reach"));
 		removeModifier(player, Attributes.KNOCKBACK_RESISTANCE, SorcerersMod.id("stone_skin_kb"));
 		if (healToFull && d.hasFlag(com.sorcerersandcurses.logic.StoryFlags.CE_UNLOCKED)) {
 			com.sorcerersandcurses.logic.EnergyLogic.recomputeDerived(d);
@@ -295,11 +293,9 @@ public final class PlayerSorcerer {
 				AttributeModifier.Operation.ADD_VALUE);
 		set(p, Attributes.MOVEMENT_SPEED, AGI_SPEED, e[Attr.AGI] * AttrFormulas.AGI_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(p, Attributes.ATTACK_SPEED, AGI_ATTACK_SPEED, e[Attr.AGI] * AttrFormulas.AGI_ATTACK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-		int origin = com.sorcerersandcurses.logic.Origins.curseAspect(d);
-		set(p, Attributes.MOVEMENT_SPEED, TYPHOON_SPEED, origin == com.sorcerersandcurses.logic.Origins.TYPHOON
-				? com.sorcerersandcurses.logic.Origins.TYPHOON_SPEED : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-		set(p, Attributes.KNOCKBACK_RESISTANCE, EARTHQUAKE_KB, origin == com.sorcerersandcurses.logic.Origins.EARTHQUAKE ? 1.0 : 0.0,
-				AttributeModifier.Operation.ADD_VALUE);
+		double projSpeed = d.innate == com.sorcerersandcurses.logic.Origins.PROJECTION
+				&& com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0) ? 0.08 : 0.0;
+		set(p, Attributes.MOVEMENT_SPEED, PROJECTION_PASSIVE_SPEED, projSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(p, Attributes.MOVEMENT_SPEED, KARMA_SPEED, com.sorcerersandcurses.logic.Karma.speedBonus(d),
 				AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		set(p, Attributes.MOVEMENT_SPEED, SKILL_MOVE_SPEED, d.skillBonus[com.sorcerersandcurses.logic.SkillTree.MOVE_SPEED],

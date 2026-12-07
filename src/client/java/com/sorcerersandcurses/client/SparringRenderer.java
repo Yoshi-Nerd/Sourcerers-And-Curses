@@ -22,7 +22,15 @@ public final class SparringRenderer extends HumanoidMobRenderer<SparringEntity, 
 			SorcerersMod.id("textures/entity/npc_maki.png"),
 			SorcerersMod.id("textures/entity/npc_toge.png"),
 			SorcerersMod.id("textures/entity/npc_panda.png"),
-			SorcerersMod.id("textures/entity/npc_nanami.png")
+			SorcerersMod.id("textures/entity/npc_nanami.png"),
+			SorcerersMod.id("textures/entity/npc_ijichi.png"),
+			SorcerersMod.id("textures/entity/npc_junpei.png"),
+			SorcerersMod.id("textures/entity/npc_kurogane.png"),
+			SorcerersMod.id("textures/entity/npc_nezumi.png"),
+			SorcerersMod.id("textures/entity/npc_todo.png"),
+			SorcerersMod.id("textures/entity/npc_mai.png"),
+			SorcerersMod.id("textures/entity/npc_kamo.png"),
+			SorcerersMod.id("textures/entity/npc_miwa.png")
 	};
 
 	public SparringRenderer(EntityRendererProvider.Context context) {

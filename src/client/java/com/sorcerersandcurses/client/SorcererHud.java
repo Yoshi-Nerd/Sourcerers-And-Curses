@@ -127,6 +127,16 @@ public final class SorcererHud implements HudRenderCallback {
 	private static final int BOXES = 2 + Techniques.SLOT_COUNT;
 	private static final int SLOT_SEPARATOR = 7;
 
+	private static final int[] cachedCostInit = null;
+	private static final String[] TECH_LEVEL_LABELS = new String[com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL + 1];
+	private static final String[] BAR_LABELS = {"B1", "B2"};
+	static {
+		for (int i = 0; i < TECH_LEVEL_LABELS.length; i++) {
+			TECH_LEVEL_LABELS[i] = Integer.toString(i);
+		}
+	}
+	private int lastHudBar = -1;
+	private long barFlashUntilMs;
 	private final int[] cachedCost = new int[BOXES];
 	private final String[] costText = new String[BOXES];
 
@@ -258,7 +268,7 @@ public final class SorcererHud implements HudRenderCallback {
 				tech = Techniques.DODGE;
 				key = SorcererKeys.DODGE;
 			} else {
-				tech = ClientSorcererState.slots[b - 2];
+				tech = ClientSorcererState.slotAt(b - 2);
 				key = SorcererKeys.SLOTS[b - 2];
 			}
 			// Antes de despertar a energia só a esquiva e as habilidades físicas de Corpo Restringido existem.
@@ -268,6 +278,36 @@ public final class SorcererHud implements HudRenderCallback {
 				continue;
 			}
 			drawSlot(g, font, b, bx, y, ClientSorcererState.knows(tech) ? tech : -1, key, partial);
+		}
+		if (unlocked) {
+			int bar = ClientSorcererState.activeBar & 1;
+			long nowMs = Util.getMillis();
+			if (lastHudBar >= 0 && lastHudBar != bar) {
+				barFlashUntilMs = nowMs + 350L;
+			}
+			lastHudBar = bar;
+			boolean flashing = nowMs < barFlashUntilMs;
+			int barX = x + 2 * (SLOT + SLOT_GAP) + SLOT_SEPARATOR;
+			int barY = y - 11;
+			int barBorder = flashing ? 0xFFFFFFFF : (bar == 0 ? Ui.CURSED_BLUE : Ui.GOLD);
+			g.fill(barX, barY, barX + 58, barY + 9, flashing ? 0xE0262030 : 0xC00B0B10);
+			Ui.border(g, barX, barY, 58, 9, barBorder);
+			Ui.scaledText(g, font, BAR_LABELS[bar], barX + 3, barY + 2, 0.6f, bar == 0 ? 0xFF8FC8FF : Ui.GOLD, false);
+			Ui.scaledText(g, font, SorcererKeys.SWITCH_BAR.getTranslatedKeyMessage(), barX + 16, barY + 2, 0.55f, Ui.TEXT_DIM, false);
+			int otherBar = (bar + 1) & 1;
+			int dotBaseX = barX + 35;
+			for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
+				short ot = ClientSorcererState.slots[otherBar * Techniques.SLOT_COUNT + s];
+				int dc;
+				if (!Techniques.valid(ot) || !ClientSorcererState.knows(ot)) {
+					dc = 0x703A2C36;
+				} else if (ClientSorcererState.cooldownFraction(ot, partial) > 0f) {
+					dc = 0xFF5A5262;
+				} else {
+					dc = otherBar == 0 ? 0xFF6CCBFF : Ui.GOLD;
+				}
+				g.fill(dotBaseX + s * 5, barY + 3, dotBaseX + s * 5 + 3, barY + 6, dc);
+			}
 		}
 		// Talismãs dedicados à esquerda de R: Técnica Reversa (F) e Expansão de Domínio (B), somente após aprender.
 		int leftSlotX = x - SLOT - SLOT_SEPARATOR;
@@ -280,6 +320,7 @@ public final class SorcererHud implements HudRenderCallback {
 		}
 		// Efeitos ativos em si mesmo, acima dos talismãs.
 		TechMarkers.drawSelf(g, font, w - 6, y - 10);
+		TechMarkers.drawLockMarks(g, font, w / 2, 26);
 	}
 
 	/** Talismã dedicado da Técnica Reversa (F): pulsa verde-dourado ao canalizar, mostra maestria e recarga do Pulso. */
@@ -443,7 +484,11 @@ public final class SorcererHud implements HudRenderCallback {
 			TechIcons.drawDim(g, tech, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
 		}
 		Ui.scaledText(g, font, key.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
-		String roman = Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1];
+		int root = Techniques.masteryRoot(tech);
+		boolean innate = Techniques.isInnate(tech);
+		String roman = innate
+				? TECH_LEVEL_LABELS[com.sorcerersandcurses.logic.TechniqueTree.level(ClientSorcererState.masteryXp[root])]
+				: Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1];
 		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
 
 		// Varredura da recarga por cima do conteúdo (quadrado central do talismã).
@@ -453,8 +498,11 @@ public final class SorcererHud implements HudRenderCallback {
 			sweep(g, x + 1, y + (SLOT_H - sq) / 2, sq, cd, 0xC00B0B10);
 		}
 
-		// Barra de maestria (1 px) na base do talismã.
-		int barW = Math.round((SLOT - 2) * Techniques.masteryProgress(ClientSorcererState.masteryXp[Techniques.masteryRoot(tech)]));
+		// Barra de maestria / XP da técnica (1 px) na base do talismã.
+		float progress = innate
+				? com.sorcerersandcurses.logic.TechniqueTree.progress(ClientSorcererState.masteryXp[root])
+				: Techniques.masteryProgress(ClientSorcererState.masteryXp[root]);
+		int barW = Math.round((SLOT - 2) * progress);
 		if (barW > 0) {
 			g.fill(x + 1, y + SLOT_H - 2, x + 1 + barW, y + SLOT_H - 1, 0xFFC8102E);
 		}

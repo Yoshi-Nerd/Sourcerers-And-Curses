@@ -29,6 +29,7 @@ public final class ClientDomainState {
 
 	// Banner dramático no centro da tela ao detectar expansão de um domínio novo
 	public static final Component[] DOMAIN_NAMES = new Component[Origins.INNATE_COUNT];
+	private static final Component MAHITO_DOMAIN_NAME = Component.translatable("domain.sorcerers.mahito_boss");
 	public static Component bannerTitle = Component.empty();
 	public static int bannerColor = 0xFFC56BFF;
 	public static long bannerUntilMs;
@@ -70,7 +71,8 @@ public final class ClientDomainState {
 			if (ownerId[newest] != lastBannerOwner || now > bannerUntilMs) {
 				lastBannerOwner = ownerId[newest];
 				byte fam = innate[newest];
-				bannerTitle = Origins.hasInnate(fam) ? DOMAIN_NAMES[fam] : Component.translatable("technique.sorcerers.domain_expansion");
+				bannerTitle = fam == DomainLogic.BOSS_DOMAIN_MAHITO ? MAHITO_DOMAIN_NAME
+						: (Origins.hasInnate(fam) ? DOMAIN_NAMES[fam] : Component.translatable("technique.sorcerers.domain_expansion"));
 				bannerColor = DomainLogic.color(fam);
 				bannerUntilMs = now + 2600L;
 			}

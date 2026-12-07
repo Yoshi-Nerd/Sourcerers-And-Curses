@@ -13,7 +13,7 @@ class DomainLogicTest {
 
 		SorcererData d = new SorcererData();
 		d.race = Origins.HUMAN;
-		d.innate = Origins.VOTIVE_FLAME;
+		d.innate = Origins.DISASTER_FLAMES;
 		d.setFlag(StoryFlags.CE_UNLOCKED, true);
 		d.skillRanks[SkillTree.NODE_DOMAIN_EXPANSION] = 1;
 		d.skillBonus[SkillTree.DOMAIN_RADIUS] = 6f;

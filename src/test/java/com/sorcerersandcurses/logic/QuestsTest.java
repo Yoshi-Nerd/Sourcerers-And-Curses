@@ -26,13 +26,13 @@ class QuestsTest {
 		}
 		assertEquals("ch1_q01", Quests.get(Quests.CH1_AWAKENING).key);
 		assertEquals("ch1_q06", Quests.get(Quests.CH1_PROMOTION).key);
-		// A corrente segue a ordem da história, terminando no Interlúdio do Arco do Junpei.
+		// A corrente segue a ordem da história, terminando na Promoção a Grau 1 do Capítulo 3.
 		int q = Quests.STORY_ORDER[0];
 		for (int i = 1; i < Quests.COUNT; i++) {
 			assertEquals(Quests.STORY_ORDER[i], Quests.next(q), "depois de " + Quests.get(q).key);
 			q = Quests.STORY_ORDER[i];
 		}
-		assertEquals(Quests.JP_Q06, q);
+		assertEquals(Quests.CH3_PROMOTION, q);
 		assertEquals(6, Quests.curseCount(Quests.CH1_RUMORS));
 		assertEquals(12, Quests.chapterCount(2), "Capítulo 2 tem 12 missões");
 		assertEquals(6, Quests.chapterCount(Quests.JUNPEI_CHAPTER), "Interlúdio do Arco do Junpei tem 6 missões");
@@ -150,7 +150,8 @@ class QuestsTest {
 		assertEquals(Grade.GRADE_2, d.grade);
 		assertTrue(d.hasFlag(StoryFlags.CHAPTER_2_COMPLETED));
 		assertEquals(Quests.JP_Q01, Quests.next(Quests.CH2_PROMOTION), "o Interlúdio vem depois");
-		assertEquals(Quests.NONE, Quests.next(Quests.JP_Q06));
+		assertEquals(Quests.CH3_Q01, Quests.next(Quests.JP_Q06), "o Capítulo 3 vem depois do Interlúdio");
+		assertEquals(Quests.NONE, Quests.next(Quests.CH3_PROMOTION));
 	}
 
 	@Test
@@ -210,7 +211,12 @@ class QuestsTest {
 			jp += Quests.storyPoints(q);
 		}
 		assertEquals(16, jp, "total do Interlúdio do Arco do Junpei");
-		assertEquals(75, total, "história inteira");
+		int ch3 = 0;
+		for (int q = Quests.CH3_Q01; q <= Quests.CH3_PROMOTION; q++) {
+			ch3 += Quests.storyPoints(q);
+		}
+		assertEquals(40, ch3, "total do Capítulo 3 (Intercâmbio de Kyoto)");
+		assertEquals(115, total, "história inteira");
 		SorcererData d = human();
 		d.quest = Quests.CH1_AWAKENING;
 		int before = d.unspentPoints;
@@ -219,5 +225,29 @@ class QuestsTest {
 		assertEquals(1, Quests.storyPointsEarned(d));
 		Origins.rebirth(d);
 		assertEquals(Progression.defaultPoints(d.level, d.grade) + 1, d.unspentPoints, "renascimento devolve pontos de história");
+	}
+
+	@Test
+	void chapter3StartsAfterJunpeiAndPromotesToGrade1() {
+		SorcererData d = human();
+		assertFalse(Quests.canStart(d, Quests.CH3_Q01), "ch3_q01 exige concluir jp_q06");
+		d.questsDone |= 1L << Quests.JP_Q06;
+		assertTrue(Quests.canStart(d, Quests.CH3_Q01), "ch3_q01 libera depois de jp_q06");
+		assertEquals(4, Quests.CHAPTER_COUNT);
+		assertEquals(10, Quests.chapterCount(Quests.CHAPTER_3));
+		// Promoção a Grau 1 no final do Cap. 3
+		Quests.forceStart(d, Quests.CH3_PROMOTION);
+		d.level = Quests.CH3_PROMOTION_LEVEL;
+		assertEquals(Quests.OBJECTIVE_DONE, Quests.checkState(d, 0, 0, 0));
+		assertEquals(Quests.QUEST_DONE, Quests.onEvent(d, Quests.TALK, Quests.NPC_PRINCIPAL));
+		assertTrue(d.hasFlag(StoryFlags.CHAPTER_3_COMPLETED));
+		assertEquals(Grade.GRADE_1, d.grade);
+		// Pista de Corrida faz parte da zona segura da Escola e abriga os 4 NPCs de Kyoto
+		assertTrue(SiteLayout.insideTrack(79, 0, 0, 0));
+		assertTrue(SiteLayout.insideInstitute(79, 0, 0, 0));
+		for (int role : Quests.KYOTO_NPCS) {
+			assertTrue(Quests.isInstituteNpc(role));
+			assertTrue(SiteLayout.insideTrack(SiteLayout.npcOffsetX(role), SiteLayout.npcOffsetZ(role), 0, 0));
+		}
 	}
 }

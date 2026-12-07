@@ -33,14 +33,14 @@ class TechniqueDamageTest {
 	@Test
 	void averageUsesBaseScaleMasteryAndTree() {
 		SorcererData d = plain(20, 0);
-		int bell = Techniques.innateTech(Origins.FUNERAL_BELL, 0);
-		float base = TechniqueDamage.base(bell);
+		int speech = Techniques.innateTech(Origins.CURSED_SPEECH, 0);
+		float base = TechniqueDamage.base(speech);
 		assertTrue(base > 0f);
-		float avg = TechniqueDamage.average(d, bell, 0f);
+		float avg = TechniqueDamage.average(d, speech, 0f);
 		assertEquals(base * 1.9f * Origins.areaMultiplier(d), avg, 1e-4);
 
-		d.masteryXp[Techniques.masteryRoot(bell)] = Techniques.xpForLevel(Techniques.MAX_MASTERY);
-		assertTrue(TechniqueDamage.average(d, bell, 0f) > avg, "maestria aumenta o dano");
+		d.masteryXp[Techniques.masteryRoot(speech)] = Techniques.xpForLevel(Techniques.MAX_MASTERY);
+		assertTrue(TechniqueDamage.average(d, speech, 0f) > avg, "maestria aumenta o dano");
 
 		// fundamentos e técnicas sem dano
 		assertEquals(0f, TechniqueDamage.average(d, Techniques.REINFORCE, 5f));
@@ -50,9 +50,9 @@ class TechniqueDamageTest {
 	@Test
 	void zonesHavePerSecond() {
 		SorcererData d = plain(0, 0);
-		int circle = Techniques.innateTech(Origins.VOTIVE_FLAME, 1);
-		assertEquals(TechniqueDamage.ZONE, TechniqueDamage.mode(circle));
-		assertEquals(TechniqueDamage.average(d, circle, 0f) * 2f, TechniqueDamage.perSecond(d, circle, 0f), 1e-5);
+		int wall = Techniques.innateTech(Origins.DISASTER_FLAMES, 3);
+		assertEquals(TechniqueDamage.ZONE, TechniqueDamage.mode(wall));
+		assertEquals(TechniqueDamage.average(d, wall, 0f) * 2f, TechniqueDamage.perSecond(d, wall, 0f), 1e-5);
 		assertEquals(0f, TechniqueDamage.perSecond(d, Techniques.PULSE, 0f));
 	}
 
@@ -82,7 +82,7 @@ class TechniqueDamageTest {
 				assertEquals(0, d.attributes[a]);
 			}
 		}
-		assertArrayEquals(new int[] {0, 0, 0, 4, 2, 0}, Origins.CLAN_START[Origins.HIBANA]);
+		assertArrayEquals(new int[] {0, 0, 0, 2, 3, 1}, Origins.CLAN_START[Origins.GOJO]);
 	}
 	@Test
 	void costGrowsWithDamageScaleAndControl() {

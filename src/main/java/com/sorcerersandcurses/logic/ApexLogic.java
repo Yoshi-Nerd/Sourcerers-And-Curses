@@ -109,7 +109,7 @@ public final class ApexLogic {
 		if (isConstantFlowActive(d)) {
 			mult *= 1.75f + (mastery - 1) * 0.15f;
 		}
-		return (RCT_BASE_HEAL_PER_SEC / EnergyLogic.UPDATES_PER_SECOND) * mult;
+		return (RCT_BASE_HEAL_PER_SEC / EnergyLogic.UPDATES_PER_SECOND) * mult * Origins.clanHealMultiplier(d);
 	}
 
 	/** Dreno contínuo de manutenção do Fluxo Constante por passo de 5 ticks (cai com Maestria). */

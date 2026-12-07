@@ -141,7 +141,11 @@ public final class WorldSites {
 	}
 
 	static int allInstituteMask() {
-		return (1 << Quests.INSTITUTE_NPCS) - 1;
+		int m = (1 << Quests.INSTITUTE_NPCS) - 1;
+		for (int role : Quests.KYOTO_NPCS) {
+			m |= 1 << role;
+		}
+		return m;
 	}
 
 	static int allCityMask() {
@@ -169,8 +173,21 @@ public final class WorldSites {
 				data.instituteZ + SiteLayout.spawnOffsetZ());
 		overworld.setDefaultSpawnPos(spawn, SiteLayout.spawnYaw());
 		data.instituteBuilt = true;
+		data.instituteLayoutVersion = SiteLayout.INSTITUTE_LAYOUT_VERSION;
 		data.setDirty();
 		ensureAllInstituteNpcs(overworld);
+	}
+
+	/** Em saves antigos da Escola (planta < 2), constrói apenas a expansão da Pista de Corrida a Leste. */
+	public static boolean upgradeInstituteTrackIfNeeded(ServerLevel overworld, WorldSitesData data) {
+		if (!data.instituteBuilt || data.instituteLayoutVersion >= SiteLayout.INSTITUTE_LAYOUT_VERSION) {
+			return false;
+		}
+		InstituteBuilder.buildAthleticTrack(overworld, data.instituteX, data.instituteY, data.instituteZ);
+		data.instituteLayoutVersion = SiteLayout.INSTITUTE_LAYOUT_VERSION;
+		data.setDirty();
+		instituteNpcsPending = allInstituteMask();
+		return true;
 	}
 
 	/** Reconstrói a Escola Jujutsu nas coordenadas atuais (atualiza jardins/prédios em mundos antigos sem duplicar NPCs/Boneco). */
@@ -196,7 +213,10 @@ public final class WorldSites {
 
 	/** Confere só os papéis marcados em {@code pending}; devolve os que continuam pendentes. */
 	static int ensureInstituteNpcs(ServerLevel overworld, int pending) {
-		for (int role = 0; role < Quests.INSTITUTE_NPCS; role++) {
+		for (int role = 0; role < Quests.NPC_KEYS.length; role++) {
+			if (!Quests.isInstituteNpc(role)) {
+				continue;
+			}
 			int bit = 1 << role;
 			if ((pending & bit) != 0 && ensureInstituteNpc(overworld, role) != null) {
 				pending &= ~bit;
@@ -210,6 +230,7 @@ public final class WorldSites {
 		ServerLevel overworld = player.server.overworld();
 		WorldSitesData data = WorldSitesData.get(overworld);
 		if (data.instituteBuilt) {
+			upgradeInstituteTrackIfNeeded(overworld, data);
 			ensureAllInstituteNpcs(overworld);
 		}
 		SorcererData d = SorcererAttachments.get(player);

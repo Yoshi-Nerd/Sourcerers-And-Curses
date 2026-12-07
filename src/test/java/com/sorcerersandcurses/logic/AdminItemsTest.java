@@ -10,7 +10,7 @@ class AdminItemsTest {
 		SorcererData d = new SorcererData();
 		d.level = 30;
 		d.purchasedPoints = 2;
-		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.SHIRAITO, 0f, 0f));
+		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.INUMAKI, 0f, 0f));
 		assertTrue(Origins.chooseClass(d, Origins.COMBAT));
 		d.level = 45;
 		ClassTree.spend(d, 0);
@@ -31,26 +31,29 @@ class AdminItemsTest {
 		assertEquals(Progression.defaultPoints(45, d.grade) + 2, d.unspentPoints);
 		assertEquals(45, d.level);
 		// pode criar de novo
-		assertTrue(Origins.createOrigin(d, Origins.VESSEL, Origins.HIBANA, 0f, 0f));
+		assertTrue(Origins.createOrigin(d, Origins.VESSEL, Origins.VESSEL_SUKUNA, 0f, 0f));
 	}
 
 	@Test
 	void scrollKeepsMasteryPerFamily() {
 		SorcererData d = new SorcererData();
-		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.KUROGANE, 0f, 0f));
-		int ironRoot = Techniques.masteryRoot(Techniques.innateTech(Origins.IRON_SEEDS, 0));
-		d.masteryXp[ironRoot] = Techniques.xpForLevel(3);
-		assertTrue(Origins.setInnate(d, Origins.FUNERAL_BELL));
-		assertEquals(Origins.FUNERAL_BELL, d.innate);
-		for (int s = 0; s < Techniques.SLOT_COUNT; s++) {
-			assertNotEquals(Origins.IRON_SEEDS, Techniques.isInnate(d.slots[s]) ? Techniques.family(d.slots[s]) : -1);
+		assertTrue(Origins.createOrigin(d, Origins.HUMAN, Origins.ZENIN, 0f, 0f));
+		int projRoot = Techniques.masteryRoot(Techniques.innateTech(Origins.PROJECTION, 0));
+		d.masteryXp[projRoot] = TechniqueTree.xpForLevel(4);
+		assertTrue(TechniqueTree.unlock(d, 1));
+		assertTrue(Origins.setInnate(d, Origins.CURSED_SPEECH));
+		assertEquals(Origins.CURSED_SPEECH, d.innate);
+		assertFalse(TechniqueTree.hasAbility(d, 1), "nova família começa só com a habilidade inicial");
+		for (int s = 0; s < Techniques.TOTAL_SLOTS; s++) {
+			assertNotEquals(Origins.PROJECTION, Techniques.isInnate(d.slots[s]) ? Techniques.family(d.slots[s]) : -1);
 		}
-		assertTrue(Origins.setInnate(d, Origins.IRON_SEEDS));
-		assertEquals(3, Techniques.masteryLevel(d, Techniques.innateTech(Origins.IRON_SEEDS, 0)));
-		assertTrue(Techniques.knows(d, Techniques.innateTech(Origins.IRON_SEEDS, 2)), "maestria III mantém a habilidade 3");
+		assertTrue(Origins.setInnate(d, Origins.PROJECTION));
+		assertEquals(4, TechniqueTree.level(d), "o XP guardado da família volta ao nível 4");
+		assertTrue(TechniqueTree.hasAbility(d, 1), "nós desbloqueados da árvore voltam ao retornar para a família");
+		assertEquals(2, TechniqueTree.availablePoints(d), "pontos restantes mantidos");
 		assertFalse(Origins.setInnate(d, 99));
 
 		SorcererData fresh = new SorcererData();
-		assertFalse(Origins.setInnate(fresh, Origins.ASH_TIDE), "sem personagem criado");
+		assertFalse(Origins.setInnate(fresh, Origins.BOOGIE_WOOGIE), "sem personagem criado");
 	}
 }

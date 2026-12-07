@@ -38,78 +38,65 @@ public final class TechniqueDamage {
 	public static final byte MAGIC = 0;
 	public static final byte PHYSICAL = 1;
 
-	/** Dano base por técnica (antes da escala), na ordem de Techniques.KEYS. Espelha InnateTechniques. */
+	/** Dano base por técnica (antes da escala), na ordem de Techniques.KEYS (80 técnicas). */
 	private static final float[] BASE = {
 			0f, 0f, 0f, 0f, // fundamentos: fórmulas próprias
-			3f, 2f, 4f, 0f, 6f, // Fios: Prisão, Armadilha, Puxão, Teia Compartilhada, Casulo
-			1.5f, 1.5f, 5f, 5f, 6f, // Chama: Vela (+5 na explosão), Círculo (pulso), Sopro, Procissão (vela), Pira
-			2f, 3f, 0f, 0f, 8f, // Ferro: Semente (por soco), Florescer (2 × 1,5), Punho, Espinhos, Floresta
-			4f, 5f, 0.6f, 5f, 14f, // Sino: Badalada, Eco, Réquiem (pulso), Dobre, Sino do Juízo
-			0f, 0f, 0f, 7f, 0f, // Espelho: Reflexo, Clone, Contra, Estilhaçar (por clone), Galeria
-			0.5f, 0.5f, 5f, 4f, 1.5f, // Cinzas: Passo (rastro), Nuvem (pulso), Investida, Maré, Tempestade (pulso)
-			3f, 2f, 5f, 1f, 1.5f, // Vento: Rajada, Corrente Ascendente, Lâmina, Vórtice (pulso), Olho (pulso)
-			4f, 4f, 3f, 9f, 5f, // Trovão: Faísca, Arco (1º alvo), Passo Relâmpago, Para-raio, Cabeça de Trovão (raio por pulso)
-			4f, 0f, 0.5f, 6f, 10f, // Geada: Estilhaço, Armadura, Chão Congelado (pulso), Estilhaçar, Era Glacial
-			5f, 3f, 0f, 5f, 16f, // Pedra: Pilar, Tremor, Pele de Pedra, Fissura, Queda da Montanha
-			4f, 1f, 0f, 4f, 1.5f, // Raízes: Seiva, Campo de Espinhos (pulso), Casulo, Estrangular, Árvore (pulso)
-			0f, 2f, 0f, 0f, 8f, // Forma Mutável: Braço-Lâmina, Toque (+ 4 × 1,5), Cópia, Corpo Absorvente, Explosão de Almas
-			0f, 3f, 2f, 0f, 6f, // Troca: Troca, Pedra, Troca Cruzada, Engodo, Roda
-			3f, 0.5f, 1f, 3f, 1.5f, // Miasma: Cuspe, Nuvem (pulso), Sangue Ácido (pulso), Estouro (por acúmulo), Pântano (pulso)
-			2f, 2f, 2f, 4f, 6f, // Febre: Toque Febril (+ 5 × 1), Contágio, Delírio, Podridão, Epidemia
+			3f, 4.5f, 4f, 5f, 0f, 12f, // 0: Fala Amaldiçoada
+			3f, 3.5f, 4.5f, 5f, 0f, 9f, // 1: Projeção
+			2f, 0f, 0f, 7f, 2f, 14f, // 2: Ilimitado
+			0f, 6.5f, 0f, 5f, 3f, 9f, // 3: Manipulação de Sangue
+			3f, 4.5f, 5f, 3f, 6.5f, 10f, // 4: Boneco de Palha
+			4f, 6f, 5f, 2f, 5.5f, 13f, // 5: Santuário
+			4f, 0f, 6.5f, 4.5f, 5.5f, 9.5f, // 6: Proporção
+			3.5f, 0f, 4.5f, 4f, 3f, 10f, // 7: Construção
+			0f, 3f, 0f, 4f, 5.5f, 8.5f, // 8: Boogie Woogie
+			2f, 5f, 4.5f, 1.5f, 6f, 13f, // 9: Chamas da Calamidade
+			3f, 4.5f, 0.8f, 5.5f, 0f, 12f, // 10: Plantas da Calamidade
 			0f, 0f, 0f, // Topo: Barreira Simples, Técnica Reversa, Expansão de Domínio
 			5f, 6f, 4f, 0f, 3f, 7f, 0f, // Ativas das Árvores: Slam, Rush, Siphon, Step, Barrage, Counter, SenseWave
 	};
 	private static final byte[] MODE = {
 			HIT, HIT, NONE, HIT,
-			HIT, HIT, HIT, NONE, HIT,
-			HIT, ZONE, HIT, HIT, HIT,
-			HIT, HIT, NONE, NONE, HIT,
-			HIT, HIT, ZONE, HIT, HIT,
-			NONE, NONE, NONE, HIT, NONE,
-			ZONE, ZONE, HIT, HIT, ZONE,
-			HIT, HIT, HIT, ZONE, ZONE,
-			HIT, HIT, HIT, HIT, ZONE,
-			HIT, NONE, ZONE, HIT, HIT,
-			HIT, HIT, NONE, HIT, HIT,
-			HIT, ZONE, NONE, HIT, ZONE,
-			NONE, HIT, NONE, NONE, HIT,
-			NONE, HIT, HIT, NONE, HIT,
-			HIT, ZONE, ZONE, HIT, ZONE,
-			HIT, HIT, HIT, HIT, HIT,
+			HIT, HIT, HIT, HIT, NONE, HIT,
+			HIT, HIT, HIT, HIT, NONE, HIT,
+			ZONE, NONE, NONE, HIT, ZONE, HIT,
+			NONE, HIT, NONE, HIT, HIT, HIT,
+			HIT, HIT, HIT, HIT, HIT, HIT,
+			HIT, HIT, HIT, ZONE, HIT, HIT,
+			HIT, NONE, HIT, HIT, HIT, HIT,
+			HIT, NONE, HIT, HIT, ZONE, HIT,
+			NONE, HIT, NONE, HIT, HIT, HIT,
+			HIT, HIT, HIT, ZONE, HIT, HIT,
+			HIT, HIT, ZONE, HIT, NONE, HIT,
 			NONE, NONE, NONE,
 			HIT, HIT, HIT, NONE, HIT, HIT, NONE,
 	};
-	/** Técnicas cujo dano é em área (o bônus de área do Hibana e da árvore vale). */
+	/** Técnicas cujo dano é em área. */
 	private static final boolean[] AREA = {
 			false, false, false, false,
-			false, true, false, false, true,
-			false, true, true, false, true,
-			false, false, false, false, true,
-			true, true, true, true, true,
-			false, false, false, true, false,
-			true, true, false, true, true,
-			true, true, true, true, true,
-			false, false, true, false, false,
-			false, false, true, true, true,
-			true, true, false, true, true,
-			false, true, false, false, true,
-			false, false, false, false, true,
-			false, false, false, false, false,
-			false, true, true, true, true,
-			false, true, true, false, true,
+			true, true, true, false, true, true,
+			false, false, false, true, false, true,
+			true, false, false, true, true, true,
+			false, false, false, true, false, true,
+			false, false, true, true, false, true,
+			false, false, true, true, true, true,
+			false, false, true, false, false, true,
+			false, false, false, false, true, false,
+			false, false, false, false, false, true,
+			false, true, true, true, true, true,
+			false, false, true, false, false, true,
 			true, false, true,
 			true, true, false, false, false, false, true,
 	};
-	/** Dano extra que chega depois (explosão da vela/semente), somado ao médio. */
+	/** Dano extra que chega depois (explosão secundária), somado ao médio. */
 	private static final float[] FOLLOW_UP = new float[Techniques.COUNT];
 
 	static {
 		if (BASE.length != Techniques.COUNT || MODE.length != Techniques.COUNT || AREA.length != Techniques.COUNT) {
 			throw new IllegalStateException("Tabela de dano fora do tamanho de Techniques");
 		}
-		FOLLOW_UP[9] = 5f; // Vela Votiva: explosão
-		FOLLOW_UP[Techniques.byKey("deforming_touch")] = 6f; // Toque Deformante: 4 pulsos de 1,5
-		FOLLOW_UP[Techniques.byKey("fever_touch")] = 5f; // Toque Febril: 5 pulsos de 1
+		FOLLOW_UP[Techniques.byKey("sd_hairpin")] = 4f;
+		FOLLOW_UP[Techniques.byKey("df_ember")] = 3.5f;
 	}
 
 	private TechniqueDamage() {}
@@ -126,10 +113,10 @@ public final class TechniqueDamage {
 		return Techniques.valid(tech) && AREA[tech];
 	}
 
-	/** Escala usada pela técnica: Sementes de Ferro, Pedra Ancestral e Forma Mutável são físicas, o resto mágica. */
+	/** Escala usada pela técnica: Projeção, Proporção e Boogie Woogie são físicas; demais são mágicas. */
 	public static byte scaling(int tech) {
 		int f = Techniques.family(tech);
-		return f == Origins.IRON_SEEDS || f == Origins.ANCIENT_STONE || f == Origins.MUTABLE_FORM ? PHYSICAL : MAGIC;
+		return f == Origins.PROJECTION || f == Origins.RATIO || f == Origins.BOOGIE_WOOGIE ? PHYSICAL : MAGIC;
 	}
 
 	public static float magic(SorcererData d) {
@@ -200,15 +187,14 @@ public final class TechniqueDamage {
 		if (!Techniques.valid(tech)) {
 			return 0f;
 		}
-		float potency = Techniques.potency(Techniques.masteryLevel(d, tech));
+		float potency = Techniques.isInnate(tech)
+				? TechniqueTree.potency(TechniqueTree.level(d.masteryXp[Techniques.masteryRoot(tech)])) * TechniqueTree.innateDamageMultiplier(d)
+				: Techniques.potency(Techniques.masteryLevel(d, tech));
 		if (tech == Techniques.PULSE) {
 			return pulse(d, potency) * Origins.pulseMultiplier(d);
 		}
 		if (tech == Techniques.DIVERGENT_FIST) {
 			return attackDamage * fistRatio(d) * potency;
-		}
-		if (tech == 14) { // Semente de Ferro: força da semente plantada
-			return seedPower(d, potency) * outgoing(d, tech);
 		}
 		float b = BASE[tech] + FOLLOW_UP[tech];
 		if (b <= 0f) {

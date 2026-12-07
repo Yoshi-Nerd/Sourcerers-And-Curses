@@ -72,6 +72,19 @@ class DialogChoicesTest {
 				assertTrue(talksToNpc, "missão da escolha fala com o NPC: " + DialogChoices.KEYS[c]);
 			}
 		}
-		assertTrue(storyMoments >= 4, "pelo menos 4 momentos da história");
+		assertTrue(storyMoments >= 6, "pelo menos 6 momentos da história (incluindo Cap. 3)");
+	}
+
+	@Test
+	void chapter3ChoicesWorkAtTodoAndMakiMoments() {
+		SorcererData d = human();
+		Quests.forceStart(d, Quests.CH3_Q01);
+		Quests.onEvent(d, Quests.TALK, Quests.NPC_PRINCIPAL);
+		assertEquals(DialogChoices.TODO_QUESTION, DialogChoices.pending(d, Quests.NPC_TODO));
+		assertEquals(5, DialogChoices.choose(d, DialogChoices.TODO_QUESTION, DialogChoices.A));
+		Quests.forceStart(d, Quests.CH3_Q04);
+		assertEquals(DialogChoices.ZENIN_PRIDE, DialogChoices.pending(d, Quests.NPC_MAKI));
+		assertEquals(-6, DialogChoices.choose(d, DialogChoices.ZENIN_PRIDE, DialogChoices.B));
+		assertTrue(DialogChoices.pickedB(d, DialogChoices.ZENIN_PRIDE));
 	}
 }

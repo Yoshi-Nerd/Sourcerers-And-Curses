@@ -69,11 +69,38 @@ public final class TechIndicators {
 		RING_TECH[ringNext] = t;
 		RING_TICK[ringNext] = now;
 		ringNext = (ringNext + 1) % RING;
-		TechHitPayload payload = new TechHitPayload(id, (byte) t, (short) 0);
+		TechHitPayload payload = new TechHitPayload(id, (short) t, (short) 0);
 		send(owner, payload);
 		if (target instanceof ServerPlayer sp) {
 			send(sp, payload);
 		}
+	}
+
+	/** Marca empilhável (Eco, Calor, Semente) com {@code stacks} acúmulos: o rótulo mostra ×N. Sem dedupe: só atualiza. */
+	public static void mark(ServerPlayer owner, LivingEntity target, int t, int stacks, int seconds) {
+		if (owner == null || target == null || target == owner || !Techniques.valid(t) || stacks < 1) {
+			return;
+		}
+		// ticks = acúmulos (bits 0-3, 15 = limpar) + segundos de duração (bits 4+).
+		TechHitPayload payload = new TechHitPayload(target.getId(), (short) t,
+				(short) (Math.min(stacks, 9) | (Math.max(1, Math.min(60, seconds)) << 4)));
+		send(owner, payload);
+		if (target instanceof ServerPlayer sp) {
+			send(sp, payload);
+		}
+	}
+
+	/** A marca da família de {@code t} foi consumida: o cliente apaga o chip do alvo. */
+	public static void clearMark(ServerPlayer owner, LivingEntity target, int t) {
+		if (owner == null || target == null || !Techniques.valid(t)) {
+			return;
+		}
+		send(owner, new TechHitPayload(target.getId(), (short) t, (short) 15));
+	}
+
+	/** Selo próprio com contador de recurso (Ritmo, Quadros): {@code ticks} nos bits 0-9, acúmulos acima. */
+	public static void self(ServerPlayer p, int t, long ticks, int stacks) {
+		self(p, t, Math.min(1023L, ticks) | ((long) Math.max(0, Math.min(9, stacks)) << 10));
 	}
 
 	/** {@code t} fez efeito no próprio jogador por {@code ticks} (0 = instantâneo). */
@@ -81,7 +108,7 @@ public final class TechIndicators {
 		if (p == null || !Techniques.valid(t)) {
 			return;
 		}
-		send(p, new TechHitPayload(p.getId(), (byte) t, (short) Math.max(0, Math.min(Short.MAX_VALUE, ticks))));
+		send(p, new TechHitPayload(p.getId(), (short) t, (short) Math.max(0, Math.min(Short.MAX_VALUE, ticks))));
 	}
 
 	private static void send(ServerPlayer p, TechHitPayload payload) {

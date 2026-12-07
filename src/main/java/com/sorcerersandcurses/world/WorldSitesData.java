@@ -13,7 +13,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class WorldSitesData extends SavedData {
 	public static final String DATA_NAME = "sorcerers_world_sites";
-	public static final int FORMAT_VERSION = 4;
+	public static final int FORMAT_VERSION = 5;
 
 	public static final Factory<WorldSitesData> FACTORY = new Factory<>(WorldSitesData::new, WorldSitesData::load, null);
 
@@ -22,6 +22,8 @@ public final class WorldSitesData extends SavedData {
 	public int instituteX;
 	public int instituteY;
 	public int instituteZ;
+	/** Versão da planta da Escola Jujutsu (1 = original 88×88; 2 = inclui Pista de Corrida a Leste). */
+	public int instituteLayoutVersion;
 
 	public boolean cityLocated;
 	public boolean cityBuilt;
@@ -50,6 +52,7 @@ public final class WorldSitesData extends SavedData {
 		instituteX = o.instituteX;
 		instituteY = o.instituteY;
 		instituteZ = o.instituteZ;
+		instituteLayoutVersion = o.instituteLayoutVersion;
 		cityLocated = o.cityLocated;
 		cityBuilt = o.cityBuilt;
 		cityX = o.cityX;
@@ -90,6 +93,7 @@ public final class WorldSitesData extends SavedData {
 		d.instituteX = tag.getInt("instX");
 		d.instituteY = tag.getInt("instY");
 		d.instituteZ = tag.getInt("instZ");
+		d.instituteLayoutVersion = tag.contains("instLayout") ? tag.getInt("instLayout") : (d.instituteBuilt ? 1 : 0);
 		d.cityLocated = tag.getBoolean("cityLoc");
 		d.cityBuilt = tag.getBoolean("cityBuilt");
 		d.cityX = tag.getInt("cityX");
@@ -117,6 +121,7 @@ public final class WorldSitesData extends SavedData {
 		tag.putInt("instX", instituteX);
 		tag.putInt("instY", instituteY);
 		tag.putInt("instZ", instituteZ);
+		tag.putInt("instLayout", instituteLayoutVersion);
 		tag.putBoolean("cityLoc", cityLocated);
 		tag.putBoolean("cityBuilt", cityBuilt);
 		tag.putInt("cityX", cityX);

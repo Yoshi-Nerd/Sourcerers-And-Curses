@@ -7,6 +7,27 @@ package com.sorcerersandcurses.logic;
 public final class SiteLayout {
 	/** Meia-largura do Instituto (88×88 blocos). */
 	public static final int INSTITUTE_HALF = 44;
+	/** Versão atual da planta da Escola Jujutsu (3 = Pista de Corrida sem invasão de terreno sobre o muro leste). */
+	public static final int INSTITUTE_LAYOUT_VERSION = 3;
+	/** Limites relativos (ao centro da Escola) da Pista de Corrida / Campo Atlético (acoplada ao lado Leste). */
+	public static final int TRACK_MIN_X = INSTITUTE_HALF + 1; // +45
+	public static final int TRACK_MAX_X = 113;                // largura 69 blocos
+	public static final int TRACK_MIN_Z = -34;
+	public static final int TRACK_MAX_Z = 34;                 // comprimento 69 blocos
+	public static final int TRACK_CENTER_X = 79;
+	public static final int TRACK_CENTER_Z = 0;
+	/** Piso da Pista rebaixado 2 blocos abaixo do pátio da Escola (com talude gramado descendo em degraus). */
+	public static final int TRACK_FLOOR_OFFSET_Y = -2;
+	/** Passagem aberta no muro leste da Escola (x = +44) ligando o pátio à Pista de Corrida. */
+	public static final int TRACK_GATE_Z_MIN = -3;
+	public static final int TRACK_GATE_Z_MAX = 3;
+	/** Áreas de combate do Capítulo 3 nos arredores da Pista de Corrida (fora da zona segura). */
+	public static final int CH3_TOURNAMENT_X = 79;
+	public static final int CH3_TOURNAMENT_Z = -48;
+	public static final int CH3_INVASION_X = 79;
+	public static final int CH3_INVASION_Z = 48;
+	public static final int CH3_HANAMI_X = 128;
+	public static final int CH3_HANAMI_Z = 0;
 	/** Meia-largura da Cidade (257×257 blocos ≈ 18×18 chunks com a borda; obra em 1 chunk/tick). Planta em CityLayout. */
 	public static final int CITY_HALF = 128;
 	/** Faixa externa de transição suave com o terreno natural. */
@@ -57,6 +78,11 @@ public final class SiteLayout {
 			case Quests.NPC_PANDA -> 8;
 			case Quests.NPC_NANAMI -> 4;
 			case Quests.NPC_IJICHI -> -4;
+			// Delegação de Kyoto na Pista de Corrida (lado Leste da Escola)
+			case Quests.NPC_TODO -> TRACK_CENTER_X;
+			case Quests.NPC_MAI -> 68;
+			case Quests.NPC_KAMO -> TRACK_CENTER_X;
+			case Quests.NPC_MIWA -> 60;
 			default -> 0;
 		};
 	}
@@ -64,6 +90,7 @@ public final class SiteLayout {
 	public static int npcOffsetY(int role) {
 		return switch (role) {
 			case Quests.NPC_PRINCIPAL -> 3;
+			case Quests.NPC_TODO, Quests.NPC_MAI, Quests.NPC_KAMO, Quests.NPC_MIWA -> TRACK_FLOOR_OFFSET_Y + 1;
 			default -> 1;
 		};
 	}
@@ -83,6 +110,10 @@ public final class SiteLayout {
 			case Quests.NPC_PANDA -> 14;
 			case Quests.NPC_NANAMI -> -10;
 			case Quests.NPC_IJICHI -> 22;
+			case Quests.NPC_TODO -> 0;
+			case Quests.NPC_MAI -> 14;
+			case Quests.NPC_KAMO -> -20;
+			case Quests.NPC_MIWA -> 0;
 			default -> 0;
 		};
 	}
@@ -90,8 +121,8 @@ public final class SiteLayout {
 	public static float npcYaw(int role) {
 		return switch (role) {
 			case Quests.NPC_MENTOR, Quests.NPC_BARRIER_MASTER, Quests.NPC_YUJI, Quests.NPC_MAKI -> 270f;
-			case Quests.NPC_RCT_MASTER -> 90f;
-			case Quests.NPC_PANDA, Quests.NPC_IJICHI -> 180f;
+			case Quests.NPC_RCT_MASTER, Quests.NPC_TODO, Quests.NPC_MIWA -> 90f;
+			case Quests.NPC_PANDA, Quests.NPC_IJICHI, Quests.NPC_MAI -> 180f;
 			default -> 0f;
 		};
 	}
@@ -161,9 +192,17 @@ public final class SiteLayout {
 		return 16;
 	}
 
-	/** Verdadeiro se (x, z) está dentro dos muros do Instituto (zona segura). */
+	/** Verdadeiro se (x, z) está dentro da Pista de Corrida acoplada a Leste da Escola. */
+	public static boolean insideTrack(int x, int z, int instX, int instZ) {
+		int rx = x - instX;
+		int rz = z - instZ;
+		return rx >= TRACK_MIN_X && rx <= TRACK_MAX_X && rz >= TRACK_MIN_Z && rz <= TRACK_MAX_Z;
+	}
+
+	/** Verdadeiro se (x, z) está dentro dos muros do Instituto ou da Pista de Corrida (zona segura). */
 	public static boolean insideInstitute(int x, int z, int instX, int instZ) {
-		return Math.abs(x - instX) <= INSTITUTE_HALF && Math.abs(z - instZ) <= INSTITUTE_HALF;
+		return (Math.abs(x - instX) <= INSTITUTE_HALF && Math.abs(z - instZ) <= INSTITUTE_HALF)
+				|| insideTrack(x, z, instX, instZ);
 	}
 
 	/** Verdadeiro se (x, z) está dentro do perímetro da Metrópole Amaldiçoada. */

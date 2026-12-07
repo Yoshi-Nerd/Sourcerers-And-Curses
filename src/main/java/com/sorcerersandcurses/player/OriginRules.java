@@ -9,7 +9,6 @@ import com.sorcerersandcurses.net.ActionPayload;
 import com.sorcerersandcurses.net.DamageNumberPayload;
 import com.sorcerersandcurses.net.FxPayload;
 import com.sorcerersandcurses.SorcerersMod;
-import com.sorcerersandcurses.technique.ElementTechniques;
 import com.sorcerersandcurses.technique.InnateTechniques;
 import com.sorcerersandcurses.technique.Zones;
 import net.minecraft.core.BlockPos;
@@ -55,19 +54,12 @@ public final class OriginRules {
 	private static final ResourceLocation STONE_SKIN_ID = SorcerersMod.id("stone_skin_kb");
 	private static final AttributeModifier STONE_SKIN_KB = new AttributeModifier(STONE_SKIN_ID, 1.0,
 			AttributeModifier.Operation.ADD_VALUE);
-	/** Passivo do Espelho Partido: 15% de chance de desviar projéteis. */
-	public static final float MIRROR_DEFLECT_CHANCE = 0.15f;
-	/** Passivos: Chama +15% em alvos em chamas; Sino +15% em atordoados/silenciados; Fios +10% em ligados. */
+	/** Passivos de clã/técnica: Fala em alvos silenciados/atordoados; Santuário em alvos sangrando/marcados. */
+	public static final float SPEECH_CONTROLLED_BONUS = 1.15f;
 	public static final float FLAME_BURNING_BONUS = 1.15f;
-	public static final float BELL_CONTROLLED_BONUS = 1.15f;
-	public static final float THREAD_LINKED_BONUS = 1.10f;
-	/** Passivo do Ferro: +10% de bloqueio. Passivo do Vento: −30% de dano de projéteis. */
-	public static final float IRON_BLOCK_BONUS = 0.10f;
-	public static final float WIND_PROJECTILE_TAKEN = 0.70f;
-	/** Passivo da Forma Mutável: cura 4 ao derrotar um ser. */
-	public static final float MUTABLE_KILL_HEAL = 4f;
-	/** Passivo da Geada: atacantes corpo a corpo ficam lentos por 2 s. */
-	public static final int FROST_ATTACKER_SLOW = 40;
+	public static final float RATIO_PARRY_BONUS = 1.15f;
+	/** Escape de Boogie Woogie (recarga de 60 s). */
+	public static final int ESCAPE_COOLDOWN = 1200;
 
 	private OriginRules() {}
 
@@ -120,6 +112,26 @@ public final class OriginRules {
 					p.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7f, 1.2f);
 				}
 			}
+			case ActionPayload.UNLOCK_TECH_NODE -> {
+				if (com.sorcerersandcurses.logic.TechniqueTree.unlock(d, arg)) {
+					p.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.75f, 1.3f);
+					if (arg < com.sorcerersandcurses.logic.TechniqueTree.ACTIVES && com.sorcerersandcurses.logic.Origins.hasInnate(d.innate)) {
+						int unlockedTech = Techniques.innateTech(d.innate, arg);
+						p.displayClientMessage(Component.translatable("message.sorcerers.tech_node_unlocked",
+								Component.translatable("technique.sorcerers." + Techniques.KEYS[unlockedTech])), true);
+					}
+				}
+			}
+			case ActionPayload.SWITCH_BAR -> {
+				d.activeBar = arg == 1 ? 0 : arg == 2 ? 1 : (byte) ((d.activeBar + 1) & 1);
+				d.techDirty = true;
+			}
+			case ActionPayload.RESPEC_TECH_TREE -> {
+				if (com.sorcerersandcurses.logic.TechniqueTree.respec(d, p.isCreative())) {
+					p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
+					p.displayClientMessage(Component.translatable("message.sorcerers.tech_tree_respec"), true);
+				}
+			}
 			default -> {
 				return false;
 			}
@@ -135,10 +147,7 @@ public final class OriginRules {
 		if (d.race == Origins.AWAKENED_CURSE) {
 			curseStep(p, d, now);
 		}
-		if (d.bladeArm) {
-			ElementTechniques.updateBlade(p, d, now);
-		}
-		// Pele de Pedra: sem empurrão enquanto durar (modificador só muda na borda).
+		// Pele de Pedra / defesa de barreira: sem empurrão enquanto durar.
 		boolean skin = now < d.stoneSkinUntil;
 		AttributeInstance kb = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
 		if (kb != null && skin != kb.hasModifier(STONE_SKIN_ID)) {
@@ -148,8 +157,9 @@ public final class OriginRules {
 				kb.removeModifier(STONE_SKIN_ID);
 			}
 		}
-		// Passivo das Raízes (Fotossíntese): +20% de regeneração de EA sob o céu, de dia.
-		if (d.innate == Origins.HUNGRY_ROOTS && d.hasFlag(StoryFlags.CE_UNLOCKED) && d.energy < d.maxEnergy
+		// Passiva I das Plantas da Calamidade (Fotossíntese): leve regeneração de EA sob o céu, de dia.
+		if (d.innate == Origins.DISASTER_PLANTS && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)
+				&& d.hasFlag(StoryFlags.CE_UNLOCKED) && d.energy < d.maxEnergy
 				&& p.level().isDay() && p.level().canSeeSky(p.blockPosition().above())) {
 			d.energy = Math.min(d.maxEnergy, d.energy + d.maxEnergy / 1000);
 		}
@@ -186,11 +196,6 @@ public final class OriginRules {
 		}
 		int origin = Origins.curseAspect(d);
 		switch (origin) {
-			case Origins.FROST -> {
-				if (p.getTicksFrozen() > 0) {
-					p.setTicksFrozen(0);
-				}
-			}
 			case Origins.VOLCANO -> {
 				if (!p.isOnFire() && !p.isInLava()) {
 					d.fireExposedSince = -1;
@@ -219,18 +224,20 @@ public final class OriginRules {
 		return below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.MOSS_BLOCK) || below.is(BlockTags.LEAVES);
 	}
 
-	/** Origem criada ou trocada: limpa estados que dependiam da técnica antiga. */
+	/** Origem criada ou trocada: marca atributos para recálculo imediato. */
 	public static void onOriginChanged(ServerPlayer p, SorcererData d) {
-		if (d.bladeArm && d.innate != Origins.MUTABLE_FORM) {
-			ElementTechniques.setBladeArm(p, d, false);
-		}
 		d.markAttributesDirty();
 	}
 
-	/** Maldição Desperta: imune a veneno e wither (o efeito nem entra). */
+	/** Maldição Desperta: imune a veneno e wither; Receptáculo do Sukuna: imune a veneno. */
 	public static boolean curseImmune(SorcererData d, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
-		return d.race == Origins.AWAKENED_CURSE && d.hasFlag(StoryFlags.ORIGIN_CHOSEN)
-				&& (effect.equals(MobEffects.POISON) || effect.equals(MobEffects.WITHER));
+		if (!d.hasFlag(StoryFlags.ORIGIN_CHOSEN)) {
+			return false;
+		}
+		if (d.race == Origins.AWAKENED_CURSE) {
+			return effect.equals(MobEffects.POISON) || effect.equals(MobEffects.WITHER);
+		}
+		return Origins.isSukunaVessel(d) && effect.equals(MobEffects.POISON);
 	}
 
 	/** Curandeiro em combate: aliados por perto regeneram (Médico de Campo mais forte; Restaurador limpa). */
@@ -269,31 +276,56 @@ public final class OriginRules {
 		}
 	}
 
-	/** Regeneração de vida fora de combate (Curandeiro ×2, árvore e Karma). */
+	/** Regeneração de vida fora de combate (Curandeiro ×2, Manipulação de Sangue +10%, árvore e Karma). */
 	public static float healthRegenMultiplier(SorcererData d) {
-		return (d.sorcererClass == Origins.HEALER ? Origins.HEALER_REGEN : 1f) * (1f + d.classBonus[ClassTree.REGEN])
+		float m = (d.sorcererClass == Origins.HEALER ? Origins.HEALER_REGEN : 1f) * (1f + d.classBonus[ClassTree.REGEN])
 				* com.sorcerersandcurses.logic.Karma.healthRegenMult(d);
+		if (d.innate == Origins.BLOOD_MANIPULATION && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)) {
+			m *= 1.10f;
+		}
+		return m;
 	}
 
 	// =====================================================================================
 	// Dano causado
 	// =====================================================================================
 
-	/** Multiplicador de todo dano do jogador (golpes e técnicas): selo do Receptáculo, marca do Caçador e Karma. */
+	/** Multiplicador de todo dano do jogador (golpes e técnicas): selo, caçador, Passiva I das inatas e Karma. */
 	public static float outgoingMultiplier(ServerPlayer p, SorcererData d, LivingEntity target) {
 		float m = com.sorcerersandcurses.logic.Karma.damageDealtMult(d);
 		if (d.race == Origins.VESSEL && p.getHealth() < p.getMaxHealth() * Origins.VESSEL_SEAL_HEALTH) {
-			m *= Origins.VESSEL_SEAL_DAMAGE;
+			m *= Origins.isSukunaVessel(d) ? Origins.SUKUNA_VESSEL_SEAL_DAMAGE : Origins.VESSEL_SEAL_DAMAGE;
 		}
 		if (d.sorcererClass == Origins.MARKSMAN && d.specialization == 1 && Marks.count() > 0
 				&& Marks.has(Marks.HUNT, target, p)) {
 			m *= Origins.HUNTER_MARK_DAMAGE + d.classBonus[ClassTree.MARK_DMG];
 		}
-		// Passivos das técnicas inatas que dependem do alvo.
-		if (d.innate == Origins.VOTIVE_FLAME && target.isOnFire()) {
-			m *= FLAME_BURNING_BONUS;
-		} else if (d.innate == Origins.FUNERAL_BELL && controlled(target, p.server.getTickCount())) {
-			m *= BELL_CONTROLLED_BONUS;
+		// Passiva I (Nó 6 da Árvore da Técnica) das famílias baseadas em condição de alvo.
+		if (com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)) {
+			switch (d.innate) {
+				case Origins.CURSED_SPEECH -> {
+					if (controlled(target, p.server.getTickCount())) {
+						m *= SPEECH_CONTROLLED_BONUS;
+					}
+				}
+				case Origins.STRAW_DOLL -> {
+					if (Marks.count() > 0 && Marks.has(Marks.CANDLE, target, p)) {
+						m *= 1.15f;
+					}
+				}
+				case Origins.SHRINE -> {
+					if (target.getHealth() < target.getMaxHealth() * 0.5f) {
+						m *= 1.10f;
+					}
+				}
+				case Origins.DISASTER_FLAMES -> {
+					if (target.isOnFire()) {
+						m *= FLAME_BURNING_BONUS;
+					}
+				}
+				default -> {
+				}
+			}
 		}
 		if (d.activeVows != 0) {
 			boolean lowHp = p.getHealth() < p.getMaxHealth() * com.sorcerersandcurses.logic.BindingVows.LOW_HP_THRESHOLD;
@@ -312,31 +344,32 @@ public final class OriginRules {
 	}
 
 	/**
-	 * Multiplicador extra de um golpe corpo a corpo (depois de Impacto, crítico e combo): Kurogane com
-	 * reforço, Punho de Ferro, ferramentas, Punho Ressonante. Atualiza a sequência de críticos.
+	 * Multiplicador extra de um golpe corpo a corpo (depois de Impacto, crítico e combo): Zenin com
+	 * reforço, Construção de lâmina, finta de Boogie Woogie, Punho Ressonante.
 	 */
 	public static float meleeMultiplier(ServerPlayer p, SorcererData d, LivingEntity target, long now) {
 		float m = outgoingMultiplier(p, d, target) * (1f + d.classBonus[ClassTree.MELEE_DMG]);
-		if (Origins.clanOf(d) == Origins.KUROGANE && d.reinforcing) {
-			m *= Origins.KUROGANE_REINFORCED;
+		if (Origins.isSukunaVessel(d) && d.reinforcing) {
+			m *= Origins.SUKUNA_MELEE_BONUS;
 		}
-		if (now < d.ironFistUntil) {
-			m *= InnateTechniques.IRON_FIST_BONUS;
+		if (Origins.clanOf(d) == Origins.ZENIN && d.reinforcing) {
+			m *= Origins.ZENIN_REINFORCED;
 		}
-		if (d.bladeArm) {
-			m *= ElementTechniques.BLADE_DAMAGE;
+		if (d.innate == Origins.RATIO && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)
+				&& (target.hasEffect(MobEffects.WEAKNESS) || d.hitStyle == DamageNumberPayload.CRIT || d.hitStyle == DamageNumberPayload.IMPACT)) {
+			m *= 1.10f;
 		}
-		if (d.innate == Origins.GREY_THREADS && Marks.count() > 0 && Marks.has(Marks.LINK, target, p)) {
-			m *= THREAD_LINKED_BONUS;
+		if (d.innate == Origins.CONSTRUCTION && now < d.ironFistUntil) {
+			m *= 1.25f;
 		}
-		if (now < d.staticUntil) {
-			d.staticUntil = 0;
-			m *= ElementTechniques.STATIC_BONUS;
-			PlayerTechniques.fx(p.serverLevel(), FxPayload.STATIC, target.getX(), target.getY(0.5), target.getZ());
+		// Ponto 7:3 (Proporção): golpe corpo a corpo no alvo marcado vira crítico ×1,5.
+		if (d.innate == Origins.RATIO && Marks.count() > 0 && Marks.has(Marks.ROD, target, p)) {
+			m *= InnateTechniques.ratioPoint(p, target);
+			d.hitStyle = DamageNumberPayload.CRIT;
 		}
 		if (now < d.feintUntil) {
 			d.feintUntil = 0;
-			m *= ElementTechniques.FEINT_MULTIPLIER;
+			m *= 1.4f;
 			d.hitStyle = DamageNumberPayload.CRIT;
 			p.crit(target);
 		}
@@ -353,51 +386,21 @@ public final class OriginRules {
 		return m;
 	}
 
-	/** Dano somado a um golpe corpo a corpo: Corpo Absorvente devolve o que guardou (×1,5). */
+	/** Dano somado a um golpe corpo a corpo (reservado para mecânicas de acúmulo). */
 	public static float meleeFlatBonus(ServerPlayer p, SorcererData d, LivingEntity target, long now) {
-		if (d.absorbed <= 0f) {
-			return 0f;
-		}
-		float bonus = d.absorbed * ElementTechniques.ABSORB_RELEASE;
-		d.absorbed = 0f;
-		d.absorbUntil = 0;
-		PlayerTechniques.fx(p.serverLevel(), FxPayload.SOUL_BURST, target.getX(), target.getY(0.5), target.getZ());
-		return bonus;
+		return 0f;
 	}
 
-	/** Golpe corpo a corpo (antes do dano): sementes de ferro, efeito da ferramenta e passivos de origem. */
+	/** Golpe corpo a corpo (antes do dano): efeito da ferramenta e passivos de origem. */
 	public static void onMeleeAttack(ServerPlayer p, SorcererData d, LivingEntity target, long now) {
-		if (now < d.seedPrimedUntil || now < d.ironFistUntil) {
-			d.seedPrimedUntil = 0;
-			InnateTechniques.plantSeed(p, d, target, 1, now);
-		}
 		CursedTools.onHit(p, d, target, now);
-		if (d.bladeArm && target instanceof Enemy) {
-			PlayerTechniques.grantMastery(p, ElementTechniques.BLADE_ARM, Techniques.xpPerHit(ElementTechniques.BLADE_ARM));
-		}
-		if (d.innate == Origins.VENOM_MIASMA) {
-			com.sorcerersandcurses.technique.DiseaseTechniques.onMelee(p, d, target, now);
-		}
-		switch (Origins.curseAspect(d)) {
-			case Origins.THUNDER -> {
-				if (p.getRandom().nextFloat() < Origins.THUNDER_CHANCE) {
-					ElementTechniques.bolt(p.serverLevel(), target.getX(), target.getY(), target.getZ());
-					InnateTechniques.hurt(p, d, target, Origins.THUNDER_DAMAGE * com.sorcerersandcurses.logic.TechniqueDamage.magic(d), false);
-				}
-			}
-			case Origins.FROST -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Origins.FROST_SLOW_TICKS, 0, false, true));
-			case Origins.PLAGUE -> target.addEffect(new MobEffectInstance(MobEffects.POISON, Origins.PLAGUE_POISON_TICKS, 0, false, true));
-			default -> {
-			}
+		if (Origins.curseAspect(d) == Origins.PLAGUE) {
+			target.addEffect(new MobEffectInstance(MobEffects.POISON, Origins.PLAGUE_POISON_TICKS, 0, false, true));
 		}
 	}
 
-	/** Esquiva feita: passivo da Maré de Cinzas deixa uma nuvem que cega quem fica nela. */
+	/** Esquiva feita (reservado para passivos/efeitos pós-esquiva). */
 	public static void onDodge(ServerPlayer p, SorcererData d, long now) {
-		if (d.innate == Origins.ASH_TIDE) {
-			Zones.add(Zones.ASH, p, p.getX(), p.getY(), p.getZ(), 2.5f, 0f, now + 60, false);
-			PlayerTechniques.fx(p.serverLevel(), FxPayload.ASH, p.getX(), p.getY(0.3), p.getZ());
-		}
 	}
 
 	// ---------- Pulso (Atirador) ----------
@@ -442,15 +445,7 @@ public final class OriginRules {
 	 * @return true se o dano deve ser cancelado
 	 */
 	public static boolean onPlayerHurt(ServerPlayer p, SorcererData d, DamageSource source, float amount, long now) {
-		// Dano do ambiente: queda (Corrente Ascendente, Tufão), congelar (Geada), fogo e lava (Vulcão).
-		if (source.is(DamageTypeTags.IS_FALL) && (now < d.featherUntil || Origins.curseAspect(d) == Origins.TYPHOON)) {
-			return true;
-		}
-		int origin = Origins.curseAspect(d);
-		if (origin == Origins.FROST && source.is(DamageTypeTags.IS_FREEZING)) {
-			return true;
-		}
-		if (origin == Origins.VOLCANO && source.is(DamageTypeTags.IS_FIRE)) {
+		if (Origins.curseAspect(d) == Origins.VOLCANO && source.is(DamageTypeTags.IS_FIRE)) {
 			if (d.fireExposedSince < 0) {
 				d.fireExposedSince = now;
 			}
@@ -462,52 +457,17 @@ public final class OriginRules {
 		if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == p) {
 			return false;
 		}
-		// Passivo do Espelho Partido: 15% de desviar um projétil (sem devolver).
-		if (d.innate == Origins.BROKEN_MIRROR && direct instanceof Projectile && p.getRandom().nextFloat() < MIRROR_DEFLECT_CHANCE) {
+		// Mugen (Ilimitado): postura defensiva breve ou bloqueio de projétil.
+		if (now < d.reflectUntil && direct instanceof Projectile) {
 			direct.discard();
 			PlayerTechniques.fx(p.serverLevel(), FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
 			return true;
-		}
-		// Geada: passivo (atacante corpo a corpo fica lento) e Armadura de Gelo (lentidão forte).
-		if (direct == attacker) {
-			if (now < d.frostArmorUntil) {
-				attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2, false, true));
-				attacker.setTicksFrozen(Math.max(attacker.getTicksFrozen(), 150));
-			} else if (d.innate == Origins.PERPETUAL_FROST) {
-				attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FROST_ATTACKER_SLOW, 0, false, true));
-			}
-		}
-		// Espelho: reflete o projétil para quem atirou.
-		if ((now < d.reflectUntil || now < d.reflectAllUntil) && direct instanceof Projectile) {
-			if (now >= d.reflectAllUntil) {
-				d.reflectUntil = 0;
-			}
-			direct.discard();
-			InnateTechniques.hurt(p, d, attacker, amount * InnateTechniques.REFLECT_MULTIPLIER, false);
-			PlayerTechniques.fx(p.serverLevel(), FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
-			PlayerTechniques.grantMastery(p, InnateTechniques.MIRROR_REFLECT, 10);
-			return true;
-		}
-		boolean melee = direct == attacker;
-		if (melee && now < d.counterUntil) {
-			d.counterUntil = 0;
-			InnateTechniques.hurt(p, d, attacker, amount * InnateTechniques.COUNTER_MULTIPLIER, false);
-			InnateTechniques.stun(attacker, Origins.controlTicks(d, 30));
-			PlayerTechniques.fx(p.serverLevel(), FxPayload.MIRROR_SHATTER, attacker.getX(), attacker.getY(0.6), attacker.getZ());
-			PlayerTechniques.grantMastery(p, InnateTechniques.MIRROR_COUNTER, 12);
-			return true;
-		}
-		if (melee && now < d.thornsUntil) {
-			InnateTechniques.plantSeed(p, d, attacker, 1, now);
-			InnateTechniques.hurt(p, d, attacker, amount * InnateTechniques.THORNS_REFLECT, false);
-			PlayerTechniques.grantMastery(p, InnateTechniques.IRON_THORNS, 6);
 		}
 		return false;
 	}
 
 	/**
-	 * Qualquer dano (ALLOW_DAMAGE): invocações não ferem jogadores nem umas às outras, e o dono não
-	 * fere as suas; um alvo com vela que ataca faz a vela explodir.
+	 * Qualquer dano (ALLOW_DAMAGE): invocações não ferem jogadores nem umas às outras.
 	 * @return true se o dano deve ser cancelado
 	 */
 	public static boolean onAnyDamage(LivingEntity victim, DamageSource source) {
@@ -521,31 +481,23 @@ public final class OriginRules {
 		if (attacker instanceof Player && Summons.ownerOf(victim) == attacker) {
 			return true;
 		}
-		if (Marks.count() > 0 && attacker instanceof LivingEntity living && !(attacker instanceof Player)) {
-			InnateTechniques.detonateCandle(living);
-		}
 		return false;
 	}
 
-	/** Depois do dano: Teia Compartilhada espalha pelos fios. */
+	/** Depois do dano: escape de Boogie Woogie (Passiva I) quando vida fica baixa. */
 	public static void afterDamage(LivingEntity victim, DamageSource source, float taken) {
 		if (victim instanceof ServerPlayer vp && taken > 0f) {
 			SorcererData vd = SorcererAttachments.get(vp);
-			if (vd.innate == Origins.EXCHANGE) {
-				ElementTechniques.tryEscape(vp, vd, PlayerSorcerer.now(vp));
-			}
-		}
-		if (source.getEntity() instanceof ServerPlayer p && p != victim && Marks.count() > 0) {
-			SorcererData d = SorcererAttachments.get(p);
-			if (d.shareUntil > 0) {
-				InnateTechniques.onLinkedDamaged(p, d, victim, taken, PlayerSorcerer.now(p));
+			InnateTechniques.wake(vp, vd, PlayerSorcerer.now(vp));
+			if (vd.innate == Origins.BOOGIE_WOOGIE && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(vd, 0)) {
+				InnateTechniques.tryEscape(vp, vd, PlayerSorcerer.now(vp));
 			}
 		}
 	}
 
 	/**
 	 * Multiplicador do dano recebido (mixin em Player.actuallyHurt, antes da armadura): reforço (com a força
-	 * da raça), Pele de Pedra, passivos do Vento e da Pedra, Terremoto parado e Corpo Absorvente.
+	 * da raça), Kamo (−50% dano de veneno), Passiva I de Ilimitado/Construção e Pele Rochosa.
 	 */
 	public static float damageTakenMultiplier(ServerPlayer p, SorcererData d, DamageSource source, float amount, long now) {
 		float m = com.sorcerersandcurses.logic.Karma.damageTakenMult(d);
@@ -553,31 +505,34 @@ public final class OriginRules {
 			m *= com.sorcerersandcurses.logic.EnergyLogic.reinforceDamageTaken(d);
 		}
 		if (now < d.stoneSkinUntil) {
-			m *= ElementTechniques.STONE_SKIN_TAKEN;
+			m *= 0.70f;
 		}
-		switch (d.innate) {
-			case Origins.HOWLING_WIND -> {
-				if (source.is(DamageTypeTags.IS_PROJECTILE)) {
-					m *= WIND_PROJECTILE_TAKEN;
-				}
+		// Infinito (Ilimitado): golpes não-projéteis chegam pela metade; cada ponto bloqueado drena EA. Sem EA, cai.
+		if (now < d.reflectUntil && source.getEntity() != null && source.getEntity() != p
+				&& !(source.getDirectEntity() instanceof Projectile)) {
+			float blocked = amount * m * (1f - com.sorcerersandcurses.logic.InnateKits.INFINITY_TAKEN);
+			int drain = com.sorcerersandcurses.logic.InnateKits.infinityDrain(blocked,
+					d.innate == Origins.LIMITLESS && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0));
+			if (d.energy >= drain) {
+				d.energy -= drain;
+				m *= com.sorcerersandcurses.logic.InnateKits.INFINITY_TAKEN;
+			} else {
+				d.reflectUntil = 0;
+				PlayerTechniques.fx(p.serverLevel(), FxPayload.MIRROR_SHATTER, p.getX(), p.getY(0.6), p.getZ());
+				p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.sorcerers.infinity_break"), true);
 			}
-			case Origins.ANCIENT_STONE -> {
-				if (now - d.lastHurtTick >= ElementTechniques.STONE_CALM_TICKS && source.getEntity() != null) {
-					m *= ElementTechniques.STONE_CALM_TAKEN;
-				}
+		}
+		if (com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)) {
+			if (d.innate == Origins.LIMITLESS && source.getDirectEntity() instanceof Projectile) {
+				m *= 0.92f;
+			} else if (d.innate == Origins.CONSTRUCTION && source.getDirectEntity() instanceof LivingEntity) {
+				m *= 0.92f;
 			}
-			default -> {
-			}
+		}
+		if (Origins.clanOf(d) == Origins.KAMO && source.getEntity() == null && p.hasEffect(MobEffects.POISON)) {
+			m *= Origins.KAMO_POISON_SCALE;
 		}
 		d.lastHurtTick = now;
-		if (Origins.curseAspect(d) == Origins.EARTHQUAKE && p.getDeltaMovement().horizontalDistanceSqr() < 1.0e-4) {
-			m *= Origins.EARTHQUAKE_STILL;
-		}
-		if (now < d.absorbUntil) {
-			float kept = amount * m * ElementTechniques.ABSORB_RATIO;
-			d.absorbed = Math.min(ElementTechniques.ABSORB_CAP, d.absorbed + kept);
-			m *= 1f - ElementTechniques.ABSORB_RATIO;
-		}
 		return m;
 	}
 
@@ -593,15 +548,6 @@ public final class OriginRules {
 		}
 		if (d.sorcererClass == Origins.SUMMONER) {
 			Summons.tryTame(p, d, dead);
-		}
-		if (d.innate == Origins.CONTAGIOUS_FEVER) {
-			com.sorcerersandcurses.technique.DiseaseTechniques.onKill(p, dead);
-		}
-		if (d.innate == Origins.MUTABLE_FORM) {
-			ElementTechniques.rememberKill(p, dead);
-			if (!Summons.isTamed(dead)) {
-				p.heal(MUTABLE_KILL_HEAL); // passivo: a alma do derrotado remenda o corpo
-			}
 		}
 		if (d.sorcererClass == Origins.TOOL_MASTER && d.specialization == 2) {
 			ItemStack stack = p.getMainHandItem();
@@ -640,9 +586,6 @@ public final class OriginRules {
 
 	/** Bônus de bloqueio do Guardião (soma à redução, com teto próprio). */
 	public static float blockReduction(SorcererData d, float reduction) {
-		if (d.innate == Origins.IRON_SEEDS) {
-			reduction += IRON_BLOCK_BONUS; // passivo do Ferro
-		}
 		if (d.sorcererClass == Origins.COMBAT && d.specialization == 2) {
 			return Math.min(Origins.GUARDIAN_BLOCK_CAP, reduction + Origins.GUARDIAN_BLOCK_BONUS + d.classBonus[ClassTree.BLOCK]);
 		}
@@ -671,7 +614,6 @@ public final class OriginRules {
 
 	/** Saiu do servidor: limpa marcas, zonas e invocações dele. */
 	public static void onDisconnect(ServerPlayer p) {
-		ElementTechniques.forget(p);
 		Marks.clearOwner(p);
 		com.sorcerersandcurses.technique.Zones.clearOwner(p);
 		Summons.releaseAll(p);

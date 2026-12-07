@@ -307,7 +307,7 @@ public final class MentorQuests {
 					&& d.level >= 35 && d.attributes[Attr.CTL] >= 30;
 			case DOMAIN -> d.race != Origins.RESTRICTED && d.level >= 50 && d.attributes[Attr.RSV] >= 20
 					&& Origins.hasInnate(d.innate)
-					&& Techniques.masteryLevel(d, Techniques.innateTech(d.innate, 0)) >= 4;
+					&& TechniqueTree.level(d) >= 6;
 			case GOJO -> d.hasFlag(StoryFlags.CHAPTER_1_COMPLETED) && d.level >= 12;
 			case MEGUMI, NOBARA, YUJI, MAKI, TOGE, PANDA, YAGA_1 -> d.hasFlag(StoryFlags.CHAPTER_1_COMPLETED);
 			case GOJO_2 -> isDone(d, GOJO) && d.level >= 18;

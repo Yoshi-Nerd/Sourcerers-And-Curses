@@ -42,6 +42,7 @@ public final class Quests {
 	public static final int TARGET_BOARD_HUNT = 3;
 	public static final int TARGET_BOARD_CURSE = 4;
 	public static final int TARGET_MAHITO = 5;
+	public static final int TARGET_HANAMI = 6;
 
 	// NPCs (argumento de TALK / SPARRING_WIN). Formato salvo da entidade: só acrescente.
 	public static final int NPC_MENTOR = 0;         // Satoru Gojo
@@ -61,20 +62,37 @@ public final class Quests {
 	public static final int NPC_JUNPEI = 13;        // Junpei Yoshino (Escola Abandonada)
 	public static final int NPC_KUROGANE = 14;      // Daigo Kurogane (renegado original, posto da Cidade)
 	public static final int NPC_NEZUMI = 15;        // Mio Nezumi (renegada original, plataforma do Metrô)
+	// Delegação de Kyoto (Bloco 3): ficam na Pista de Corrida acoplada ao lado Leste da Escola Jujutsu.
+	public static final int NPC_TODO = 16;          // Aoi Todo
+	public static final int NPC_MAI = 17;           // Mai Zenin
+	public static final int NPC_KAMO = 18;          // Noritoshi Kamo
+	public static final int NPC_MIWA = 19;          // Kasumi Miwa
 	/** Papéis 0..11 têm side-quests (grade 2 × 6 da aba Secundárias); os seguintes são de serviço. */
 	public static final int SIDE_QUEST_NPCS = 12;
-	/** Papéis 0..12 ficam na Escola Jujutsu; a partir daqui só existem na Cidade. */
+	/** Papéis 0..12 ficam no pátio principal da Escola Jujutsu; 13..15 na Cidade; 16..19 na Pista de Corrida. */
 	public static final int INSTITUTE_NPCS = 13;
 	/** Renegados (formato salvo: só acrescente). */
 	public static final int[] RENEGADE_NPCS = {NPC_JUNPEI, NPC_KUROGANE, NPC_NEZUMI};
+	/** Delegação de Kyoto (formato salvo: só acrescente). */
+	public static final int[] KYOTO_NPCS = {NPC_TODO, NPC_MAI, NPC_KAMO, NPC_MIWA};
 	public static final String[] NPC_KEYS = {
 			"mentor", "principal", "barrier_master", "rct_master", "domain_master",
 			"megumi", "nobara", "yuji", "maki", "toge", "panda", "nanami", "ijichi",
-			"junpei", "kurogane", "nezumi"
+			"junpei", "kurogane", "nezumi",
+			"todo", "mai", "kamo", "miwa"
 	};
 
 	public static boolean isRenegade(int role) {
 		return role >= NPC_JUNPEI && role <= NPC_NEZUMI;
+	}
+
+	public static boolean isKyoto(int role) {
+		return role >= NPC_TODO && role <= NPC_MIWA;
+	}
+
+	/** NPCs que pertencem à Escola Jujutsu (pátio principal 0..12 + Pista de Corrida 16..19). */
+	public static boolean isInstituteNpc(int role) {
+		return (role >= 0 && role < INSTITUTE_NPCS) || isKyoto(role);
 	}
 
 	// Itens de missão (argumento de USE_ITEM).
@@ -87,6 +105,8 @@ public final class Quests {
 	public static final byte SPAWN_MAHITO = 3;
 	/** Chefe do ginásio da Escola Abandonada (Interlúdio do Arco do Junpei). */
 	public static final byte SPAWN_GYM_BOSS = 4;
+	/** Chefe Hanami (Grau Especial) na clareira da invasão do Capítulo 3. */
+	public static final byte SPAWN_HANAMI = 5;
 
 	/** Distância (blocos) da área marcada a partir de onde o jogador estava quando o objetivo começou. */
 	public static final int ANCHOR_DISTANCE = 40;
@@ -98,6 +118,8 @@ public final class Quests {
 	public static final int PROMOTION_LEVEL = 6;
 	/** Nível exigido para a promoção a Grau 2 no fim do capítulo 2. */
 	public static final int CH2_PROMOTION_LEVEL = 20;
+	/** Nível exigido para a promoção a Grau 1 no fim do capítulo 3. */
+	public static final int CH3_PROMOTION_LEVEL = 30;
 
 	// Resultado de um evento.
 	public static final int NO_CHANGE = 0;
@@ -197,6 +219,19 @@ public final class Quests {
 	/** Valor de {@link Quest#chapter} do Interlúdio (não é salvo: o futuro Capítulo 3 usa 4 e a chave "ch3"). */
 	public static final int JUNPEI_CHAPTER = 3;
 
+	// Capítulo 3: Evento de Intercâmbio de Kyoto (10 missões, índices 27..36) após o Interlúdio do Junpei.
+	public static final int CH3_Q01 = 27;
+	public static final int CH3_Q02 = 28;
+	public static final int CH3_Q03 = 29;
+	public static final int CH3_Q04 = 30;
+	public static final int CH3_Q05 = 31;
+	public static final int CH3_Q06 = 32;
+	public static final int CH3_Q07 = 33;
+	public static final int CH3_Q08 = 34;
+	public static final int CH3_Q09 = 35;
+	public static final int CH3_PROMOTION = 36;
+	public static final int CHAPTER_3 = 4;
+
 	private static final Quest[] ALL = {
 			new Quest("ch1_q01", 1, NONE, 100, StoryFlags.CE_UNLOCKED, NONE, ITEM_FINGER, NONE, SPAWN_NONE,
 					USE_ITEM, ITEM_FINGER, 1),
@@ -254,6 +289,27 @@ public final class Quests {
 					TALK, NPC_JUNPEI, 1, REACH, 8, 1, KILL, TARGET_BOSS, 1).major(),
 			new Quest("jp_q06", JUNPEI_CHAPTER, JP_Q05, 1200, StoryFlags.JUNPEI_ARC_COMPLETED, NONE, NONE, NONE, SPAWN_NONE,
 					TALK, NPC_JUNPEI, 1, TALK, NPC_NANAMI, 1),
+			// Capítulo 3: Evento de Intercâmbio de Kyoto (Pista de Corrida, duelos de Kyoto, Hanami e Promoção a Grau 1)
+			new Quest("ch3_q01", CHAPTER_3, JP_Q06, 1000, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_PRINCIPAL, 1, TALK, NPC_TODO, 1),
+			new Quest("ch3_q02", CHAPTER_3, CH3_Q01, 900, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_NANAMI, 1, TALK, NPC_YUJI, 1),
+			new Quest("ch3_q03", CHAPTER_3, CH3_Q02, 1200, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_MIWA, 1, SPARRING_WIN, NPC_MIWA, 1),
+			new Quest("ch3_q04", CHAPTER_3, CH3_Q03, 1300, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_MAKI, 1, SPARRING_WIN, NPC_MAI, 1),
+			new Quest("ch3_q05", CHAPTER_3, CH3_Q04, 1400, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					REACH, 10, 1, KILL, TARGET_QUEST_CURSE, 10),
+			new Quest("ch3_q06", CHAPTER_3, CH3_Q05, 1600, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_KAMO, 1, SPARRING_WIN, NPC_KAMO, 1).major(),
+			new Quest("ch3_q07", CHAPTER_3, CH3_Q06, 1800, 0L, NONE, NONE, NONE, SPAWN_NONE,
+					TALK, NPC_TODO, 1, SPARRING_WIN, NPC_TODO, 1).major(),
+			new Quest("ch3_q08", CHAPTER_3, CH3_Q07, 1600, 0L, NONE, NONE, NONE, SPAWN_CURSES,
+					TALK, NPC_MENTOR, 1, REACH, 10, 1, KILL, TARGET_QUEST_CURSE, 8),
+			new Quest("ch3_q09", CHAPTER_3, CH3_Q08, 2200, 0L, NONE, NONE, NONE, SPAWN_HANAMI,
+					TALK, NPC_TODO, 1, REACH, 10, 1, KILL, TARGET_HANAMI, 1).major(),
+			new Quest("ch3_q10", CHAPTER_3, CH3_Q09, 2400, StoryFlags.CHAPTER_3_COMPLETED, Grade.GRADE_1, NONE, NONE, SPAWN_NONE,
+					LEVEL, CH3_PROMOTION_LEVEL, 1, TALK, NPC_PRINCIPAL, 1).major(),
 	};
 
 	/** Ordem da história (diário e início automático); o índice continua sendo o formato salvo. */
@@ -262,7 +318,8 @@ public final class Quests {
 			CH1_RUMORS, CH1_ESCORT, CH1_REFINED, CH1_PROMOTION,
 			CH2_Q01, CH2_Q02, CH2_Q03, CH2_Q04, CH2_Q05, CH2_Q06,
 			CH2_Q07, CH2_Q08, CH2_Q09, CH2_Q10, CH2_Q11, CH2_PROMOTION,
-			JP_Q01, JP_Q02, JP_Q03, JP_Q04, JP_Q05, JP_Q06
+			JP_Q01, JP_Q02, JP_Q03, JP_Q04, JP_Q05, JP_Q06,
+			CH3_Q01, CH3_Q02, CH3_Q03, CH3_Q04, CH3_Q05, CH3_Q06, CH3_Q07, CH3_Q08, CH3_Q09, CH3_PROMOTION
 	};
 
 	public static final int COUNT = ALL.length;
@@ -524,13 +581,18 @@ public final class Quests {
 	}
 
 	/** Capítulos disponíveis na história (para o seletor do Diário). */
-	public static final int CHAPTER_COUNT = 3;
-	/** Entrada 3 do Diário = Interlúdio do Arco do Junpei ("jp"); o futuro Capítulo 3 entra como 4 ("ch3"). */
-	public static final String[] CHAPTER_KEYS = {"ch1", "ch2", "jp"};
+	public static final int CHAPTER_COUNT = 4;
+	/** Entrada 3 do Diário = Interlúdio do Arco do Junpei ("jp"); entrada 4 = Capítulo 3 ("ch3"). */
+	public static final String[] CHAPTER_KEYS = {"ch1", "ch2", "jp", "ch3"};
 
 	/** Missão do Interlúdio do Arco do Junpei. */
 	public static boolean isJunpeiArc(int q) {
 		return q >= JP_Q01 && q <= JP_Q06;
+	}
+
+	/** Missão do Capítulo 3 (Evento de Intercâmbio de Kyoto). */
+	public static boolean isChapter3(int q) {
+		return q >= CH3_Q01 && q <= CH3_PROMOTION;
 	}
 
 	public static int chapterCount(int chapter) {

@@ -343,6 +343,22 @@ public final class QuestEvents {
 			}
 			p.sendSystemMessage(Component.translatable("message.sorcerers.ch2_reward", 2000, cleaver.getHoverName()));
 		}
+		if (q == Quests.CH3_Q08) {
+			if (d.hasFlag(StoryFlags.JUNPEI_REDEEMED)) {
+				com.sorcerersandcurses.logic.Fame.add(d, 25);
+				d.markSheetDirty();
+			} else if (d.hasFlag(StoryFlags.JUNPEI_FALLEN)) {
+				com.sorcerersandcurses.logic.Progression.addXp(d, 300);
+				d.addYen(400);
+				d.markSheetDirty();
+			}
+		}
+		if (q == Quests.CH3_PROMOTION) {
+			d.addYen(3500);
+			com.sorcerersandcurses.logic.Fame.add(d, 120);
+			d.markSheetDirty();
+			p.sendSystemMessage(Component.translatable("message.sorcerers.ch3_reward", 3500, 120));
+		}
 		int next = Quests.next(q);
 		if (next != Quests.NONE) {
 			start(p, d, next, false);

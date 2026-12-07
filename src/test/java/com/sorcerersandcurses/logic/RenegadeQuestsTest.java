@@ -19,7 +19,7 @@ class RenegadeQuestsTest {
 	void renegadesAreAppendedAtTheEndOfSavedFormats() {
 		assertEquals(13, Quests.NPC_JUNPEI);
 		assertEquals(15, Quests.NPC_NEZUMI);
-		assertEquals(16, Quests.NPC_KEYS.length);
+		assertEquals(20, Quests.NPC_KEYS.length);
 		assertEquals("junpei", Quests.NPC_KEYS[Quests.NPC_JUNPEI]);
 		assertEquals(Quests.NPC_IJICHI + 1, Quests.INSTITUTE_NPCS);
 		assertEquals(26, MentorQuests.FIRST_RENEGADE);

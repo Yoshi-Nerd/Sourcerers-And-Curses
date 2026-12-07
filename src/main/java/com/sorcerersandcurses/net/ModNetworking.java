@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
  */
 public final class ModNetworking {
 	/** Suba este número a cada mudança incompatível no formato dos payloads. */
-	public static final int PROTOCOL_VERSION = 28;
+	public static final int PROTOCOL_VERSION = 30;
 
 	private ModNetworking() {}
 

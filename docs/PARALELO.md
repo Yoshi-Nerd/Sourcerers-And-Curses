@@ -16,11 +16,13 @@
 **Regra:** quem faz o merge final na `main` é o único que sobe `FORMAT_VERSION` / `PROTOCOL_VERSION`, atualiza `docs/ESTADO_ATUAL.md` e roda `build` + `runGametest`.
 
 ## Contratos fechados (preencher antes de bifurcar uma feature conjunta)
-- Próximo ID livre (técnica / item / quest): —
-- Payloads/assinaturas acordados: —
+- `SorcererDataNbt.FORMAT_VERSION = 20`, `ModNetworking.PROTOCOL_VERSION = 30`, `Techniques.COUNT = 80` (IDs `0..79` fechados — não reordenar).
+- `Origins.INNATE_COUNT = 11` (`0..10`), 4 clãs canônicos (`1..4`: `INUMAKI`, `ZENIN`, `GOJO`, `KAMO`), 2 origens de Receptáculo (`0..1`: `VESSEL_SPECIAL_CURSE`, `VESSEL_SUKUNA`).
 
 ## Handoff rápido (evite re-exploração)
-- _Anote aqui em 3–5 linhas o que terminou, caminhos-chave e se está pronto para merge._
+- **Antigravity concluiu Fase 6A Etapas 1 e 2 + 10 melhorias de polimento** (working tree sem commit, tudo verde: `182 JUnit`, `build OK`, `72/72 GameTests`).
+- Base pronta em `Origins`, `Techniques`, `TechniqueTree`, `CrowdControlLogic`, `SorcererDataNbt`, `InnateTechniques`, `OriginRules`, `PathScreen`, `OriginScreen`, `SorcererHud` e `lang`.
+- **Claude Code concluiu as Etapas 3, 4 e 5 (6A fechada)** (kits PvP de Fala, Boogie Woogie, Chamas e Plantas em `logic/InnateKits` + `InnateTechniques`; working tree sem commit, `73/73 GameTests`). **Próximo:** Fase 6B (sem clã + Sukuna). Shikigamis fora de escopo; Fase 11 pausada.
 
 ## Fluxo rápido (PowerShell)
 1. **Antes de dividir:** garanta que a `main` está commitada; crie/atualize o worktree do Claude Code com `.\tools\setup_worktree.ps1 -Branch feat/cc-nome`.

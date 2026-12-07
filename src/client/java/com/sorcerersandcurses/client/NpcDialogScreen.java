@@ -64,10 +64,9 @@ public final class NpcDialogScreen extends Screen {
 
 	private LivingEntity previewNpc;
 	private Button sideBtn;
-	private Button chatBtn;
-	private Button closeBtn;
-	private Button sparringBtn;
-	private Button arsenalBtn;
+	private final Button[] dialogButtons = new Button[8];
+	private int dialogButtonCount;
+	private boolean hasUpperRow;
 	private int left;
 	private int top;
 	private List<FormattedCharSequence> wrappedFull = List.of();
@@ -91,8 +90,17 @@ public final class NpcDialogScreen extends Screen {
 					Component.translatable("dialog.sorcerers.choice." + k + ".prompt").getString());
 		} else if (this.questId != Quests.NONE) {
 			Quests.Quest def = Quests.get(this.questId);
+			String talkKey = "quest.sorcerers." + def.key + ".talk";
+			if (this.questId == Quests.CH3_Q02) {
+				com.sorcerersandcurses.logic.SorcererData mirror = ClientSorcererState.mirror();
+				if (mirror.hasFlag(com.sorcerersandcurses.logic.StoryFlags.JUNPEI_REDEEMED)) {
+					talkKey = "quest.sorcerers.ch3_q02.talk_redeemed";
+				} else if (mirror.hasFlag(com.sorcerersandcurses.logic.StoryFlags.JUNPEI_FALLEN)) {
+					talkKey = "quest.sorcerers.ch3_q02.talk_fallen";
+				}
+			}
 			setSpeech(Component.translatable("quest.sorcerers." + def.key), TEXT_GOLD,
-					Component.translatable("quest.sorcerers." + def.key + ".talk").getString());
+					Component.translatable(talkKey).getString());
 		} else {
 			String react = reactiveKey();
 			String key = react != null ? react : ("npc.sorcerers." + roleKey + ".idle");
@@ -153,6 +161,14 @@ public final class NpcDialogScreen extends Screen {
 		}
 	}
 
+	private Button addDialogBtn(Button btn) {
+		Button added = addRenderableWidget(btn);
+		if (dialogButtonCount < dialogButtons.length) {
+			dialogButtons[dialogButtonCount++] = added;
+		}
+		return added;
+	}
+
 	@Override
 	protected void init() {
 		left = (width - PANEL_W) / 2;
@@ -160,6 +176,8 @@ public final class NpcDialogScreen extends Screen {
 		wrappedFull = font.split(Component.literal(fullText), PANEL_W - PORTRAIT_W - 28);
 		lastChars = -1;
 		createPreviewNpc();
+		dialogButtonCount = 0;
+		hasUpperRow = false;
 
 		int btnY = top + PANEL_H - 26;
 		int dLeft = left + PORTRAIT_W + 12;
@@ -167,71 +185,66 @@ public final class NpcDialogScreen extends Screen {
 		if (choice >= 0) {
 			// Duas respostas em linhas próprias (A = lado da Escola, B = lado renegado); Esc fecha sem escolher.
 			sideBtn = null;
-			chatBtn = null;
-			sparringBtn = null;
-			arsenalBtn = null;
+			hasUpperRow = true;
 			String k = com.sorcerersandcurses.logic.DialogChoices.KEYS[choice];
 			int w = dRight - dLeft;
-			addRenderableWidget(Button.builder(Component.translatable("dialog.sorcerers.choice." + k + ".a"),
+			addDialogBtn(Button.builder(Component.translatable("dialog.sorcerers.choice." + k + ".a"),
 					b -> onChoice(com.sorcerersandcurses.logic.DialogChoices.A)).bounds(dLeft, btnY - 22, w, 18).build());
-			closeBtn = addRenderableWidget(Button.builder(Component.translatable("dialog.sorcerers.choice." + k + ".b"),
+			addDialogBtn(Button.builder(Component.translatable("dialog.sorcerers.choice." + k + ".b"),
 					b -> onChoice(com.sorcerersandcurses.logic.DialogChoices.B)).bounds(dLeft, btnY, w, 18).build());
 		} else if (questId != Quests.NONE) {
 			sideBtn = null;
-			chatBtn = null;
-			sparringBtn = null;
-			arsenalBtn = null;
-			closeBtn = addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.continue"),
+			addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.continue"),
 					b -> advanceOrClose()).bounds(dRight - 84, btnY, 84, 18).build());
 		} else {
 			int x = dLeft;
 			if (currentSideId() >= 0) {
-				sideBtn = addRenderableWidget(Button.builder(sideButtonLabel(), b -> onSideQuestClick())
+				sideBtn = addDialogBtn(Button.builder(sideButtonLabel(), b -> onSideQuestClick())
 						.bounds(x, btnY, 118, 18).build());
 				x += 122;
 			} else {
 				sideBtn = null;
 			}
-			chatBtn = addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.chat"),
+			addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.chat"),
 					b -> onChatClick()).bounds(x, btnY, 72, 18).build());
 			x += 76;
 			// Ijichi: botão próprio de transporte, separado de Conversar (Escola → Cidade / posto → Escola).
 			if (role == Quests.NPC_IJICHI && minecraft != null && minecraft.player != null) {
 				boolean inCityNow = ClientSorcererState.cityLocated && SiteLayout.insideCity(minecraft.player.getBlockX(),
 						minecraft.player.getBlockZ(), ClientSorcererState.cityX, ClientSorcererState.cityZ);
-				addRenderableWidget(Button.builder(Component.translatable(inCityNow
+				addDialogBtn(Button.builder(Component.translatable(inCityNow
 						? "screen.sorcerers.dialog.ijichi_go_school" : "screen.sorcerers.dialog.ijichi_go_city"),
 						b -> onIjichiClick(0)).bounds(x, btnY, 110, 18).build());
 			}
-			closeBtn = addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.close"),
+			addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.close"),
 					b -> onClose()).bounds(dRight - 64, btnY, 64, 18).build());
 
-			// Linha superior opcional: Sparring não-letal (colegas de combate) e Loja do Arsenal (Maki Zenin)
+			// Linha superior opcional: Sparring não-letal (colegas de combate), Arsenal (Maki), Shoko e Ijichi
 			int subY = btnY - 22;
 			int sx = dLeft;
 			if (com.sorcerersandcurses.quest.SparringEvents.canSpar(role)) {
-				sparringBtn = addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.sparring"),
+				addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.sparring"),
 						b -> onSparringClick()).bounds(sx, subY, 94, 18).build());
 				sx += 98;
-			} else {
-				sparringBtn = null;
+				hasUpperRow = true;
 			}
 			if (role == Quests.NPC_MAKI) {
-				arsenalBtn = addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.arsenal"),
+				addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.arsenal"),
 						b -> onArsenalClick()).bounds(sx, subY, 88, 18).build());
-			} else {
-				arsenalBtn = null;
+				hasUpperRow = true;
 			}
 			if (role == Quests.NPC_RCT_MASTER) {
-				addRenderableWidget(Button.builder(Component.translatable("screen.sorcerers.dialog.shoko_treat"),
+				addDialogBtn(Button.builder(Component.translatable("screen.sorcerers.dialog.shoko_treat"),
 						b -> onShokoTreat()).bounds(sx, subY, 110, 18).build());
+				hasUpperRow = true;
 			}
 			if (role == Quests.NPC_IJICHI && minecraft != null && minecraft.player != null) {
 				boolean inCity = ClientSorcererState.cityLocated && SiteLayout.insideCity(minecraft.player.getBlockX(),
 						minecraft.player.getBlockZ(), ClientSorcererState.cityX, ClientSorcererState.cityZ);
-				addRenderableWidget(Button.builder(Component.translatable(inCity
+				addDialogBtn(Button.builder(Component.translatable(inCity
 						? "screen.sorcerers.dialog.ijichi_respawn_city" : "screen.sorcerers.dialog.ijichi_respawn_school"),
 						b -> onIjichiClick(1)).bounds(sx, subY, 110, 18).build());
+				hasUpperRow = true;
 			}
 		}
 		syncedSheetVersion = ClientSorcererState.sheetVersion;
@@ -462,7 +475,7 @@ public final class NpcDialogScreen extends Screen {
 		}
 
 		int ty = top + 33;
-		int maxLines = (sparringBtn != null || arsenalBtn != null) ? 6 : 8;
+		int maxLines = hasUpperRow ? 6 : 8;
 		for (int i = 0, n = Math.min(maxLines, wrappedShown.size()); i < n; i++) {
 			g.drawString(font, wrappedShown.get(i), dLeft, ty + i * 11, TEXT_MAIN);
 		}
@@ -471,20 +484,8 @@ public final class NpcDialogScreen extends Screen {
 			g.drawString(font, hintText, dLeft, bottom - 20, 0xFF7D748E);
 		}
 
-		if (sparringBtn != null) {
-			sparringBtn.render(g, mouseX, mouseY, partialTick);
-		}
-		if (arsenalBtn != null) {
-			arsenalBtn.render(g, mouseX, mouseY, partialTick);
-		}
-		if (sideBtn != null) {
-			sideBtn.render(g, mouseX, mouseY, partialTick);
-		}
-		if (chatBtn != null) {
-			chatBtn.render(g, mouseX, mouseY, partialTick);
-		}
-		if (closeBtn != null) {
-			closeBtn.render(g, mouseX, mouseY, partialTick);
+		for (int i = 0; i < dialogButtonCount; i++) {
+			dialogButtons[i].render(g, mouseX, mouseY, partialTick);
 		}
 	}
 

@@ -61,12 +61,13 @@ public final class SwapStoneEntity extends ThrowableItemProjectile {
 		ServerLevel level = owner.serverLevel();
 		PlayerTechniques.fx(level, FxPayload.SWAP, owner.getX(), owner.getY(0.5), owner.getZ());
 		PlayerTechniques.fx(level, FxPayload.SWAP, target.getX(), target.getY(0.5), target.getZ());
-		ElementTechniques.swapPlaces(owner, target);
+		int bwStone = com.sorcerersandcurses.logic.Techniques.innateTech(com.sorcerersandcurses.logic.Origins.BOOGIE_WOOGIE, 1);
+		InnateTechniques.swapPlaces(owner, target);
 		ServerPlayer prevCaster = TechIndicators.currentCaster();
 		int prevTech = TechIndicators.current();
-		TechIndicators.push(owner, ElementTechniques.SWAP_STONE);
+		TechIndicators.push(owner, bwStone);
 		try {
-			InnateTechniques.grantIf(owner, ElementTechniques.SWAP_STONE, InnateTechniques.hurt(owner, d, target, damage, false));
+			InnateTechniques.grantIf(owner, bwStone, InnateTechniques.hurt(owner, d, target, damage, false));
 		} finally {
 			TechIndicators.pop(prevCaster, prevTech);
 		}
@@ -89,7 +90,8 @@ public final class SwapStoneEntity extends ThrowableItemProjectile {
 		owner.teleportTo(at.x + n.x * 0.5, y, at.z + n.z * 0.5);
 		owner.resetFallDistance();
 		PlayerTechniques.fx(level, FxPayload.SWAP, owner.getX(), owner.getY(0.5), owner.getZ());
-		TechIndicators.self(owner, ElementTechniques.SWAP_STONE, 0);
+		TechIndicators.self(owner, com.sorcerersandcurses.logic.Techniques.innateTech(
+				com.sorcerersandcurses.logic.Origins.BOOGIE_WOOGIE, 1), 0);
 		discard();
 	}
 }

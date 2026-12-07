@@ -24,7 +24,7 @@ public final class OriginClient {
 	/** A criação já foi oferecida nesta conexão (fechar com Esc não reabre sozinho; J ou a Ficha reabrem). */
 	private static boolean prompted;
 	private static int sheetVersionAtJoin = -1;
-	private static final double HEARING_SQ = Origins.NARUKAMI_HEARING * Origins.NARUKAMI_HEARING;
+	private static final double HEARING_SQ = Origins.GOJO_SIX_EYES_RANGE * Origins.GOJO_SIX_EYES_RANGE;
 
 	private OriginClient() {}
 
@@ -67,11 +67,11 @@ public final class OriginClient {
 	}
 
 	/**
-	 * Narukami concentrando (segurando G): maldições a até 32 blocos ganham contorno, só para ele.
+	 * Seis Olhos do clã Gojo concentrando (segurando G): maldições a até 32 blocos ganham contorno, só para ele.
 	 * Chamado pelo vanilla por entidade ao desenhar; fora desse caso custa a leitura de um byte.
 	 */
 	public static boolean hears(Entity entity) {
-		if (ClientSorcererState.clan != Origins.NARUKAMI || !ClientSorcererState.has(EnergyLogic.STATE_CONCENTRATING)
+		if (ClientSorcererState.clan != Origins.GOJO || !ClientSorcererState.has(EnergyLogic.STATE_CONCENTRATING)
 				|| !(entity instanceof Enemy)) {
 			return false;
 		}

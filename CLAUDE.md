@@ -10,7 +10,7 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - Fontes separadas: `src/main` (servidor + comum) e `src/client` (só cliente)
 
 ## Mapa do código
-- `logic/` — lógica PURA, sem Minecraft, com JUnit (Origins, Techniques, EnergyLogic, Progression, SorcererData, TechniqueDamage, ClassTree, SkillTree, BindingVows, ApexLogic, DomainLogic, Quests, MentorQuests, MissionBoard, ArsenalShop, SiteLayout)
+- `logic/` — lógica PURA, sem Minecraft, com JUnit (Origins, Techniques, TechniqueTree, CrowdControlLogic, EnergyLogic, Progression, SorcererData, TechniqueDamage, ClassTree, SkillTree, BindingVows, ApexLogic, DomainLogic, Quests, MentorQuests, MissionBoard, ArsenalShop, SiteLayout)
 - `technique/` — técnicas, Pulso, marcas, zonas, entidades, Domínios e Ápice (InnateTechniques, PlayerTechniques, SkillActiveTechniques, ApexTechniques, ActiveDomains, CursedSpiritEntity)
 - `quest/` — eventos/mundo/NPCs/Sparring/Cortina das missões principais e secundárias (QuestEvents, QuestWorld, QuestNpcEntity, SparringEntity, SparringEvents, CurtainEvents, QuestBossBars)
 - `world/` — Escola Jujutsu, bioma Cidade Moderna (`sorcerers:cursed_city`), Santuários Selados e `WorldSitesData`
@@ -34,7 +34,7 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - Ids de registro em snake_case; classes em PascalCase; ids de técnica/raça/clã são formato salvo: NUNCA reordene, só acrescente (e suba FORMAT_VERSION / PROTOCOL_VERSION quando mudar).
 - Textos sempre via lang em `pt_br.json` e `en_us.json` (o LangTest exige as mesmas chaves).
 - Números novos entram em `docs/BALANCEAMENTO.md`; todo comportamento de lógica ganha teste JUnit; o que roda no mundo ganha gametest.
-- História, arcos e NPCs da Escola Jujutsu seguem os personagens canônicos de Jujutsu Kaisen (com skins 64×64 geradas via `tools/gen_npc_skins.py`); famílias de técnicas inatas do jogador mantêm nomes/identidade próprios.
+- História, arcos, NPCs, 4 clãs canônicos (`Inumaki`, `Zenin`, `Gojo`, `Kamo`), 2 origens de Receptáculo (`Maldição Especial`, `Sukuna`) e 11 famílias inatas canônicas (6 ativas + 3 passivas na Árvore da Técnica) seguem Jujutsu Kaisen (skins 64×64 via `tools/gen_npc_skins.py`).
 - Trabalho paralelo (Antigravity + Claude Code): leia `docs/PARALELO.md` antes de editar; trabalhe em worktree/branch própria e não altere arquivos travados pelo outro agente (`FORMAT_VERSION`, `PROTOCOL_VERSION` e `docs/ESTADO_ATUAL.md` só na integração). Ao atualizar este bloco, rode `.\tools\sync_agents.ps1`.
 - Não criar PR nem commit sem o usuário pedir.
 <!-- SHARED:END -->

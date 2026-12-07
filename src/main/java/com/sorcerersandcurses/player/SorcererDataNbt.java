@@ -21,7 +21,7 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class SorcererDataNbt {
 	/** Versão do formato salvo, para migrações futuras. */
-	public static final int FORMAT_VERSION = 18;
+	public static final int FORMAT_VERSION = 20;
 
 	public static final Codec<SorcererData> CODEC = CompoundTag.CODEC.xmap(SorcererDataNbt::read, SorcererDataNbt::write);
 
@@ -48,7 +48,18 @@ public final class SorcererDataNbt {
 		t.putInt("momentum", d.momentum);
 		t.putInt("stamina", d.stamina);
 		t.putInt("known", d.knownTechniques);
-		t.putByteArray("slots", d.slots);
+		int[] slotsV2 = new int[Techniques.TOTAL_SLOTS];
+		for (int i = 0; i < Techniques.TOTAL_SLOTS; i++) {
+			slotsV2[i] = d.slots[i];
+		}
+		t.putIntArray("slots_v2", slotsV2);
+		t.putByte("activeBar", d.activeBar);
+		t.putInt("techTreeMask", d.techniqueTreeMask);
+		int[] masks = new int[Origins.INNATE_COUNT];
+		for (int i = 0; i < Origins.INNATE_COUNT; i++) {
+			masks[i] = d.techniqueTreeMasks[i] & 0xFFFF;
+		}
+		t.putIntArray("techTreeMasks", masks);
 		t.putIntArray("mastery", d.masteryXp);
 		t.putInt("classLevel", d.classLevel);
 		t.putByteArray("tree", d.treeRanks);
@@ -105,6 +116,9 @@ public final class SorcererDataNbt {
 		if (format <= 5 && d.race == Origins.AWAKENED_CURSE) {
 			d.clan = Origins.migrateCurseOrigin(d.clan);
 		}
+		if (format < 20 && Origins.canHaveClan(d.race)) {
+			d.clan = Origins.migrateLegacyClan(d.clan);
+		}
 		if (!Origins.validOrigin(d.race, d.clan)) {
 			d.clan = Origins.CLAN_NONE;
 		}
@@ -112,8 +126,15 @@ public final class SorcererDataNbt {
 		d.specialization = t.getByte("spec");
 		d.grade = (byte) Grade.clamp(t.getByte("grade"));
 		// Formato 3 (Fase 3): técnica inata. Antes disso não havia: fica sem.
-		byte innate = t.contains("innate") ? t.getByte("innate") : Origins.INNATE_NONE;
-		d.innate = innate >= 0 && innate < Origins.INNATE_COUNT ? innate : Origins.INNATE_NONE;
+		byte rawInnate = t.contains("innate") ? t.getByte("innate") : Origins.INNATE_NONE;
+		if (format < 20) {
+			d.innate = Origins.migrateLegacyInnate(rawInnate);
+		} else {
+			d.innate = rawInnate >= 0 && rawInnate < Origins.INNATE_COUNT ? rawInnate : Origins.INNATE_NONE;
+		}
+		if (d.race == Origins.VESSEL && !Origins.validVesselOrigin(t.getByte("clan"))) {
+			d.clan = d.innate == Origins.SHRINE ? Origins.VESSEL_SUKUNA : Origins.VESSEL_SPECIAL_CURSE;
+		}
 		d.storyFlags = t.getLong("flags");
 		d.energy = Math.max(0, t.getInt("energy"));
 		d.momentum = Math.max(0, Math.min(SorcererData.MOMENTUM_MAX, t.getInt("momentum")));
@@ -123,13 +144,52 @@ public final class SorcererDataNbt {
 		// Formato 1 (Fases 0 e 1) não tinha técnicas: ficam os padrões.
 		if (t.contains("known")) {
 			d.knownTechniques = t.getInt("known") | Techniques.FUNDAMENTALS;
-			byte[] slots = t.getByteArray("slots");
-			for (int i = 0; i < Techniques.SLOT_COUNT && i < slots.length; i++) {
-				d.slots[i] = Techniques.valid(slots[i]) ? slots[i] : Techniques.NONE;
-			}
-			int[] mastery = t.getIntArray("mastery");
-			for (int i = 0; i < Techniques.COUNT && i < mastery.length; i++) {
-				d.masteryXp[i] = Math.max(0, mastery[i]);
+			if (format >= 20 && t.contains("slots_v2")) {
+				int[] slots = t.getIntArray("slots_v2");
+				for (int i = 0; i < Techniques.TOTAL_SLOTS && i < slots.length; i++) {
+					d.slots[i] = Techniques.valid(slots[i]) ? (short) slots[i] : Techniques.NONE;
+				}
+				d.activeBar = (byte) (t.getByte("activeBar") & 1);
+				d.techniqueTreeMask = t.contains("techTreeMask") ? (t.getInt("techTreeMask") | 1) : 1;
+				if (t.contains("techTreeMasks")) {
+					int[] masks = t.getIntArray("techTreeMasks");
+					for (int i = 0; i < Origins.INNATE_COUNT && i < masks.length; i++) {
+						d.techniqueTreeMasks[i] = (short) (masks[i] | 1);
+					}
+				} else if (Origins.hasInnate(d.innate)) {
+					d.techniqueTreeMasks[d.innate] = (short) d.techniqueTreeMask;
+				}
+				if (Origins.hasInnate(d.innate)) {
+					d.techniqueTreeMask = (d.techniqueTreeMasks[d.innate] & 0xFFFF) | 1;
+				}
+				int[] mastery = t.getIntArray("mastery");
+				for (int i = 0; i < Techniques.COUNT && i < mastery.length; i++) {
+					d.masteryXp[i] = Math.max(0, mastery[i]);
+				}
+			} else {
+				// Migração de formato < 20: mantém apenas fundamentos nos slots e migra XP da família antiga.
+				byte[] oldSlots = t.getByteArray("slots");
+				for (int i = 0; i < Techniques.SLOT_COUNT && i < oldSlots.length; i++) {
+					d.slots[i] = (oldSlots[i] >= 0 && oldSlots[i] < Techniques.FUNDAMENTAL_COUNT) ? oldSlots[i] : Techniques.NONE;
+				}
+				for (int i = Techniques.SLOT_COUNT; i < Techniques.TOTAL_SLOTS; i++) {
+					d.slots[i] = Techniques.NONE;
+				}
+				d.activeBar = 0;
+				d.techniqueTreeMask = 1;
+				int[] oldMastery = t.getIntArray("mastery");
+				for (int i = 0; i < Techniques.FUNDAMENTAL_COUNT && i < oldMastery.length; i++) {
+					d.masteryXp[i] = Math.max(0, oldMastery[i]);
+				}
+				if (rawInnate >= 0 && d.innate >= 0) {
+					int oldRoot = 4 + rawInnate * 5;
+					if (oldRoot < oldMastery.length && oldMastery[oldRoot] > 0) {
+						d.masteryXp[Techniques.innateTech(d.innate, 0)] = Math.max(0, oldMastery[oldRoot]);
+					}
+				}
+				if (d.innate >= 0) {
+					Techniques.replaceInnateSlots(d, Origins.INNATE_NONE);
+				}
 			}
 		}
 		// Formato 4: nível da escolha da classe e árvore. Saves antigos com classe contam do nível mínimo.

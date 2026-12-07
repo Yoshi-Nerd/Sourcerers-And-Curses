@@ -18,12 +18,12 @@ public final class Origins {
 
 	// ---------- Clãs ----------
 	public static final byte CLAN_NONE = 0;
-	public static final byte SHIRAITO = 1;
-	public static final byte HIBANA = 2;
-	public static final byte KUROGANE = 3;
-	public static final byte NARUKAMI = 4;
+	public static final byte INUMAKI = 1;
+	public static final byte ZENIN = 2;
+	public static final byte GOJO = 3;
+	public static final byte KAMO = 4;
 	public static final int CLAN_COUNT = 5;
-	public static final String[] CLAN_KEYS = {"none", "shiraito", "hibana", "kurogane", "narukami"};
+	public static final String[] CLAN_KEYS = {"none", "inumaki", "zenin", "gojo", "kamo"};
 
 	// ---------- Classes ----------
 	/** Classe 0 = ainda não escolhida (a escolha acontece no nível 10). */
@@ -51,41 +51,48 @@ public final class Origins {
 			{"none", "arsenal", "single_blade"},
 	};
 
-	// ---------- Técnicas inatas (famílias) ----------
+	// ---------- Técnicas inatas (11 famílias canônicas) ----------
 	public static final byte INNATE_NONE = -1;
-	public static final byte GREY_THREADS = 0;
-	public static final byte VOTIVE_FLAME = 1;
-	public static final byte IRON_SEEDS = 2;
-	public static final byte FUNERAL_BELL = 3;
-	public static final byte BROKEN_MIRROR = 4;
-	public static final byte ASH_TIDE = 5;
-	// Feedback v3: famílias novas, sempre no fim (o id é o formato salvo).
-	public static final byte HOWLING_WIND = 6;
-	public static final byte CRIMSON_THUNDER = 7;
-	public static final byte PERPETUAL_FROST = 8;
-	public static final byte ANCIENT_STONE = 9;
-	public static final byte HUNGRY_ROOTS = 10;
-	/** Só a Maldição da Humanidade. */
-	public static final byte MUTABLE_FORM = 11;
-	/** Rara, só no sorteio de humanos feiticeiros (Humano e Receptáculo sem clã). */
-	public static final byte EXCHANGE = 12;
-	// Feedback v4: famílias de doença (só maldições do tipo Doença).
-	public static final byte VENOM_MIASMA = 13;
-	public static final byte CONTAGIOUS_FEVER = 14;
-	public static final int INNATE_COUNT = 15;
-	public static final String[] INNATE_KEYS = {"grey_threads", "votive_flame", "iron_seeds", "funeral_bell", "broken_mirror", "ash_tide",
-			"howling_wind", "crimson_thunder", "perpetual_frost", "ancient_stone", "hungry_roots", "mutable_form", "exchange",
-			"venom_miasma", "contagious_fever"};
+	public static final byte CURSED_SPEECH = 0;
+	public static final byte PROJECTION = 1;
+	public static final byte LIMITLESS = 2;
+	public static final byte BLOOD_MANIPULATION = 3;
+	public static final byte STRAW_DOLL = 4;
+	public static final byte SHRINE = 5;
+	public static final byte RATIO = 6;
+	public static final byte CONSTRUCTION = 7;
+	public static final byte BOOGIE_WOOGIE = 8;
+	public static final byte DISASTER_FLAMES = 9;
+	public static final byte DISASTER_PLANTS = 10;
+	public static final int INNATE_COUNT = 11;
+	public static final String[] INNATE_KEYS = {
+			"cursed_speech", "projection", "limitless", "blood_manipulation",
+			"straw_doll", "shrine", "ratio", "construction", "boogie_woogie",
+			"disaster_flames", "disaster_plants"
+	};
 	/** Técnica de cada clã (índice = clã). Sem clã = sorteio. */
-	private static final byte[] CLAN_INNATE = {INNATE_NONE, GREY_THREADS, VOTIVE_FLAME, IRON_SEEDS, FUNERAL_BELL};
-	/** Sorteio dos humanos: 0 = comum, 1 = rara, 2 = nunca (só pelo tipo de maldição ou pela Humanidade). */
-	private static final byte[] ROLL = {0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2};
-	/** Técnicas de elemento: pool das maldições de Desastre Natural. */
-	private static final boolean[] ELEMENTAL = {false, true, false, false, false, false, true, true, true, true, true, false, false,
-			false, false};
-	/** Técnicas de doença: pool das maldições de Doença. */
-	private static final boolean[] DISEASE = {false, false, false, false, false, false, false, false, false, false, false, false, false,
-			true, true};
+	private static final byte[] CLAN_INNATE = {INNATE_NONE, CURSED_SPEECH, PROJECTION, LIMITLESS, BLOOD_MANIPULATION};
+	/** Sorteio dos feiticeiros sem clã e Receptáculo Especial: 0 = comum, 1 = rara, 2 = exclusivas (4 clãs e Santuário/Sukuna). */
+	private static final byte[] ROLL = {2, 2, 2, 2, 0, 2, 0, 0, 1, 0, 0};
+	/** Técnicas de elemento (Desastre Natural): Chamas da Calamidade e Plantas da Calamidade. */
+	private static final boolean[] ELEMENTAL = {false, false, false, false, false, false, false, false, false, true, true};
+	/** Técnicas de doença (temporariamente Plantas da Calamidade até a Fase 11). */
+	private static final boolean[] DISEASE = {false, false, false, false, false, false, false, false, false, false, true};
+
+	// ---------- Origens de Receptáculo (no lugar do clã, para a raça Receptáculo) ----------
+	public static final byte VESSEL_SPECIAL_CURSE = 0;
+	public static final byte VESSEL_SUKUNA = 1;
+	public static final int VESSEL_ORIGIN_COUNT = 2;
+	public static final String[] VESSEL_ORIGIN_KEYS = {"special_curse", "sukuna"};
+	/** Pontos iniciais de cada origem de Receptáculo (FOR, RES, AGI, RSV, CTL, PER). Maldição Especial: +3 livres. */
+	public static final int[][] VESSEL_ORIGIN_START = {
+			{0, 0, 0, 0, 0, 0}, // Maldição Especial: +3 livres
+			{2, 1, 0, 2, 1, 0}, // Receptáculo do Sukuna: força, reserva e controle
+	};
+	public static final float SUKUNA_VESSEL_SEAL_DAMAGE = 1.22f;
+	public static final float SUKUNA_MELEE_BONUS = 1.10f;
+	public static final float SUKUNA_COST_SCALE = 1.05f;
+	public static final int SUKUNA_OVERLOAD_PERCENT = 125;
 
 	// ---------- Pools do sorteio ----------
 	/** Humano e Receptáculo sem clã: comuns e raras (inclui a Troca). */
@@ -127,26 +134,17 @@ public final class Origins {
 	public static final byte FOREST = 6;
 	public static final byte PLAGUE = 7;
 	private static final int[] NO_START = new int[Attr.COUNT];
-	/** Sem tipo: 5% de chance de nascer Maldição da Humanidade (Forma Mutável). */
-	public static final float HUMANITY_CHANCE = 0.05f;
+	/** Sem tipo: chance de nascer Maldição da Humanidade (pausada até a Fase 11). */
+	public static final float HUMANITY_CHANCE = 0.0f;
 	/** Reforço das maldições: sem custo de EA, mas com 60% da força (a da Humanidade fica inteira). */
 	public static final float CURSE_REINFORCE_STRENGTH = 0.6f;
-	/** Tufão: +10% de velocidade. */
-	public static final double TYPHOON_SPEED = 0.10;
-	/** Trovão: 10% dos golpes chamam um raio pequeno (3 de dano). */
-	public static final float THUNDER_CHANCE = 0.10f;
-	public static final float THUNDER_DAMAGE = 3f;
 	/** Vulcão: imune a fogo e lava nos primeiros 10 s de exposição. */
 	public static final int VOLCANO_FIRE_TICKS = 200;
-	/** Terremoto: −10% de dano tomado parado. */
-	public static final float EARTHQUAKE_STILL = 0.90f;
 	/** Floresta: cura por passo de 5 ticks sobre grama, folhas e plantas (1 de vida/s). */
 	public static final float FOREST_HEAL_PER_STEP = 0.25f;
 	/** Peste: golpes envenenam por 3 s. */
 	public static final int PLAGUE_POISON_TICKS = 60;
-	/** Geada: golpes deixam o alvo lento por 2 s. */
-	public static final int FROST_SLOW_TICKS = 40;
-	/** Pesos do sorteio: comuns 70%, raras 25%, únicas 5% (sem únicas ainda: o peso vai para as raras). */
+	/** Pesos do sorteio: comuns 70%, raras 30%. */
 	public static final float COMMON_WEIGHT = 0.70f;
 
 	// ---------- Atributos por raça ----------
@@ -162,11 +160,11 @@ public final class Origins {
 	};
 	/** Pontos iniciais de cada clã (mesma ordem), somados aos da raça na criação. Sem clã = 0 (ganha +3 livres). */
 	public static final int[][] CLAN_START = {
-			{0, 0, 0, 0, 0, 0}, // sem clã
-			{0, 0, 1, 0, 3, 2}, // Shiraito: controle e percepção
-			{0, 0, 0, 4, 2, 0}, // Hibana: reserva
-			{3, 3, 0, 0, 0, 0}, // Kurogane: corpo
-			{0, 1, 1, 0, 1, 3}, // Narukami: percepção
+			{0, 0, 0, 0, 0, 0}, // Sem clã
+			{0, 0, 0, 1, 3, 2}, // Inumaki: Controle e Percepção (+Reserva)
+			{2, 0, 3, 0, 1, 0}, // Zenin: Agilidade e Força (+Controle)
+			{0, 0, 0, 2, 3, 1}, // Gojo: Controle e Reserva (+Percepção)
+			{1, 3, 0, 0, 2, 0}, // Kamo: Resistência e Controle (+Força)
 	};
 
 	/**
@@ -202,15 +200,19 @@ public final class Origins {
 	public static final int CLANLESS_BONUS_POINTS = 3;
 
 	// ---------- Regras de clã ----------
-	/** Shiraito: +10% de duração em efeitos de controle. */
-	public static final int SHIRAITO_CONTROL_PERCENT = 110;
-	/** Hibana: dano em área ignora 15% de resistência (×1,15). */
-	public static final float HIBANA_AREA = 1.15f;
-	/** Kurogane: +10% de dano físico com o reforço ligado. */
-	public static final float KUROGANE_REINFORCED = 1.10f;
-	/** Narukami: silêncios duram +0,5 s; ouve maldições a 32 blocos. */
-	public static final int NARUKAMI_SILENCE_BONUS = 10;
-	public static final double NARUKAMI_HEARING = 32.0;
+	/** Inumaki: +10% duração de controle, +0,5 s silêncio e -15% recuo vocal. */
+	public static final int INUMAKI_CONTROL_PERCENT = 110;
+	public static final int INUMAKI_SILENCE_BONUS = 10;
+	public static final float INUMAKI_BACKLASH_SCALE = 0.85f;
+	/** Zenin: +10% dano físico com Reforço ativo e -15% custo de estamina na Esquiva. */
+	public static final float ZENIN_REINFORCED = 1.10f;
+	public static final float ZENIN_DODGE_STAMINA = 0.85f;
+	/** Gojo: -12% custo de EA nas técnicas e Seis Olhos (contorno a 32 blocos concentrando). */
+	public static final float GOJO_COST_SCALE = 0.88f;
+	public static final double GOJO_SIX_EYES_RANGE = 32.0;
+	/** Kamo: +12% eficiência de cura/regeneração e -50% duração de veneno. */
+	public static final float KAMO_HEAL_MULT = 1.12f;
+	public static final float KAMO_POISON_SCALE = 0.50f;
 
 	// ---------- Regras de classe ----------
 	/** Feiticeiro de Combate: janela do Impacto +1 tick, reforço drena 25% menos. */
@@ -283,9 +285,21 @@ public final class Origins {
 		return clan >= 0 && clan < CLAN_COUNT;
 	}
 
-	/** Só humanos e receptáculos pertencem a um clã. */
+	/** Só humanos pertencem a um clã (Receptáculos têm origens próprias; Maldições têm tipos). */
 	public static boolean canHaveClan(int race) {
-		return race == HUMAN || race == VESSEL;
+		return race == HUMAN;
+	}
+
+	public static boolean validVesselOrigin(int origin) {
+		return origin >= 0 && origin < VESSEL_ORIGIN_COUNT;
+	}
+
+	public static int vesselOrigin(SorcererData d) {
+		return d.race == VESSEL && validVesselOrigin(d.clan) ? d.clan : -1;
+	}
+
+	public static boolean isSukunaVessel(SorcererData d) {
+		return d.race == VESSEL && d.clan == VESSEL_SUKUNA;
 	}
 
 	/** Corpo Restringido não usa energia: sem técnicas, domínio nem reversa. */
@@ -316,7 +330,7 @@ public final class Origins {
 		return innate >= 0 && innate < INNATE_COUNT && DISEASE[innate];
 	}
 
-	/** Sai no sorteio de um pool? */
+	/** Sai no sorteio de um pool? Maldição Sem Tipo sorteia comuns e Calamidades como raras (sem Boogie Woogie nem Santuário). */
 	public static boolean rollable(int innate, int pool) {
 		if (innate < 0 || innate >= INNATE_COUNT) {
 			return false;
@@ -324,9 +338,13 @@ public final class Origins {
 		return switch (pool) {
 			case POOL_DISASTER -> ELEMENTAL[innate];
 			case POOL_DISEASE -> DISEASE[innate];
-			case POOL_CURSE -> ROLL[innate] != 2 && !ELEMENTAL[innate] && innate != EXCHANGE;
+			case POOL_CURSE -> ROLL[innate] != 2 && innate != BOOGIE_WOOGIE;
 			default -> ROLL[innate] != 2;
 		};
+	}
+
+	private static byte rollTier(int innate, int pool) {
+		return pool == POOL_CURSE && ELEMENTAL[innate] ? 1 : ROLL[innate];
 	}
 
 	/** Pool do sorteio (e do Dado do Destino) de quem tem esta raça e clã/tipo. */
@@ -357,12 +375,12 @@ public final class Origins {
 		d.setFlag(StoryFlags.CE_UNLOCKED, true);
 		if (d.clan == DISEASE_TYPE && !isDisease(d.innate)) {
 			byte before = d.innate;
-			d.innate = VENOM_MIASMA;
+			d.innate = DISASTER_PLANTS;
 			Techniques.replaceInnateSlots(d, before);
 			d.techDirty = true;
 		} else if (d.clan == DISASTER && !isElemental(d.innate)) {
 			byte before = d.innate;
-			d.innate = HOWLING_WIND;
+			d.innate = DISASTER_FLAMES;
 			Techniques.replaceInnateSlots(d, before);
 			d.techDirty = true;
 		}
@@ -373,10 +391,13 @@ public final class Origins {
 		return !(d.race == AWAKENED_CURSE && d.hasFlag(StoryFlags.ORIGIN_CHOSEN));
 	}
 
-	/** O campo {@code clan} vale para esta raça? (clã para humanos e receptáculos, origem para maldições) */
+	/** O campo {@code clan} vale para esta raça? (clã para humanos, origem para receptáculos/maldições) */
 	public static boolean validOrigin(int race, int clan) {
 		if (canHaveClan(race)) {
 			return validClan(clan);
+		}
+		if (race == VESSEL) {
+			return validVesselOrigin(clan);
 		}
 		return race == AWAKENED_CURSE ? validCurseType(clan) : clan == CLAN_NONE;
 	}
@@ -404,12 +425,8 @@ public final class Origins {
 			return 0;
 		}
 		return switch (d.innate) {
-			case HOWLING_WIND -> TYPHOON;
-			case CRIMSON_THUNDER -> THUNDER;
-			case PERPETUAL_FROST -> FROST;
-			case VOTIVE_FLAME -> VOLCANO;
-			case ANCIENT_STONE -> EARTHQUAKE;
-			case HUNGRY_ROOTS -> FOREST;
+			case DISASTER_FLAMES -> VOLCANO;
+			case DISASTER_PLANTS -> FOREST;
 			default -> 0;
 		};
 	}
@@ -418,15 +435,43 @@ public final class Origins {
 		return d.race == AWAKENED_CURSE && d.hasFlag(StoryFlags.ORIGIN_CHOSEN);
 	}
 
-	/** Maldição da Humanidade: Maldição Desperta com a Forma Mutável. */
+	/** Maldição da Humanidade (pausada até a Fase 11). */
 	public static boolean isHumanityCurse(SorcererData d) {
-		return d.race == AWAKENED_CURSE && d.innate == MUTABLE_FORM;
+		return false;
 	}
 
-	/** Pontos iniciais do clã ou do tipo de maldição. */
+	/** Migra clã de saves antigos (< formato 20) para os 4 clãs canônicos. */
+	public static byte migrateLegacyClan(byte oldClan) {
+		return switch (oldClan) {
+			case 1 -> INUMAKI;
+			case 2 -> GOJO;
+			case 3 -> ZENIN;
+			case 4 -> KAMO;
+			default -> CLAN_NONE;
+		};
+	}
+
+	/** Migra família inata antiga (0..14) para as 11 famílias canônicas. */
+	public static byte migrateLegacyInnate(byte oldInnate) {
+		return switch (oldInnate) {
+			case 0, 11 -> SHRINE;
+			case 1, 6, 7, 8, 9 -> DISASTER_FLAMES;
+			case 2, 10, 13, 14 -> DISASTER_PLANTS;
+			case 3 -> CURSED_SPEECH;
+			case 4 -> CONSTRUCTION;
+			case 5 -> BLOOD_MANIPULATION;
+			case 12 -> BOOGIE_WOOGIE;
+			default -> INNATE_NONE;
+		};
+	}
+
+	/** Pontos iniciais do clã, da origem de receptáculo ou do tipo de maldição. */
 	public static int[] originStart(int race, int clan) {
 		if (canHaveClan(race) && validClan(clan)) {
 			return CLAN_START[clan];
+		}
+		if (race == VESSEL && validVesselOrigin(clan)) {
+			return VESSEL_ORIGIN_START[clan];
 		}
 		if (race == AWAKENED_CURSE && validCurseType(clan)) {
 			return CURSE_TYPE_START[clan];
@@ -434,9 +479,15 @@ public final class Origins {
 		return NO_START;
 	}
 
-	/** Chave de tradução do clã ou do tipo de maldição ("clan.sorcerers.x" / "curse_type.sorcerers.x"). */
+	/** Chave de tradução do clã, origem de receptáculo ou tipo de maldição. */
 	public static String originLangKey(int race, int clan) {
-		return race == AWAKENED_CURSE ? "curse_type.sorcerers." + key(CURSE_TYPE_KEYS, clan) : "clan.sorcerers." + key(CLAN_KEYS, clan);
+		if (race == AWAKENED_CURSE) {
+			return "curse_type.sorcerers." + key(CURSE_TYPE_KEYS, clan);
+		}
+		if (race == VESSEL) {
+			return "vessel_origin.sorcerers." + key(VESSEL_ORIGIN_KEYS, clan);
+		}
+		return "clan.sorcerers." + key(CLAN_KEYS, clan);
 	}
 
 	/** EA recuperada ao abater (porcentagem da máxima): maldição sem tipo 12%, as outras 8%. */
@@ -476,20 +527,28 @@ public final class Origins {
 		byte tier = (byte) (roll >= COMMON_WEIGHT ? 1 : 0);
 		int count = 0;
 		for (int i = 0; i < INNATE_COUNT; i++) {
-			if ((!tiered || ROLL[i] == tier) && rollable(i, pool) && i != exclude) {
+			if ((!tiered || rollTier(i, pool) == tier) && rollable(i, pool) && i != exclude) {
 				count++;
 			}
 		}
+		if (count == 0 && tiered && tier == 1) {
+			tier = 0;
+			for (int i = 0; i < INNATE_COUNT; i++) {
+				if (rollTier(i, pool) == tier && rollable(i, pool) && i != exclude) {
+					count++;
+				}
+			}
+		}
 		if (count == 0) {
-			return exclude >= 0 ? (byte) exclude : GREY_THREADS;
+			return exclude >= 0 ? (byte) exclude : STRAW_DOLL;
 		}
 		int target = Math.min(count - 1, (int) (pick * count));
 		for (int i = 0; i < INNATE_COUNT; i++) {
-			if ((!tiered || ROLL[i] == tier) && rollable(i, pool) && i != exclude && target-- == 0) {
+			if ((!tiered || rollTier(i, pool) == tier) && rollable(i, pool) && i != exclude && target-- == 0) {
 				return (byte) i;
 			}
 		}
-		return GREY_THREADS;
+		return STRAW_DOLL;
 	}
 
 	/** Pontos de bônus de humano acumulados até um nível (1 a cada 10). */
@@ -529,16 +588,23 @@ public final class Origins {
 		return race == VESSEL ? VESSEL_RESERVE : race == RESTRICTED ? 0f : 1f;
 	}
 
-	/** Duração da Sobrecarga em ticks para a raça. */
+	/** Duração da Sobrecarga em ticks para a raça (Receptáculo do Sukuna tolera melhor: 125% vs 150%). */
 	public static int overloadTicks(int race, int base) {
 		return race == VESSEL ? base * VESSEL_OVERLOAD_PERCENT / 100 : base;
 	}
 
-	/** Duração de um controle (atordoar, silenciar, cegar) com clã e classe. */
+	public static int overloadTicks(SorcererData d, int base) {
+		return isSukunaVessel(d) ? base * SUKUNA_OVERLOAD_PERCENT / 100 : overloadTicks(d.race, base);
+	}
+
+	/** Duração de um controle (atordoar, silenciar, cegar) com clã, árvore da técnica e classe. */
 	public static int controlTicks(SorcererData d, int base) {
 		int t = d.classBonus[ClassTree.CONTROL_DUR] > 0f ? Math.round(base * (1f + d.classBonus[ClassTree.CONTROL_DUR])) : base;
-		if (clanOf(d) == SHIRAITO) {
-			t = t * SHIRAITO_CONTROL_PERCENT / 100;
+		if (clanOf(d) == INUMAKI) {
+			t = t * INUMAKI_CONTROL_PERCENT / 100;
+		}
+		if (TechniqueTree.hasPassive(d, 2)) {
+			t = t * TechniqueTree.PASSIVE_3_CONTROL_PERCENT / 100;
 		}
 		if (d.sorcererClass == BARRIER) {
 			t = t * BARRIER_CONTROL_PERCENT / 100;
@@ -555,15 +621,32 @@ public final class Origins {
 		return t;
 	}
 
-	/** Silêncio: controle + bônus do Narukami. */
+	/** Silêncio: controle + bônus do clã Inumaki. */
 	public static int silenceTicks(SorcererData d, int base) {
-		return controlTicks(d, base) + (clanOf(d) == NARUKAMI ? NARUKAMI_SILENCE_BONUS : 0);
+		return controlTicks(d, base) + (clanOf(d) == INUMAKI ? INUMAKI_SILENCE_BONUS : 0);
 	}
 
-	/** Dano em área (Hibana ignora parte da resistência). */
+	/** Dano em área (Desastre Natural ×1,10 + classe). */
 	public static float areaMultiplier(SorcererData d) {
-		return (clanOf(d) == HIBANA ? HIBANA_AREA : 1f) * (curseType(d) == DISASTER ? DISASTER_AREA : 1f)
-				* (1f + d.classBonus[ClassTree.AREA_DMG]);
+		return (curseType(d) == DISASTER ? DISASTER_AREA : 1f) * (1f + d.classBonus[ClassTree.AREA_DMG]);
+	}
+
+	/** Multiplicador de custo de EA por clã/origem (Gojo: −12%; Receptáculo do Sukuna: +5%). */
+	public static float clanCostMultiplier(SorcererData d) {
+		if (clanOf(d) == GOJO) {
+			return GOJO_COST_SCALE;
+		}
+		return isSukunaVessel(d) ? SUKUNA_COST_SCALE : 1f;
+	}
+
+	/** Multiplicador de cura/regeneração por clã (Kamo: +12%). */
+	public static float clanHealMultiplier(SorcererData d) {
+		return clanOf(d) == KAMO ? KAMO_HEAL_MULT : 1f;
+	}
+
+	/** Multiplicador de estamina na esquiva por clã (Zenin: −15%). */
+	public static float clanDodgeStaminaMultiplier(SorcererData d) {
+		return clanOf(d) == ZENIN ? ZENIN_DODGE_STAMINA : 1f;
 	}
 
 	/** Alcance das técnicas (Atirador +20%). */
@@ -633,7 +716,7 @@ public final class Origins {
 		if (d.hasFlag(StoryFlags.ORIGIN_CHOSEN) || !validRace(race)) {
 			return false;
 		}
-		if (!canHaveClan(race) && race != AWAKENED_CURSE) {
+		if (!canHaveClan(race) && race != AWAKENED_CURSE && race != VESSEL) {
 			clan = CLAN_NONE;
 		}
 		if (!validOrigin(race, clan)) {
@@ -643,10 +726,10 @@ public final class Origins {
 		d.clan = (byte) clan;
 		if (!usesEnergy(race)) {
 			d.innate = INNATE_NONE;
-		} else if (race == AWAKENED_CURSE && clan == CURSE_TYPE_NONE && humanity < HUMANITY_CHANCE) {
-			d.innate = MUTABLE_FORM;
 		} else if (race == AWAKENED_CURSE) {
 			d.innate = rollInnate(roll, pick, INNATE_NONE, poolOf(race, clan));
+		} else if (race == VESSEL) {
+			d.innate = clan == VESSEL_SUKUNA ? SHRINE : rollInnate(roll, pick, INNATE_NONE, POOL_HUMAN);
 		} else if (clan != CLAN_NONE) {
 			d.innate = clanInnate(clan);
 		} else {
@@ -657,7 +740,7 @@ public final class Origins {
 		for (int i = 0; i < Attr.COUNT; i++) {
 			d.attributes[i] += start[i] + clanStart[i];
 		}
-		if (clan == CLAN_NONE && (canHaveClan(race) || race == AWAKENED_CURSE)) {
+		if (clan == CLAN_NONE && (canHaveClan(race) || race == AWAKENED_CURSE || race == VESSEL)) {
 			d.unspentPoints += CLANLESS_BONUS_POINTS;
 		}
 		if (race == HUMAN) {
@@ -673,6 +756,8 @@ public final class Origins {
 		if (race == AWAKENED_CURSE) {
 			d.setFlag(StoryFlags.CE_UNLOCKED, true);
 		}
+		java.util.Arrays.fill(d.techniqueTreeMasks, (short) 1);
+		d.techniqueTreeMask = 1;
 		Techniques.replaceInnateSlots(d, INNATE_NONE);
 		d.techDirty = true;
 		if (race == AWAKENED_CURSE) {
@@ -708,14 +793,21 @@ public final class Origins {
 		return true;
 	}
 
-	/** Dado do Destino: novo sorteio da inata para quem não tem clã (maldições: dentro do pool do tipo). */
+	/** Dado do Destino: novo sorteio da inata para sem clã, Receptáculo Especial e maldições (recusa Sukuna). */
 	public static boolean reroll(SorcererData d, float roll, float pick) {
 		boolean curse = d.race == AWAKENED_CURSE;
-		if ((d.clan != CLAN_NONE && !curse) || !usesEnergy(d.race) || !d.hasFlag(StoryFlags.ORIGIN_CHOSEN) || isHumanityCurse(d)) {
+		boolean specialVessel = d.race == VESSEL && d.clan == VESSEL_SPECIAL_CURSE;
+		boolean clanlessHuman = d.race == HUMAN && d.clan == CLAN_NONE;
+		if ((!curse && !specialVessel && !clanlessHuman) || !usesEnergy(d.race)
+				|| !d.hasFlag(StoryFlags.ORIGIN_CHOSEN) || isHumanityCurse(d)) {
 			return false;
 		}
 		byte before = d.innate;
+		if (hasInnate(before)) {
+			d.techniqueTreeMasks[before] = (short) (d.techniqueTreeMask | 1);
+		}
 		d.innate = rollInnate(roll, pick, before, poolOf(d.race, d.clan));
+		d.techniqueTreeMask = hasInnate(d.innate) ? ((d.techniqueTreeMasks[d.innate] & 0xFFFF) | 1) : 1;
 		Techniques.replaceInnateSlots(d, before);
 		d.techDirty = true;
 		d.markSheetDirty();
@@ -740,6 +832,8 @@ public final class Origins {
 		d.classLevel = 0;
 		ClassTree.reset(d);
 		d.setFlag(StoryFlags.ORIGIN_CHOSEN, false);
+		java.util.Arrays.fill(d.techniqueTreeMasks, (short) 1);
+		d.techniqueTreeMask = 1;
 		Techniques.replaceInnateSlots(d, before);
 		d.techDirty = true;
 		d.markAttributesDirty();
@@ -777,7 +871,11 @@ public final class Origins {
 			return false;
 		}
 		byte before = d.innate;
+		if (hasInnate(before)) {
+			d.techniqueTreeMasks[before] = (short) (d.techniqueTreeMask | 1);
+		}
 		d.innate = (byte) innate;
+		d.techniqueTreeMask = (d.techniqueTreeMasks[innate] & 0xFFFF) | 1;
 		Techniques.replaceInnateSlots(d, before);
 		d.techDirty = true;
 		d.markAttributesDirty();

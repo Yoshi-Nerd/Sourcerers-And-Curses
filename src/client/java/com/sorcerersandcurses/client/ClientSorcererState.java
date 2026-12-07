@@ -87,7 +87,12 @@ public final class ClientSorcererState {
 
 	// ---------- Técnicas ----------
 	public static int knownTechniques = Techniques.FUNDAMENTALS;
-	public static final byte[] slots = {Techniques.PULSE, Techniques.DIVERGENT_FIST, Techniques.NONE, Techniques.NONE};
+	public static final short[] slots = {
+			Techniques.PULSE, Techniques.DIVERGENT_FIST, Techniques.NONE, Techniques.NONE,
+			Techniques.NONE, Techniques.NONE, Techniques.NONE, Techniques.NONE
+	};
+	public static byte activeBar;
+	public static int techniqueTreeMask = 1;
 	public static final int[] masteryXp = new int[Techniques.COUNT];
 	/** Fim de cada recarga no relógio do cliente ({@link #clientTick}). */
 	public static final long[] cooldownEnd = new long[Techniques.COUNT];
@@ -139,6 +144,9 @@ public final class ClientSorcererState {
 			System.arraycopy(mentorProgress, 0, d.mentorProgress, 0, mentorProgress.length);
 			d.trackedSideQuest = trackedSideQuest;
 			d.knownTechniques = knownTechniques;
+			System.arraycopy(slots, 0, d.slots, 0, Techniques.TOTAL_SLOTS);
+			d.activeBar = activeBar;
+			d.techniqueTreeMask = techniqueTreeMask;
 			System.arraycopy(masteryXp, 0, d.masteryXp, 0, Techniques.COUNT);
 			d.reinforcing = false; // valores de referência, sem o reforço
 			EnergyLogic.recomputeDerived(d);
@@ -212,12 +220,19 @@ public final class ClientSorcererState {
 
 	public static void applyTechniques(TechniquePayload p) {
 		knownTechniques = p.known();
-		System.arraycopy(p.slots(), 0, slots, 0, Techniques.SLOT_COUNT);
+		System.arraycopy(p.slots(), 0, slots, 0, Math.min(slots.length, p.slots().length));
+		activeBar = (byte) (p.activeBar() & 1);
+		techniqueTreeMask = p.techniqueTreeMask();
 		System.arraycopy(p.masteryXp(), 0, masteryXp, 0, Techniques.COUNT);
 		for (int i = 0; i < Techniques.COUNT; i++) {
 			cooldownEnd[i] = clientTick + p.cooldownLeft()[i];
 		}
 		mirrorDirty = true;
+	}
+
+	public static short slotAt(int visibleIndex) {
+		return (visibleIndex >= 0 && visibleIndex < Techniques.SLOT_COUNT)
+				? slots[(activeBar & 1) * Techniques.SLOT_COUNT + visibleIndex] : Techniques.NONE;
 	}
 
 	public static boolean knows(int tech) {
@@ -273,8 +288,8 @@ public final class ClientSorcererState {
 		if (!has(EnergyLogic.STATE_REINFORCING)) {
 			return 0;
 		}
-		// Maldições: reforço a 60% (a da Humanidade, inteiro) — mesma regra de Origins.reinforceStrength.
-		float strength = race == com.sorcerersandcurses.logic.Origins.AWAKENED_CURSE && innate != com.sorcerersandcurses.logic.Origins.MUTABLE_FORM
+		// Maldições: reforço a 60% — mesma regra de Origins.reinforceStrength.
+		float strength = race == com.sorcerersandcurses.logic.Origins.AWAKENED_CURSE
 				? com.sorcerersandcurses.logic.Origins.CURSE_REINFORCE_STRENGTH : 1f;
 		return Math.round(Techniques.reinforceAttrBonus(masteryLevel(Techniques.REINFORCE), Progression.effective(attributes[Attr.CTL])) * strength);
 	}
@@ -407,8 +422,11 @@ public final class ClientSorcererState {
 		knownTechniques = Techniques.FUNDAMENTALS;
 		slots[0] = Techniques.PULSE;
 		slots[1] = Techniques.DIVERGENT_FIST;
-		slots[2] = Techniques.NONE;
-		slots[3] = Techniques.NONE;
+		for (int i = 2; i < slots.length; i++) {
+			slots[i] = Techniques.NONE;
+		}
+		activeBar = 0;
+		techniqueTreeMask = 1;
 		for (int i = 0; i < Techniques.COUNT; i++) {
 			masteryXp[i] = 0;
 			cooldownEnd[i] = 0;

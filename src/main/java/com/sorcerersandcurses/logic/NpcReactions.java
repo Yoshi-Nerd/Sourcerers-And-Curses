@@ -17,6 +17,8 @@ public final class NpcReactions {
 	private static final String[] HIGH_KEYS = new String[Quests.NPC_KEYS.length];
 	private static final String[] DISTRUST_KEYS = new String[Quests.NPC_KEYS.length];
 	private static final String[] FAME_KEYS = new String[Quests.NPC_KEYS.length];
+	private static final String[] JUNPEI_REDEEMED_KEYS = new String[Quests.NPC_KEYS.length];
+	private static final String[] JUNPEI_FALLEN_KEYS = new String[Quests.NPC_KEYS.length];
 
 	static {
 		for (int r = 0; r < Quests.NPC_KEYS.length; r++) {
@@ -25,6 +27,10 @@ public final class NpcReactions {
 			HIGH_KEYS[r] = base + ".karma_high";
 			DISTRUST_KEYS[r] = base + ".distrust";
 			FAME_KEYS[r] = base + ".fame_known";
+			if (r == Quests.NPC_JUNPEI || r == Quests.NPC_NANAMI || r == Quests.NPC_YUJI) {
+				JUNPEI_REDEEMED_KEYS[r] = base + ".junpei_redeemed";
+				JUNPEI_FALLEN_KEYS[r] = base + ".junpei_fallen";
+			}
 		}
 	}
 
@@ -56,13 +62,30 @@ public final class NpcReactions {
 			if (!MentorQuests.renegadeTrust(d)) {
 				return DISTRUST_KEYS[role];
 			}
-			return famous(d) ? FAME_KEYS[role] : null;
+			if (famous(d)) {
+				return FAME_KEYS[role];
+			}
+			return junpeiOutcomeKey(role, d);
 		}
 		return switch (band(d)) {
 			case BAND_LOW -> LOW_KEYS[role];
 			case BAND_HIGH -> HIGH_KEYS[role];
-			default -> null;
+			default -> junpeiOutcomeKey(role, d);
 		};
+	}
+
+	/** Fala reativa ao desfecho do Arco do Junpei (apenas Junpei, Nanami e Yuji), ou {@code null}. */
+	public static String junpeiOutcomeKey(int role, SorcererData d) {
+		if (role < 0 || role >= Quests.NPC_KEYS.length) {
+			return null;
+		}
+		if (d.hasFlag(StoryFlags.JUNPEI_REDEEMED)) {
+			return JUNPEI_REDEEMED_KEYS[role];
+		}
+		if (d.hasFlag(StoryFlags.JUNPEI_FALLEN)) {
+			return JUNPEI_FALLEN_KEYS[role];
+		}
+		return null;
 	}
 
 	/** Shoko Ieiri recusa tratamento e missões a quem é Maligno. */

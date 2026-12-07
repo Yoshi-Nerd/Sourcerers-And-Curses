@@ -4,22 +4,24 @@ import com.sorcerersandcurses.item.CursedTools;
 import com.sorcerersandcurses.item.SorcererItems;
 import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.Grade;
+import com.sorcerersandcurses.logic.InnateKits;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.StoryFlags;
+import com.sorcerersandcurses.logic.TechniqueDamage;
 import com.sorcerersandcurses.logic.Techniques;
 import com.sorcerersandcurses.net.ActionPayload;
 import com.sorcerersandcurses.player.OriginRules;
 import com.sorcerersandcurses.player.PlayerSorcerer;
 import com.sorcerersandcurses.player.SorcererAttachments;
 import com.sorcerersandcurses.player.Summons;
-import com.sorcerersandcurses.technique.DecoyEntity;
 import com.sorcerersandcurses.technique.InnateTechniques;
 import com.sorcerersandcurses.technique.Marks;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -28,7 +30,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -87,7 +89,7 @@ public final class OriginGameTests implements FabricGameTest {
 	// (a) Origem, inata e classe sobrevivem a salvar e carregar.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void originPersistence(GameTestHelper helper) {
-		ServerPlayer p1 = player(helper, Origins.VESSEL, Origins.NARUKAMI);
+		ServerPlayer p1 = player(helper, Origins.VESSEL, Origins.VESSEL_SUKUNA);
 		SorcererData d = SorcererAttachments.get(p1);
 		d.level = Origins.SPEC_MIN_LEVEL;
 		check(Origins.chooseClass(d, Origins.BARRIER), "Barreira no nível 40");
@@ -98,8 +100,8 @@ public final class OriginGameTests implements FabricGameTest {
 		p2.load(tag);
 		SorcererData l = SorcererAttachments.get(p2);
 		check(l.hasFlag(StoryFlags.ORIGIN_CHOSEN), "flag de origem");
-		check(l.race == Origins.VESSEL && l.clan == Origins.NARUKAMI, "raça/clã");
-		check(l.innate == Origins.FUNERAL_BELL, "inata do Narukami: " + l.innate);
+		check(l.race == Origins.VESSEL && l.clan == Origins.VESSEL_SUKUNA, "raça/origem de receptáculo");
+		check(l.innate == Origins.SHRINE, "inata do Receptáculo do Sukuna: " + l.innate);
 		check(l.sorcererClass == Origins.BARRIER && l.specialization == 1, "classe/especialização");
 		check(java.util.Arrays.equals(l.slots, d.slots), "slots");
 		remove(p1);
@@ -110,7 +112,7 @@ public final class OriginGameTests implements FabricGameTest {
 	// (a2) Árvore de classe: compra pelo pacote de ação (validada) e sobrevive a salvar e carregar.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void classTreeAction(GameTestHelper helper) {
-		ServerPlayer p1 = player(helper, Origins.HUMAN, Origins.KUROGANE);
+		ServerPlayer p1 = player(helper, Origins.HUMAN, Origins.ZENIN);
 		SorcererData d = SorcererAttachments.get(p1);
 		d.level = Origins.CLASS_MIN_LEVEL;
 		check(Origins.chooseClass(d, Origins.COMBAT), "Combate no nível 10");
@@ -165,23 +167,39 @@ public final class OriginGameTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	// (c) Receptáculo: reserva +25% e selo abaixo de 30% de vida.
+	// (c) Receptáculo: reserva +25%, selo < 30% vida, e vantagens do Receptáculo do Sukuna.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void vesselRace(GameTestHelper helper) {
-		ServerPlayer human = player(helper, Origins.HUMAN, Origins.HIBANA);
-		ServerPlayer p = player(helper, Origins.VESSEL, Origins.HIBANA);
+		ServerPlayer human = player(helper, Origins.HUMAN, Origins.CLAN_NONE);
+		ServerPlayer p = player(helper, Origins.VESSEL, Origins.VESSEL_SPECIAL_CURSE);
 		SorcererData d = SorcererAttachments.get(p);
 		int humanMax = SorcererAttachments.get(human).maxEnergy;
-		// Mesma RSV efetiva sem raça → reserva ×1,25 do Receptáculo por cima do escalonamento.
+		// Mesma RSV efetiva sem bônus fixo → reserva ×1,25 do Receptáculo por cima do escalonamento.
 		int expected = Math.round((100f + 18f * d.effective[Attr.RSV]) * 100f * Origins.VESSEL_RESERVE);
 		check(Math.abs(d.maxEnergy - expected) <= 1 && d.maxEnergy > humanMax * 1.25f,
 				"reserva ×1,25: " + d.maxEnergy + " vs " + humanMax);
+		check(d.innate != Origins.SHRINE, "Maldição Especial nunca sorteia Santuário");
 		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
 		check(OriginRules.outgoingMultiplier(p, d, zombie) == 1f, "vida cheia sem selo");
 		p.setHealth(p.getMaxHealth() * 0.2f);
 		check(Math.abs(OriginRules.outgoingMultiplier(p, d, zombie) - Origins.VESSEL_SEAL_DAMAGE) < 1e-5, "selo abaixo de 30%");
+
+		ServerPlayer sukuna = player(helper, Origins.VESSEL, Origins.VESSEL_SUKUNA);
+		SorcererData sd = SorcererAttachments.get(sukuna);
+		check(sd.innate == Origins.SHRINE, "Receptáculo do Sukuna tem Santuário");
+		sukuna.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 60, 0));
+		check(!sukuna.hasEffect(MobEffects.POISON), "Receptáculo do Sukuna imune a Veneno");
+		sukuna.setHealth(sukuna.getMaxHealth() * 0.2f);
+		check(Math.abs(OriginRules.outgoingMultiplier(sukuna, sd, zombie) - Origins.SUKUNA_VESSEL_SEAL_DAMAGE) < 1e-5, "selo do Sukuna ×1,22");
+		float noReinforceMelee = OriginRules.meleeMultiplier(sukuna, sd, zombie, PlayerSorcerer.now(sukuna));
+		sd.reinforcing = true;
+		float reinforceMelee = OriginRules.meleeMultiplier(sukuna, sd, zombie, PlayerSorcerer.now(sukuna));
+		check(Math.abs(reinforceMelee - noReinforceMelee * Origins.SUKUNA_MELEE_BONUS) < 1e-5, "Sukuna +10% físico exige Reforço");
+		sd.reinforcing = false;
+		zombie.discard();
 		remove(human);
 		remove(p);
+		remove(sukuna);
 		helper.succeed();
 	}
 
@@ -207,7 +225,7 @@ public final class OriginGameTests implements FabricGameTest {
 	// (e) Humano: +1 ponto a cada 10 níveis.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void humanRace(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.SHIRAITO);
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.KAMO);
 		SorcererData d = SorcererAttachments.get(p);
 		int before = d.unspentPoints;
 		com.sorcerersandcurses.logic.Progression.setLevel(d, 10);
@@ -216,118 +234,351 @@ public final class OriginGameTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	// (f) As 3 habilidades base de cada família contra um zumbi.
-	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	// (f) Habilidades base das técnicas canônicas contra um zumbi.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void innateBaseAbilities(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.SHIRAITO);
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.INUMAKI);
 		SorcererData d = SorcererAttachments.get(p);
 		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
 		long now = PlayerSorcerer.now(p);
 
-		// Fios Cinzentos
-		check(use(p, d, InnateTechniques.THREAD_BIND, zombie) > 0, "Fio Atador fere");
-		check(Marks.has(Marks.LINK, zombie, p), "Fio Atador liga");
-		check(zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Fio Atador prende");
-		use(p, d, InnateTechniques.THREAD_PULL, zombie);
-		use(p, d, InnateTechniques.THREAD_TRAP, zombie);
+		// Fala Amaldiçoada
+		use(p, d, Techniques.innateTech(Origins.CURSED_SPEECH, 0), zombie);
+		check(use(p, d, Techniques.innateTech(Origins.CURSED_SPEECH, 2), zombie) > 0, "Fala Amaldiçoada fere");
 
-		// Chama Votiva
-		d.innate = Origins.VOTIVE_FLAME;
-		use(p, d, InnateTechniques.VOTIVE_CANDLE, zombie);
-		check(Marks.has(Marks.CANDLE, zombie, p), "Vela acesa");
-		check(use(p, d, InnateTechniques.VOTIVE_BREATH, zombie) > 0, "Sopro fere");
-		check(!Marks.has(Marks.CANDLE, zombie, p), "Sopro detona a vela");
-		use(p, d, InnateTechniques.FLAME_CIRCLE, zombie);
+		// Ilimitado
+		d.innate = Origins.LIMITLESS;
+		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 0), zombie) > 0, "Azul fere");
+		use(p, d, Techniques.innateTech(Origins.LIMITLESS, 1), zombie);
+		check(d.reflectUntil > now, "Mugen ligado");
 
-		// Sementes de Ferro
-		d.innate = Origins.IRON_SEEDS;
-		use(p, d, InnateTechniques.IRON_SEED, zombie);
-		OriginRules.onMeleeAttack(p, d, zombie, now);
-		check(Marks.has(Marks.SEED, zombie, p), "soco planta a semente");
-		check(use(p, d, InnateTechniques.IRON_BLOOM, zombie) > 0, "Florescer fere");
-		use(p, d, InnateTechniques.IRON_FIST, zombie);
-		check(d.ironFistUntil > now, "Punho de Ferro ligado");
+		// Manipulação de Sangue
+		d.innate = Origins.BLOOD_MANIPULATION;
+		use(p, d, Techniques.innateTech(Origins.BLOOD_MANIPULATION, 0), zombie);
+		check(d.focusUntil > now, "Escala Vermelha ligada");
+		check(use(p, d, Techniques.innateTech(Origins.BLOOD_MANIPULATION, 1), zombie) > 0, "Sangue Perfurante fere");
 
-		// Sino Fúnebre
-		d.innate = Origins.FUNERAL_BELL;
-		check(use(p, d, InnateTechniques.FUNERAL_TOLL, zombie) > 0, "Badalada fere");
-		use(p, d, InnateTechniques.ECHO, zombie);
-		check(Marks.has(Marks.ECHO, zombie, p), "Eco marcado");
-		use(p, d, InnateTechniques.DIRGE, zombie);
+		// Boneco de Palha
+		d.innate = Origins.STRAW_DOLL;
+		check(use(p, d, Techniques.innateTech(Origins.STRAW_DOLL, 0), zombie) > 0, "Boneco de Palha fere");
+		check(Marks.has(Marks.CANDLE, zombie, p), "Boneco de Palha marca");
+		p.setYRot(180f);
+		float det = use(p, d, Techniques.innateTech(Origins.STRAW_DOLL, 2), zombie);
+		p.setYRot(0f);
+		check(det > 0 && !Marks.has(Marks.CANDLE, zombie, p), "Ressonância detona a marca");
 
-		// Espelho Partido
-		d.innate = Origins.BROKEN_MIRROR;
-		use(p, d, InnateTechniques.MIRROR_REFLECT, zombie);
-		check(d.reflectUntil > now, "Reflexo ligado");
-		use(p, d, InnateTechniques.MIRROR_CLONE, zombie);
-		AABB box = p.getBoundingBox().inflate(4);
-		check(!helper.getLevel().getEntitiesOfClass(DecoyEntity.class, box).isEmpty(), "Clone criado");
-		use(p, d, InnateTechniques.MIRROR_COUNTER, zombie);
-		check(d.counterUntil > now, "Contra-Espelho ligado");
-		check(OriginRules.onPlayerHurt(p, d, p.damageSources().mobAttack(zombie), 4f, now), "Contra-Espelho anula o golpe");
+		// Santuário e Plantas da Calamidade
+		d.innate = Origins.SHRINE;
+		check(use(p, d, Techniques.innateTech(Origins.SHRINE, 0), zombie) > 0, "Desmantelar fere");
+		d.innate = Origins.DISASTER_PLANTS;
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_PLANTS, 1), zombie) > 0, "Sementes ferem");
+		check(Marks.has(Marks.SEED, zombie, p), "Sementes plantam a Semente Parasita");
 
-		// Maré de Cinzas
-		d.innate = Origins.ASH_TIDE;
-		check(use(p, d, InnateTechniques.ASH_BLADES, zombie) > 0, "Cinzas Cortantes ferem");
-		check(zombie.hasEffect(MobEffects.BLINDNESS), "Cinzas Cortantes cegam");
-		use(p, d, InnateTechniques.ASH_CLOUD, zombie);
-		use(p, d, InnateTechniques.ASH_STEP, zombie);
-
-		// O eco estoura 30 ticks depois (de volta ao lugar: o Passo de Cinzas empurra o jogador).
-		Vec3 at = helper.absoluteVec(new Vec3(2.5, 2, 2.5));
-		p.moveTo(at.x, at.y, at.z, 0f, 0f);
-		float hp = zombie.getMaxHealth();
-		zombie.setHealth(hp);
-		d.innate = Origins.FUNERAL_BELL;
-		use(p, d, InnateTechniques.ECHO, zombie);
-		helper.succeedWhen(() -> {
-			check(zombie.getHealth() < hp, "Eco deveria estourar");
-			remove(p);
-		});
-	}
-
-	// (g) Extensões: travadas sem maestria, saem com maestria V e Grau 2.
-	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-	public void innateExtensions(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.SHIRAITO);
-		SorcererData d = SorcererAttachments.get(p);
-		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
-		check(!Techniques.knows(d, InnateTechniques.THREAD_SHARE), "extensão IV travada");
-		d.masteryXp[Techniques.masteryRoot(InnateTechniques.THREAD_BIND)] = Techniques.xpForLevel(5);
-		check(Techniques.knows(d, InnateTechniques.THREAD_SHARE), "extensão IV com maestria IV");
-		check(!Techniques.knows(d, InnateTechniques.THREAD_COCOON), "extensão V precisa de Grau 2");
-		d.grade = Grade.GRADE_2;
-		check(Techniques.knows(d, InnateTechniques.THREAD_COCOON), "extensão V liberada");
-		check(use(p, d, InnateTechniques.THREAD_COCOON, zombie) > 0, "Casulo fere");
-		d.innate = Origins.FUNERAL_BELL;
-		check(use(p, d, InnateTechniques.DOUBLE_TOLL, zombie) > 0, "Dobre Duplo fere");
-		d.innate = Origins.IRON_SEEDS;
-		check(use(p, d, InnateTechniques.IRON_FOREST, zombie) > 0, "Floresta de Ferro fere");
-		d.innate = Origins.BROKEN_MIRROR;
-		check(use(p, d, InnateTechniques.MIRROR_SHATTER, zombie) > 0, "Estilhaçar fere");
-		d.innate = Origins.VOTIVE_FLAME;
-		use(p, d, InnateTechniques.PROCESSION, zombie);
-		check(Marks.has(Marks.CANDLE, zombie, p), "Procissão acende velas");
-		check(use(p, d, InnateTechniques.PYRE, zombie) > 0, "Pira detona");
+		zombie.discard();
 		remove(p);
 		helper.succeed();
 	}
 
-	// (h) Silêncio e Sobrecarga travam a técnica inata.
+	// (h) Fase 6A Etapa 3: identidade PvP de Fala Amaldiçoada, Boogie Woogie, Chamas e Plantas.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void innatePvpKits(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.INUMAKI);
+		SorcererData d = SorcererAttachments.get(p);
+		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
+		Vec3 home = helper.absoluteVec(new Vec3(2.5, 2, 2.5));
+		Vec3 front = helper.absoluteVec(new Vec3(2.5, 2, 5.5));
+
+		// Fala: parede bloqueia a voz; Eco empilha até 3 e Torça! consome.
+		int halt = Techniques.innateTech(Origins.CURSED_SPEECH, 0);
+		helper.setBlock(new BlockPos(2, 2, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(2, 3, 4), Blocks.STONE);
+		use(p, d, halt, zombie);
+		check(!Marks.has(Marks.ECHO, zombie, p), "parede bloqueia a voz");
+		helper.setBlock(new BlockPos(2, 2, 4), Blocks.AIR);
+		helper.setBlock(new BlockPos(2, 3, 4), Blocks.AIR);
+		for (int i = 0; i < 4; i++) {
+			use(p, d, halt, zombie);
+		}
+		int echo = Marks.find(Marks.ECHO, zombie, p);
+		check(echo >= 0 && Marks.stacks(echo) == InnateKits.ECHO_MAX, "Eco empilha até 3");
+		check(use(p, d, Techniques.innateTech(Origins.CURSED_SPEECH, 3), zombie) > 0 && !Marks.has(Marks.ECHO, zombie, p),
+				"Torça! fere e consome o Eco");
+		long now = PlayerSorcerer.now(p);
+		use(p, d, Techniques.innateTech(Origins.CURSED_SPEECH, 5), zombie);
+		check(d.silencedUntil >= now + InnateKits.DIE_HOARSE_TICKS, "Morra! deixa a voz rouca");
+		p.setHealth(p.getMaxHealth());
+
+		// Durma!: jogador adormece e acorda ao sofrer dano.
+		ServerPlayer victim = helper.makeMockServerPlayerInLevel();
+		SorcererData vd = SorcererAttachments.get(victim);
+		InnateTechniques.sleep(victim, InnateKits.SLEEP_TICKS, now);
+		check(vd.sleepUntil > now && vd.silencedUntil > now && victim.hasEffect(MobEffects.BLINDNESS), "Durma! adormece");
+		OriginRules.afterDamage(victim, victim.damageSources().magic(), 1f);
+		check(vd.sleepUntil == 0 && vd.silencedUntil <= PlayerSorcerer.now(victim) && !victim.hasEffect(MobEffects.BLINDNESS),
+				"acorda ao sofrer dano");
+		InnateTechniques.sleep(victim, InnateKits.SLEEP_TICKS, PlayerSorcerer.now(victim));
+		check(vd.sleepUntil == 0, "imune a novo sono logo depois de acordar");
+
+		// Boogie Woogie: Ritmo pela finta e pela troca; Vibraslap consome.
+		d.innate = Origins.BOOGIE_WOOGIE;
+		d.bwRhythm = 0;
+		d.bwRhythmUntil = 0;
+		zombie.removeAllEffects();
+		use(p, d, Techniques.innateTech(Origins.BOOGIE_WOOGIE, 2), zombie);
+		check(d.bwRhythm == 1 && d.feintUntil > now, "Palma Finta dá Ritmo e prepara o crítico");
+		Vec3 it = zombie.position();
+		use(p, d, Techniques.innateTech(Origins.BOOGIE_WOOGIE, 3), zombie);
+		check(p.position().distanceTo(it) < 0.01 && d.bwRhythm == 2, "Troca Cruzada troca e soma Ritmo");
+		check(zombie.hasEffect(MobEffects.WEAKNESS), "Troca Cruzada atordoa mobs");
+		check(use(p, d, Techniques.innateTech(Origins.BOOGIE_WOOGIE, 5), zombie) > 0 && d.bwRhythm == 0, "Vibraslap fere e gasta o Ritmo");
+		p.moveTo(home.x, home.y, home.z, 0f, 0f);
+		zombie.teleportTo(front.x, front.y, front.z);
+		zombie.removeAllEffects();
+
+		// Chamas: Calor e Pira; Erupção só depois do aviso.
+		d.innate = Origins.DISASTER_FLAMES;
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_FLAMES, 0), zombie) > 0 && Marks.has(Marks.FEVER, zombie, p), "Brasa aplica Calor");
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_FLAMES, 4), zombie) > 0 && !Marks.has(Marks.FEVER, zombie, p), "Pira detona o Calor");
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_FLAMES, 4), zombie) == 0f, "sem Calor a Pira não fere");
+
+		// Plantas: Semente Parasita; Raízes e Erupção chegam depois do aviso.
+		d.innate = Origins.DISASTER_PLANTS;
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_PLANTS, 1), zombie) > 0 && Marks.has(Marks.SEED, zombie, p), "Sementes plantam");
+		zombie.clearFire();
+		use(p, d, Techniques.innateTech(Origins.DISASTER_PLANTS, 0), zombie);
+		d.innate = Origins.DISASTER_FLAMES;
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_FLAMES, 1), zombie) == 0f, "Erupção ainda não explodiu");
+		helper.runAfterDelay(InnateKits.ERUPTION_DELAY + 3, () -> {
+			check(!zombie.isAlive() || zombie.getHealth() < zombie.getMaxHealth(), "Erupção fere depois do aviso");
+			check(!zombie.isAlive() || zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Raízes brotam e prendem");
+		});
+		helper.runAfterDelay(InnateKits.SEED_BLOOM_TICKS + 8, () -> {
+			check(!Marks.has(Marks.SEED, zombie, p), "Semente floresce");
+			zombie.discard();
+			remove(victim);
+			remove(p);
+			helper.succeed();
+		});
+	}
+
+	// (i) Fase 6A Etapa 4: Projeção (Quadros), Ilimitado (Infinito/Azul/Vermelho) e Sangue (Sangramento).
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void clanPvpKits(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.ZENIN);
+		SorcererData d = SorcererAttachments.get(p);
+		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
+		Vec3 home = helper.absoluteVec(new Vec3(2.5, 2, 2.5));
+		Vec3 front = helper.absoluteVec(new Vec3(2.5, 2, 5.5));
+		long now = PlayerSorcerer.now(p);
+
+		// Projeção: acertar gera Quadro; Congelar atordoa e gasta os Quadros.
+		d.innate = Origins.PROJECTION;
+		d.projFrames = 0;
+		d.projFramesUntil = 0;
+		check(use(p, d, Techniques.innateTech(Origins.PROJECTION, 0), zombie) > 0 && d.projFrames == 1, "Traçado acerta e gera Quadro");
+		zombie.removeAllEffects();
+		p.moveTo(home.x, home.y, home.z, 0f, 0f);
+		use(p, d, Techniques.innateTech(Origins.PROJECTION, 1), zombie);
+		check(zombie.hasEffect(MobEffects.WEAKNESS) && d.projFrames == 0, "Congelar atordoa e gasta Quadros");
+		p.removeAllEffects();
+		p.moveTo(home.x, home.y, home.z, 180f, 0f);
+		use(p, d, Techniques.innateTech(Origins.PROJECTION, 0), zombie);
+		check(p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "errar o avanço trava o conjurador");
+		p.removeAllEffects();
+		p.moveTo(home.x, home.y, home.z, 0f, 0f);
+		zombie.teleportTo(front.x, front.y, front.z);
+
+		// Ilimitado: Azul marca, Vermelho amplifica e consome; Infinito reduz dano e cai sem EA.
+		d.innate = Origins.LIMITLESS;
+		zombie.removeAllEffects();
+		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 0), zombie) > 0 && Marks.has(Marks.LINK, zombie, p), "Azul fere e marca");
+		zombie.teleportTo(front.x, front.y, front.z);
+		float plainRed = 0f;
+		float markedRed = use(p, d, Techniques.innateTech(Origins.LIMITLESS, 3), zombie);
+		check(!Marks.has(Marks.LINK, zombie, p), "Vermelho consome a marca");
+		zombie.teleportTo(front.x, front.y, front.z);
+		plainRed = use(p, d, Techniques.innateTech(Origins.LIMITLESS, 3), zombie);
+		check(markedRed > plainRed * 1.2f, "Vermelho em alvo marcado causa mais: " + markedRed + " vs " + plainRed);
+		d.reflectUntil = now + 200;
+		d.energy = 0;
+		float taken = OriginRules.damageTakenMultiplier(p, d, p.damageSources().mobAttack(zombie), 10f, now);
+		check(d.reflectUntil == 0 && taken > 0.9f, "sem EA o Infinito cai e não reduz");
+		d.energy = d.maxEnergy;
+		d.reflectUntil = now + 200;
+		taken = OriginRules.damageTakenMultiplier(p, d, p.damageSources().mobAttack(zombie), 10f, now);
+		check(taken < 0.6f && d.energy < d.maxEnergy, "com EA o Infinito reduz à metade e drena EA");
+		d.reflectUntil = 0;
+
+		// Sangue: Perfurante aplica Sangramento; Convergência custa vida e comprime; Purificação limpa.
+		d.innate = Origins.BLOOD_MANIPULATION;
+		zombie.removeAllEffects();
+		zombie.teleportTo(front.x, front.y, front.z);
+		check(use(p, d, Techniques.innateTech(Origins.BLOOD_MANIPULATION, 1), zombie) > 0 && Marks.has(Marks.TOXIN, zombie, p), "Perfurante fere e faz sangrar");
+		check(Marks.cleanse(zombie) && !Marks.has(Marks.TOXIN, zombie, p), "Purificação remove o Sangramento");
+		p.setHealth(p.getMaxHealth());
+		p.invulnerableTime = 0;
+		p.setInvulnerable(false);
+		float hp = p.getHealth();
+		use(p, d, Techniques.innateTech(Origins.BLOOD_MANIPULATION, 0), zombie);
+		check(d.bloodChargedUntil > 0 && d.focusUntil > now, "Convergência comprime o sangue e dá Foco: " + hp + "/" + p.getHealth());
+		zombie.discard();
+		remove(p);
+		helper.succeed();
+	}
+
+	// (j) Fase 6A Etapa 5: Boneco de Palha, Santuário, Proporção e Construção.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void freeFamilyKits(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.CLAN_NONE);
+		SorcererData d = SorcererAttachments.get(p);
+		d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
+		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
+		Vec3 front = helper.absoluteVec(new Vec3(2.5, 2, 5.5));
+
+		// Boneco de Palha: Pregos empilham; Ressonância (alvo mais próximo) gasta os Pregos.
+		d.innate = Origins.STRAW_DOLL;
+		use(p, d, Techniques.innateTech(Origins.STRAW_DOLL, 0), zombie);
+		use(p, d, Techniques.innateTech(Origins.STRAW_DOLL, 0), zombie);
+		int nail = Marks.find(Marks.CANDLE, zombie, p);
+		check(nail >= 0 && Marks.stacks(nail) == 2, "2 Pregos");
+		check(use(p, d, Techniques.innateTech(Origins.STRAW_DOLL, 4), zombie) > 0 && !Marks.has(Marks.CANDLE, zombie, p),
+				"Ressonância fere e consome os Pregos");
+
+		// Santuário: Clivar soma vida máxima do alvo; Fuga só depois do aviso.
+		d.innate = Origins.SHRINE;
+		check(use(p, d, Techniques.innateTech(Origins.SHRINE, 1), zombie) > 0, "Clivar fere");
+
+		// Proporção: Ponto 7:3 marca (sem dano), Fenda é crítica ×1,5 e consome.
+		d.innate = Origins.RATIO;
+		zombie.removeAllEffects();
+		check(use(p, d, Techniques.innateTech(Origins.RATIO, 1), zombie) == 0f && Marks.has(Marks.ROD, zombie, p), "Ponto 7:3 marca");
+		float marked = use(p, d, Techniques.innateTech(Origins.RATIO, 0), zombie);
+		check(!Marks.has(Marks.ROD, zombie, p), "golpe consome o Ponto 7:3");
+		float plain = use(p, d, Techniques.innateTech(Origins.RATIO, 0), zombie);
+		check(marked > plain * 1.3f, "crítico no ponto: " + marked + " vs " + plain);
+
+		// Construção: Bala Oculta pune flanco; Barricada dura mais com a Passiva I.
+		d.innate = Origins.CONSTRUCTION;
+		zombie.teleportTo(front.x, front.y, front.z);
+		zombie.setYRot(180f); // conjurador em -Z do alvo: 180 = olhando para o conjurador
+		zombie.setYHeadRot(180f);
+		float facing = use(p, d, Techniques.innateTech(Origins.CONSTRUCTION, 2), zombie);
+		zombie.setYRot(0f);
+		zombie.setYHeadRot(0f);
+		float flank = use(p, d, Techniques.innateTech(Origins.CONSTRUCTION, 2), zombie);
+		check(flank > facing * 1.3f, "Bala Oculta no flanco: " + flank + " vs " + facing);
+		long now = PlayerSorcerer.now(p);
+		use(p, d, Techniques.innateTech(Origins.CONSTRUCTION, 1), zombie);
+		check(d.stoneSkinUntil >= now + InnateKits.BARRICADE_TICKS_PASSIVE - 1, "Barricada longa com a Passiva I");
+		zombie.discard();
+		remove(p);
+		helper.succeed();
+	}
+
+	// (g) Árvore da Técnica por pontos, Grau 2 para Ultimate, Barra 1/2 e DR de controle em PvP.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void innateExtensions(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.KAMO);
+		SorcererData d = SorcererAttachments.get(p);
+		Zombie zombie = dummy(helper, 2.5, 2, 5.5);
+		int blood0 = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 0);
+		int blood1 = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 1);
+		int blood3 = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 3);
+		int blood5 = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 5);
+		check(!Techniques.knows(d, blood1), "habilidade 2 começa travada");
+		d.masteryXp[Techniques.masteryRoot(blood0)] = com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL);
+		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 1);
+		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 3);
+		check(Techniques.knows(d, blood3), "nó 3 desbloqueado na Árvore da Técnica");
+		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 5);
+		check(!Techniques.knows(d, blood5), "técnica máxima precisa de Grau 2");
+		d.grade = Grade.GRADE_2;
+		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 5);
+		check(Techniques.knows(d, blood5), "técnica máxima liberada via árvore");
+		check(use(p, d, blood5, zombie) > 0, "Manipulação de Sangue VI fere");
+
+		// Barra 2: equipa blood1 no slot 4 e dispara com SWITCH_BAR + USE_SLOT(0)
+		check(Techniques.setSlot(d, 4, blood1), "equipa na Barra 2");
+		PlayerSorcerer.handleAction(p, ActionPayload.SWITCH_BAR, (byte) 2);
+		check(d.activeBar == 1 && Techniques.slotAt(d, 0) == blood1, "Barra 2 ativa");
+		float hpBefore = zombie.getHealth();
+		PlayerSorcerer.handleAction(p, ActionPayload.USE_SLOT, (byte) 0);
+		check(zombie.getHealth() < hpBefore, "habilidade da Barra 2 executou");
+
+		// PvP: hostile() respeita canHarmPlayer e ignora Criativo/Espectador
+		net.minecraft.world.entity.player.Player pvpSurvival = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+		net.minecraft.world.entity.player.Player pvpCreative = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+		net.minecraft.world.entity.player.Player pvpSpectator = helper.makeMockPlayer(net.minecraft.world.level.GameType.SPECTATOR);
+		boolean prevPvp = p.server.isPvpAllowed();
+		try {
+			p.server.setPvpAllowed(true);
+			check(InnateTechniques.hostile(p, pvpSurvival), "hostile() libera PvP em Survival");
+			check(!InnateTechniques.hostile(p, p), "hostile() ignora o próprio lançador");
+			check(!InnateTechniques.hostile(p, pvpCreative), "hostile() ignora jogador em Criativo");
+			check(!InnateTechniques.hostile(p, pvpSpectator), "hostile() ignora jogador em Espectador");
+			p.server.setPvpAllowed(false);
+			check(!InnateTechniques.hostile(p, pvpSurvival), "hostile() respeita PvP desativado");
+		} finally {
+			p.server.setPvpAllowed(prevPvp);
+		}
+		ServerPlayer victim = player(helper, Origins.HUMAN, Origins.CLAN_NONE);
+		long now = PlayerSorcerer.now(victim);
+		InnateTechniques.stun(victim, 40);
+		int dur1 = victim.getEffect(MobEffects.WEAKNESS).getDuration();
+		victim.removeEffect(MobEffects.WEAKNESS);
+		InnateTechniques.stun(victim, 40);
+		int dur2 = victim.getEffect(MobEffects.WEAKNESS).getDuration();
+		victim.removeEffect(MobEffects.WEAKNESS);
+		InnateTechniques.stun(victim, 40);
+		int dur3 = victim.getEffect(MobEffects.WEAKNESS).getDuration();
+		victim.removeEffect(MobEffects.WEAKNESS);
+		InnateTechniques.stun(victim, 40);
+		check(dur1 > dur2 && dur2 > dur3 && !victim.hasEffect(MobEffects.WEAKNESS), "PvP CC DR reduz e dá imunidade no 4º stun");
+
+		// Passiva I (Nó 6) ativa bônus real apenas quando desbloqueada na árvore
+		d.innate = Origins.PROJECTION;
+		d.techniqueTreeMask = 1;
+		d.markAttributesDirty();
+		PlayerSorcerer.flush(p, d, now);
+		double baseSpd = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+		d.masteryXp[Techniques.innateTech(Origins.PROJECTION, 0)] = com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(5);
+		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 6);
+		PlayerSorcerer.flush(p, d, now);
+		check(p.getAttributeValue(Attributes.MOVEMENT_SPEED) > baseSpd, "Passiva I de Projeção dá +8% velocidade após nó 6");
+
+		d.innate = Origins.LIMITLESS;
+		d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
+		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 5), zombie) == 0f, "Roxo só cai depois do aviso");
+		d.innate = Origins.SHRINE;
+		check(use(p, d, Techniques.innateTech(Origins.SHRINE, 5), zombie) == 0f, "Fuga só cai depois do aviso");
+		d.innate = Origins.DISASTER_FLAMES;
+		check(use(p, d, Techniques.innateTech(Origins.DISASTER_FLAMES, 5), zombie) == 0f, "Meteoro só cai depois do aviso");
+		helper.runAfterDelay(com.sorcerersandcurses.logic.InnateKits.METEOR_DELAY + 3, () -> {
+			check(!zombie.isAlive() || zombie.getHealth() < zombie.getMaxHealth(), "Meteoro fere ao cair");
+			zombie.discard();
+			remove(victim);
+			remove(p);
+			helper.succeed();
+		});
+	}
+
+	// (h) Silêncio, Sobrecarga e falta de EA travam a técnica inata.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void innateRefusals(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.NARUKAMI);
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.INUMAKI);
 		SorcererData d = SorcererAttachments.get(p);
 		long now = PlayerSorcerer.now(p);
+		int speech = Techniques.innateTech(Origins.CURSED_SPEECH, 2);
 		d.silencedUntil = now + 40;
 		int energy = d.energy;
-		check(!InnateTechniques.use(p, d, InnateTechniques.FUNERAL_TOLL, now), "silenciado");
+		check(!InnateTechniques.use(p, d, speech, now), "silenciado");
 		d.silencedUntil = 0;
 		d.overloadUntil = now + 100;
-		check(!InnateTechniques.use(p, d, InnateTechniques.FUNERAL_TOLL, now), "sobrecarregado");
+		check(!InnateTechniques.use(p, d, speech, now), "sobrecarregado");
 		check(d.energy == energy, "recusa não gasta EA");
 		d.overloadUntil = 0;
-		check(!InnateTechniques.use(p, d, InnateTechniques.ECHO, now), "Eco sem alvo não sai");
+		d.energy = 0;
+		check(!InnateTechniques.use(p, d, speech, now), "sem EA não sai");
 		remove(p);
 		helper.succeed();
 	}
@@ -356,14 +607,15 @@ public final class OriginGameTests implements FabricGameTest {
 		check(Math.abs(OriginRules.outgoingMultiplier(marksman, md, zombie) - Origins.HUNTER_MARK_DAMAGE) < 1e-5, "marca do Caçador");
 
 		// Barreira: controle mais barato; Selador prende por mais tempo.
-		ServerPlayer barrier = player(helper, Origins.HUMAN, Origins.SHIRAITO);
+		ServerPlayer barrier = player(helper, Origins.HUMAN, Origins.KAMO);
 		SorcererData bd = SorcererAttachments.get(barrier);
-		int fullCost = Techniques.cost(bd, InnateTechniques.THREAD_BIND);
+		int controlTech = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 4);
+		int fullCost = Techniques.cost(bd, controlTech);
 		bd.sorcererClass = Origins.BARRIER;
 		bd.specialization = 1;
-		check(Techniques.cost(bd, InnateTechniques.THREAD_BIND) < fullCost, "controle mais barato");
+		check(Techniques.cost(bd, controlTech) < fullCost, "controle mais barato");
 		check(Origins.rootTicks(bd, 40) > Origins.controlTicks(bd, 40), "Selador");
-		check(use(barrier, bd, InnateTechniques.THREAD_BIND, zombie) > 0, "Barreira usa o Fio em combate");
+		check(use(barrier, bd, controlTech, zombie) > 0, "Barreira usa controle de Sangue em combate");
 
 		// Curandeiro: regeneração ×2 e aura em aliado por perto durante o combate.
 		ServerPlayer healer = player(helper, Origins.HUMAN, Origins.CLAN_NONE);

@@ -633,7 +633,7 @@ Ids: 4 + família × 5 + habilidade (15 famílias, 79 técnicas). NBT formato 6,
 - **Loja do Arsenal em Ienes (Maki Zenin, `logic/ArsenalShop.java` / `ArsenalScreen`):** 17 itens com abas de categoria (`Todos`, `Armas`, `Uniforme`, `Itens`), grade 2 colunas rolável (roda do mouse + botões ▲/▼ + barra visual) e botão fixo de **Reforja** (`+1..+4`, `+12%` dano/nível, `{500, 1200, 2500, 5000}` ¥).
 - **Sparring Não-Letal (`quest/SparringEvents.java`):** 7 colegas (inclui **Kento Nanami** com Técnica 7:3): Nobara (`75 HP` / `¥ 160`), Megumi (`105 HP` / `¥ 220`), Yuji (`115 HP` / `¥ 250`), Panda (`135 HP` / `¥ 290`), Maki (`155 HP` / `¥ 360`), **Nanami** (`175 HP` · 320 XP / 70 TP / `¥ 450`), Gojo (`280 HP` / `¥ 700`). Vencer dispara `Quests.SPARRING_WIN` para duelos da história!
 - **Capítulo 2 ("Sombra na Cidade", `ch2_q01..ch2_q12`):** 12 missões após Promoção Grau 3, incluindo 3 duelos canônicos (Nanami em `ch2_q03`, Maki em `ch2_q06`, Megumi em `ch2_q09`), 4 incursões na Metrópole Amaldiçoada, chefe **Mahito** em `ch2_q10` e **Promoção a Grau 2** no nível 20 (`ch2_q12`: `CHAPTER_2_COMPLETED`, `Grade.GRADE_2`, `+1.600 XP`, `+¥ 2.000` e *Cutelo 7:3*).
-- **Pontos de atributo por missão de história (Bloco 2, feedback):** missão comum = `clamp(XP / 400, 2, 4)` (`Quests.XP_PER_STORY_POINT/MIN/MAX_STORY_POINTS`); missões marcadas `major()` (chefes, promoções e duelos canônicos: `ch1_q05` Portador de Dedo, `ch1_q06` Promoção a Grau 3, `ch2_q03`, `ch2_q06`, `ch2_q09`, `ch2_q10` Mahito, `ch2_q12` Promoção a Grau 2) = **6** (`MAJOR_STORY_POINTS`). Capítulo 1: **26** pontos; Capítulo 2: **44**; total **70** (antes 24). Devolvidos pelo Selo do Renascimento (`defaultPoints + comprados + storyPointsEarned`).
+- **Pontos de atributo por missão de história (revisto nas sugestões da Fase 5; antes `clamp(XP / 400, 2, 4)`, 70 pontos nos 2 capítulos):** missão comum = `clamp(XP / 400, 1, 3)`. Capítulo 1: **19**; Capítulo 2: **40**; Interlúdio do Junpei: **16** (`jp_q05` = 6); total **75**, perto dos 57 pontos de nível até o nível 20. Texto anterior, para histórico: missão comum = `clamp(XP / 400, 2, 4)` (`Quests.XP_PER_STORY_POINT/MIN/MAX_STORY_POINTS`); missões marcadas `major()` (chefes, promoções e duelos canônicos: `ch1_q05` Portador de Dedo, `ch1_q06` Promoção a Grau 3, `ch2_q03`, `ch2_q06`, `ch2_q09`, `ch2_q10` Mahito, `ch2_q12` Promoção a Grau 2) = **6** (`MAJOR_STORY_POINTS`). Capítulo 1: **26** pontos; Capítulo 2: **44**; total **70** (antes 24). Devolvidos pelo Selo do Renascimento (`defaultPoints + comprados + storyPointsEarned`).
 - **Ijichi (Bloco 1.2):** transporte Escola ↔ Cidade sem custo e sem recarga; exige estar a até 8 blocos dele. Renascimento no posto da Cidade = ponto de teleporte da Cidade (`0, +1, +18`), forçado (sem cama).
 - **26 Side-Quests nos 12 NPCs (`MentorQuests`):** +2 missões para **Kento Nanami** (*Precisão 7:3* — 8 aparadas perfeitas, `800 XP / 150 TP / ¥ 900`; *Hora Extra* — 6 maldições Grau 2+, `1.400 XP / 250 TP / ¥ 1.600`).
 - **Exibição de vida/grau:** exige a habilidade **Leitura Vital** (árvore *Controle e Leitura*) para revelar barra de vida e grau no Lock-on e naturalmente acima da cabeça dos hostis próximos (≤20 blocos).
@@ -745,3 +745,150 @@ Ids: 4 + família × 5 + habilidade (15 famílias, 79 técnicas). NBT formato 6,
   - *Maki Zenin (pós-Cap. 1):* 15 bloqueios/aparadas → +450 XP, +95 TP, +30 Fama.
   - *Toge Inumaki (pós-Cap. 1):* 25 técnicas em combate → +450 XP, +90 TP, +30 Fama.
   - *Panda (pós-Cap. 1):* 10 hostis exorcizados → +450 XP, +90 TP, +30 Fama.
+
+## Sugestões da Fase 5 (revisão)
+
+### Escolhas de diálogo com Karma (`DialogChoices`)
+
+| Escolha | Onde | A (Escola) | B (renegado) |
+|---|---|---|---|
+| `megumi_civilians` | `ch1_q05`, falar com Megumi | +6 | −6 |
+| `nanami_mahito` | `ch2_q10`, falar com Nanami | +6 | −6 |
+| `kurogane_offer` | livre, depois do Cap. 1 | +8 | −10 |
+| `junpei_first` | `jp_q02`, falar com Junpei | +5 | −5 |
+| `junpei_final` | `jp_q06`, falar com Junpei | +12 (`junpei_redeemed`) | −12 (`junpei_fallen`) |
+
+Cada escolha vale uma vez por personagem. A conclusão da missão ainda soma o `Karma.STORY_QUEST` (+8) de sempre.
+
+### Interlúdio — Arco do Junpei (`jp_q01..jp_q06`, depois de `ch2_q12`)
+
+| Missão | Objetivos | XP | Pontos |
+|---|---|---|---|
+| `jp_q01` Rumores na Escola Abandonada | falar com Nanami; chegar ao pátio (r 10) | 900 | 2 |
+| `jp_q02` O Garoto do Pátio | falar com Junpei (escolha) | 700 | 1 |
+| `jp_q03` Corredores Infestados | chegar ao corredor (r 8); 8 maldições | 1.100 | 2 |
+| `jp_q04` Treino no Pátio | falar com Junpei; 12 técnicas; 6 esquivas | 1.000 | 2 |
+| `jp_q05` A Maldição do Ginásio | falar com Junpei; chegar ao ginásio (r 8); chefe | 1.800 | 6 |
+| `jp_q06` A Escolha de Junpei | falar com Junpei (escolha final); falar com Nanami | 1.200 | 3 |
+
+- **Maldição do Ginásio (`QuestWorld.GYM_BOSS_*`):** 320 HP, 13 de dano, escala 1,8, Grau 1, barra de chefe. As maldições do corredor usam os números das missões urbanas do Cap. 2 (65 HP, 8,5 de dano, armadura 4, Grau 2).
+- Durante o Arco, os cenários fixos da Escola Abandonada não despertam (a missão povoa o prédio); a arena do Metrô continua normal.
+
+### Maldições de cenário e navegação
+
+- **Abandono:** maldição de cenário sem jogador a **48 blocos** por **3.600 ticks (3 min)** some (`CityEncounters.IDLE_*`); checagem a cada **100 ticks** por maldição. A recarga do cenário continua em 5 min.
+- **Placas:** 9 cruzamentos (eixos −64, 0, +64), na esquina sudeste; direção em 8 setores de 45° (`CityNav`).
+
+## Fase 5 — Bloco 3 (Capítulo 3: Evento de Intercâmbio de Kyoto + Pista de Corrida)
+
+### Delegação de Kyoto (`SparringEvents` — Pista de Corrida a Leste da Escola)
+
+| NPC | HP | Dano | XP | TP | Ienes | Golpe Assinatura |
+|---|---|---|---|---|---|---|
+| Kasumi Miwa (`NPC_MIWA`) | 165 | 9,5 | 280 | 60 | ¥ 380 | Saque Rápido (Novo Estilo Sombra) |
+| Mai Zenin (`NPC_MAI`) | 185 | 10,5 | 330 | 70 | ¥ 440 | Disparo Amaldiçoado à distância |
+| Noritoshi Kamo (`NPC_KAMO`) | 210 | 11,5 | 380 | 82 | ¥ 520 | Sangue Perfurante (média distância + Fraqueza) |
+| Aoi Todo (`NPC_TODO`) | 260 | 13,5 | 460 | 100 | ¥ 640 | *Boogie Woogie* (troca de posição + impacto pesado) |
+
+### Capítulo 3 (`ch3_q01..ch3_q10`, depois de `jp_q06`)
+
+| Missão | Objetivos | XP | Pontos |
+|---|---|---|---|
+| `ch3_q01` Chegada de Kyoto | falar com Yaga; falar com Todo (escolha `todo_question` ±5 Karma) | 1.000 | 2 |
+| `ch3_q02` Ecos da Escola Abandonada | falar com Nanami; falar com Yuji (diálogo reativo ao desfecho do Junpei) | 900 | 2 |
+| `ch3_q03` Abertura: Lâmina de Kyoto | falar com Miwa; vencer Sparring contra Miwa | 1.200 | 3 |
+| `ch3_q04` Orgulho dos Zenin | falar com Maki (escolha `zenin_pride` ±6 Karma); vencer Sparring contra Mai | 1.300 | 3 |
+| `ch3_q05` Prova de Exorcismo em Equipe | chegar ao norte da Pista; 10 maldições Grau 2/1 | 1.400 | 3 |
+| `ch3_q06` Sangue e Disciplina | falar com Kamo; vencer Sparring contra Kamo (`major`) | 1.600 | 6 |
+| `ch3_q07` Irmão de Combate | falar com Todo; vencer Sparring contra Todo (`major`) | 1.800 | 6 |
+| `ch3_q08` A Cortina sobre a Escola | falar com Gojo; perímetro sul da Pista; 8 invasores (+2 se `junpei_fallen`) | 1.600 | 3 |
+| `ch3_q09` Invasor da Floresta: Hanami | falar com Todo; clareira a leste da Pista; derrotar **Hanami** (`major`) | 2.200 | 6 |
+| `ch3_q10` Recomendação a Grau 1 | Nível 30; falar com Diretor Yaga (`major` — Promoção a **Grau 1**) | 2.400 | 6 |
+
+- **Pontos de história do Capítulo 3:** **40** pontos (total da história inteira: **115** pontos — Cap. 1: 19, Cap. 2: 40, Interlúdio: 16, Cap. 3: 40).
+- **Consequência do desfecho do Junpei em `ch3_q08`:** com `junpei_redeemed`, aviso prévio restaura HP/EA, aplica Resistência I (15 s) e concede `+25 Fama` extra; com `junpei_fallen`, a emboscada recebe `+2` maldições extras e concede `+300 XP` e `+¥ 400` adicionais.
+- **Chefe Hanami (`QuestWorld.HANAMI_*`):** `620 HP`, `16` de dano, armadura `8`, escala `1,35`, Grau Especial, Boss Bar, **Raízes Amaldiçoadas** (enraizamento + impacto), **Feixe do Botão Floral** (longa distância + Veneno) e **Expansão de Domínio Inimiga** abaixo de 45% HP.
+- **Promoção a Grau 1 (`ch3_q10`):** `StoryFlags.CHAPTER_3_COMPLETED`, `Grade.GRADE_1`, `+¥ 3.500` e `+120 Fama`.
+
+## Fase 6A (Etapas 1 e 2) — Clãs Canônicos, Origens de Receptáculo, Árvore de Técnica e DR PvP
+
+### Clãs Canônicos e Origens de Receptáculo (`Origins`)
+
+| Origem / Clã | Raça | Pontos iniciais | Técnica | Bônus exclusivos |
+|---|---|---|---|---|
+| `Inumaki` | Humano | +1 RSV, +3 CTL, +2 PER | Fala Amaldiçoada | +10% controle, +0,5 s silêncio, −15% recuo vocal |
+| `Zenin` | Humano | +2 FOR, +3 AGI, +1 CTL | Projeção | +10% dano físico c/ Reforço, −15% estamina na Esquiva |
+| `Gojo` | Humano | +2 RSV, +3 CTL, +1 PER | Ilimitado | −12% custo de EA, Seis Olhos (contorno a 32 blocos) |
+| `Kamo` | Humano | +1 FOR, +3 RES, +2 CTL | Manipulação de Sangue | +12% cura/regeneração, −50% dano de veneno |
+| `Maldição Especial` (`VESSEL_SPECIAL_CURSE`) | Receptáculo | +3 pontos livres | Pool humana (sem Santuário) | Aceita Dado do Destino; Selo < 30% HP (×1,20) |
+| `Receptáculo do Sukuna` (`VESSEL_SUKUNA`) | Receptáculo | +2 FOR, +1 RES, +2 RSV, +1 CTL | **Santuário** (exclusivo) | Imune a Veneno; +10% golpe físico c/ Reforço; Selo < 30% HP (×1,22); +5% custo de EA; Sobrecarga 125% |
+
+- `Santuário` (`SHRINE`) não faz parte do pool aleatório dos humanos nem das maldições (`ROLL[SHRINE] = 2`), sendo exclusivo do `Receptáculo do Sukuna`.
+- `POOL_CURSE` (Maldição Sem Tipo) sorteia 70% comuns (`Boneco de Palha`, `Proporção`, `Construção`) e 30% raras (`Chamas da Calamidade`, `Plantas da Calamidade`, sem bônus elemental de Desastre).
+- **PvP / Sparring XP:** acertos contra jogadores adversários ou NPCs de Sparring rendem **×1,5 XP** de técnica/maestria (`PVP_SPARRING_XP_MULT`).
+
+### Árvore da Técnica por Pontos (`TechniqueTree`)
+
+- Substitui Ranks I–V nas **técnicas inatas** (fundamentos, Barreira Simples, Reversa e Domínio mantêm maestria I–V).
+- **Níveis de Técnica:** **1 a 16** (XP total acumulado até Nv 16 = `4.500`). Cada nível acima de 1 concede **+1 Ponto de Técnica** (máximo **15 pontos**) e **+1,5% de potência** (teto **×1,225** no Nv 16).
+- **9 Nós (15 pontos no total):**
+  - **Ativas (6):** Nó 0 inicial (`0 PT`) → Nó 1 e Nó 2 (`1 PT` cada) → Nó 3 e Nó 4 (`2 PT` cada) → Nó 5 / Técnica Máxima (`3 PT`, requer Nó 3 ou Nó 4 + **Grau 2+**).
+  - **Passivas (3):** Passiva Base (`1 PT`, requer Nó 0 — ativa efeitos da Passiva I de cada uma das 11 famílias), Passiva II — Eficiência de Fluxo (`2 PT`, −10% custo e −10% recarga na inata), Passiva III — Despertar da Técnica (`3 PT`, +12% potência na inata e +15% duração de controle).
+- **Passivas Base (Nó 6) das 11 famílias:** Fala (`+15%` em alvos atordoados/silenciados), Projeção (`+8%` velocidade), Ilimitado (`−8%` dano de projéteis), Manipulação de Sangue (`+10%` regeneração), Boneco de Palha (`+15%` em alvos marcados), Santuário (`+10%` em alvos <50% HP), Proporção (`+10%` corpo a corpo em alvos com Fraqueza ou em Crítico/Impacto), Construção (`−8%` dano direto corpo a corpo), Boogie Woogie (Fuga Instintiva `<25% HP` c/ recarga 60 s), Chamas (`+15%` em alvos em chamas), Plantas (Fotossíntese sob o céu de dia).
+- **Redistribuição (`RESPEC`):** `100 TP` no Survival (gratuito no Criativo). Máscaras desbloqueadas são preservadas por família inata (`techniqueTreeMasks`).
+- **Barras duplas:** 2 barras de 4 slots (`Z X C V`), alternáveis com a tecla `H` (`SWITCH_BAR`) ou botão na aba **Técnicas**, com indicadores de recarga da barra inativa no HUD.
+
+### Retornos Decrescentes (DR) em PvP (`CrowdControlLogic`)
+
+- Categorias independentes: **Atordoamento (`STUN`)**, **Enraizamento (`ROOT`)** e **Silêncio/Cegueira (`SILENCE`)**, em janela de **15 s (`300 ticks`)** aplicável a alvos `ServerPlayer` (mobs PvE sofrem 100%).
+- **Duração por aplicação dentro da janela:** 1ª `100%` → 2ª `50%` → 3ª `25%` → 4ª+ **Imune (`0 ticks`)** até a janela de 15 s expirar.
+
+## Fase 6A (Etapa 3) — Identidade PvP das 4 famílias reaproveitadas (`logic/InnateKits`)
+
+| Família | Recurso | Regras |
+|---|---|---|
+| Fala Amaldiçoada | **Eco** (marca, máx. 3, 8 s) | Comandos em cone exigem **linha de visão**; cada acerto +1 Eco. *Torça!* (alvo único, 10 blocos) e *Morra!* consomem: **+20%/Eco**. |
+| Boogie Woogie | **Ritmo** (no conjurador, máx. 3, some em 5 s) | +1 por troca, Pedra ou Finta. *Vibraslap* consome: troca com até **1 + Ritmo** inimigos (raio 8), **+25%/Ritmo**. |
+| Chamas da Calamidade | **Calor** (marca, máx. 5, 6 s, **some na água/chuva**) | +1 por acerto de chama (Brasa, Erupção, Gêiser, pulso da Muralha); Meteoro +2. *Pira* (raio 8) detona: `50% dano base + 2,5 × Calor × escala`. Sem Calor não fere. |
+| Plantas da Calamidade | **Semente Parasita** (marca, máx. 3) | *Botões* +1; floresce em **3 s**: `2,5 × acúmulos × escala` de dano e cura o dono em **50%** do dano causado. |
+
+| Técnica | Antes | Agora |
+|---|---|---|
+| Pare! | silêncio 2 s | **atordoa 1,5 s** (`controlTicks`) + Eco |
+| Exploda! | dano em cone | + empurrão 0,9 + Eco (recuo vocal 1,5) |
+| Despenque! | dano em cone | **×1,5 em alvos no ar**, crava no chão (vel. −1,4) |
+| Torça! | cone | **alvo único** 10 blocos, consome Eco, recuo 2 |
+| Durma! | silêncio 2 s | **sono 3 s** (cegueira + parado + silêncio; DR de atordoamento); jogador **acorda ao sofrer dano** |
+| Morra! | recuo 4 | recuo **4 + 1,5 por jogador atingido** (×0,85 Inumaki), consome Eco, **voz rouca 2 s** (auto-silêncio) |
+| Troca Cruzada | troca + dano | vira o conjurador de frente; **jogador atingido fica de costas** (mobs: atordoados 1 s) |
+| Combo da Troca | troca + dano | lança o alvo (vel. +0,75) |
+| Palma Finta | crítico +40% | + palma falsa audível (som/brilho) e Ritmo |
+| Vibraslap | troca + dano | trocas em cadeia (ver Ritmo) |
+| Erupção | instantânea | **aviso de 0,75 s**, dano ×1,25, lança (vel. +0,55) |
+| Gêiser | AoE no ponto | AoE raio 3 **em volta de si** + lançamento vertical 1,15 + queda lenta 2,5 s (fuga) |
+| Muralha de Chamas | zona em si | zona raio 4,5 **no ponto mirado** (12 blocos), pulso aplica Calor |
+| Meteoro Máximo | instantâneo | **aviso de 1,5 s**, raio 6, alcance 20, dano ×1,25, +2 Calor |
+| Raízes | instantâneas | **brotam após 0,5 s** (aviso no chão) |
+| Campo de Flores | fraqueza | + lentidão I nos inimigos; **dono cura 1 HP/pulso** dentro |
+| Esfera de Madeira | AoE raio 4,5 | raio 2,5, **×1,3 em alvos presos/lentos**, empurrão 1,3 |
+| Muralha de Madeira | −30% dano | + **rompe raízes/atordoamento**, mas lentidão I própria por 4 s |
+| Feixe Solar | AoE no ponto | **linha de 20 blocos** (largura 1,5) que atravessa; ×1,25 de dia sob o céu |
+
+**Polimento da Etapa 3:** Eco com Passiva I = 320 ticks (16 s); Calor inicial 2 (Passiva I, só na 1ª aplicação); Semente com Passiva I sob o sol = 40 ticks; Fuga Instintiva +1 Ritmo; imunidade pós-sono 60 ticks (`InnateKits.SLEEP_IMMUNITY_TICKS`). Teto de teste: Morra! com Eco ×3 < 70 e Pira com Calor ×5 < 70 (escala 3,0).
+
+## Fase 6A (Etapa 4) — Técnicas de clã (`logic/InnateKits`)
+
+| Família | Recurso | Regras |
+|---|---|---|
+| Projeção | **Quadros** (conjurador, máx. 3, 5 s / 8 s Passiva I) | +1 por avanço que acerta; avanço que erra: raiz própria 0,5 s. Congelar: `15 + 10 × Quadros` ticks (÷2 em jogador com Reforço). Ricochete +15%/Quadro; Mach +25%/Quadro (gasta). |
+| Ilimitado | Infinito (4 s) | Dano direto ×0,5; custo `1,5 EA × vida bloqueada` (×0,75 Passiva I); sem EA o Infinito cai. Azul marca 3 s; Vermelho ×1,4 em marcado. Azul Máximo 3 s, puxão 0,35. Roxo: aviso 1 s, ×1,25. |
+| Manipulação de Sangue | **Sangramento** (marca, máx. 5) | Tique 1 s: `0,6 × acúmulos × escala`, −1 acúmulo por tique (total máx. 15 × 0,6 × escala). Convergência −2 vida, Escala −3 vida; sangue comprimido ×1,35 por 5 s. Passiva I: cura 20% do dano do sangramento. |
+
+## Fase 6A (Etapa 5) — Sem clã e Receptáculo (`logic/InnateKits`)
+
+| Família | Recurso | Regras |
+|---|---|---|
+| Boneco de Palha | **Pregos** (marca, máx. 5) | 10 s (15 s Passiva I); expirar explode a 50%. Ressonância: alcance 32, `×(1 + 0,25 × Pregos)`. Máxima: +silêncio 20 ticks. |
+| Santuário | — | Clivar `+6% vida máx. (teto +12)`; Investida ×1,3 abaixo de 30% de vida; Fuga aviso 15 ticks ×1,25; Malha 60 ticks (raio 3,5); Sukuna ×1,15. |
+| Proporção | **Ponto 7:3** (marca, 1) | 100 ticks (160 Passiva I); técnica/golpe no marcado = crítico ×1,5 e consome. |
+| Construção | — | Bala Oculta ×1,5 em flanco; Barricada 80 ticks (120 Passiva I); Estrepes 100 ticks (raio 3, lentidão I); Perfurador 24 blocos. |

@@ -131,6 +131,218 @@ public final class InstituteBuilder {
 
 		// Boneco de Treino fixo no pátio de treino ao lado de Yuji Itadori.
 		TrainingDummyEntity.spawn(level, ix - 15.5, iy + 1.0, iz + 14.5, 270f);
+
+		// Expansão Bloco 3: Pista de Corrida / Campo Atlético acoplada ao lado Leste (Delegação de Kyoto).
+		buildAthleticTrack(level, ix, iy, iz);
+	}
+
+	/**
+	 * Constrói a Pista de Corrida (Campo Atlético) acoplada ao lado Leste da Escola Jujutsu (x: +45..+113, z: -34..+34),
+	 * com muro tradicional japonês, talude gramado com escadas de pedra, pista oval em terracota vermelha com faixas
+	 * brancas e gramado interno com áreas de treino. Também abre a passagem no muro leste da Escola (x = +44).
+	 */
+	public static void buildAthleticTrack(ServerLevel level, int ix, int iy, int iz) {
+		int minX = ix + SiteLayout.TRACK_MIN_X;
+		int maxX = ix + SiteLayout.TRACK_MAX_X;
+		int minZ = iz + SiteLayout.TRACK_MIN_Z;
+		int maxZ = iz + SiteLayout.TRACK_MAX_Z;
+		int trackCx = ix + SiteLayout.TRACK_CENTER_X;
+		int trackCz = iz + SiteLayout.TRACK_CENTER_Z;
+		int floorY = iy + SiteLayout.TRACK_FLOOR_OFFSET_Y;
+
+		// 1. Nivelamento SOMENTE da pegada da Pista e sua faixa externa (x >= minX, NUNCA invade x <= ix + 44 da Escola).
+		int margin = SiteLayout.BLEND_MARGIN;
+		int minCx = minX >> 4;
+		int maxCx = (maxX + margin) >> 4;
+		int minCz = (minZ - margin) >> 4;
+		int maxCz = (maxZ + margin) >> 4;
+		for (int cx = minCx; cx <= maxCx; cx++) {
+			for (int cz = minCz; cz <= maxCz; cz++) {
+				level.getChunk(cx, cz);
+			}
+		}
+
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		BlockState dirt = Blocks.DIRT.defaultBlockState();
+		BlockState stone = Blocks.STONE.defaultBlockState();
+
+		// Faixa externa de transição suave ao Norte, Sul e Leste da Pista (sempre x >= minX).
+		int outerMaxX = maxX + margin;
+		int outerMinZ = minZ - margin;
+		int outerMaxZ = maxZ + margin;
+		for (int x = minX; x <= outerMaxX; x++) {
+			for (int z = outerMinZ; z <= outerMaxZ; z++) {
+				if (x <= maxX && z >= minZ && z <= maxZ) {
+					continue;
+				}
+				int distOut = Math.max(Math.max(0, x - maxX), Math.max(Math.max(0, minZ - z), Math.max(0, z - maxZ)));
+				int surfY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+				int targetY = SiteLayout.blendHeight(iy, surfY, distOut, margin);
+				int topClear = Math.min(level.getMaxBuildHeight() - 1, Math.max(surfY + 12, targetY + 14));
+				for (int y = topClear; y > targetY; y--) {
+					p.set(x, y, z);
+					if (!level.getBlockState(p).isAir()) {
+						level.setBlock(p, AIR, F);
+					}
+				}
+				set(level, p, x, targetY, z, GRASS_BLOCK);
+				for (int y = targetY - 1; y >= targetY - 6; y--) {
+					set(level, p, x, y, z, y >= targetY - 3 ? dirt : stone);
+				}
+			}
+		}
+
+		// Restaura o muro leste da Escola (x = ix + 44) e limpa eventual terra residual em x = ix + 36..43 (saves da versão 2).
+		int gateX = ix + SiteLayout.INSTITUTE_HALF;
+		for (int x = gateX - 8; x < gateX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = iy + 1; y <= iy + 14; y++) {
+					p.set(x, y, z);
+					BlockState cur = level.getBlockState(p);
+					if (cur.is(Blocks.DIRT) || cur.is(Blocks.GRASS_BLOCK)) {
+						level.setBlock(p, AIR, F);
+					}
+				}
+			}
+		}
+		for (int z = iz - 38; z <= iz + 38; z++) {
+			if (z >= iz + SiteLayout.TRACK_GATE_Z_MIN - 1 && z <= iz + SiteLayout.TRACK_GATE_Z_MAX + 1) {
+				continue;
+			}
+			set(level, p, gateX, iy, z, GRASS_BLOCK);
+			buildTrackWallColumn(level, p, gateX, iy, z);
+			for (int y = iy + 6; y <= iy + 14; y++) {
+				set(level, p, gateX, y, z, AIR);
+			}
+		}
+		// Trilha pavimentada ligando o caminho Leste-Oeste da Escola (dx = 25..43, dz = -3..0) até o portão da Pista.
+		for (int x = ix + 25; x < gateX; x++) {
+			for (int z = iz - 3; z <= iz; z++) {
+				set(level, p, x, iy, z, SMOOTH_STONE);
+				for (int y = iy + 1; y <= iy + 5; y++) {
+					set(level, p, x, y, z, AIR);
+				}
+			}
+		}
+
+		// 2. Piso rebaixado (floorY), talude gramado em 2 degraus ao redor e limpeza aérea.
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				int distWall = Math.min(Math.min(x - minX, maxX - x), Math.min(z - minZ, maxZ - z));
+				int targetY;
+				if (distWall <= 3) {
+					targetY = iy;
+				} else if (distWall <= 5) {
+					targetY = iy - 1;
+				} else {
+					targetY = floorY;
+				}
+				// Base sólida abaixo do terreno para evitar buracos/cavernas abertas
+				for (int y = floorY - 3; y < targetY; y++) {
+					set(level, p, x, y, z, y < floorY - 1 ? stone : dirt);
+				}
+				// Limpeza de ar acima do piso/talude
+				for (int y = targetY + 1; y <= iy + 14; y++) {
+					set(level, p, x, y, z, AIR);
+				}
+
+				if (targetY > floorY) {
+					// Talude gramado
+					set(level, p, x, targetY, z, GRASS_BLOCK);
+				} else {
+					// Piso do campo atlético: pista oval (cápsula Norte–Sul)
+					int dx = x - trackCx;
+					int dz = z - trackCz;
+					int dzClamped = Math.max(-11, Math.min(11, dz));
+					double dist = Math.hypot(dx, dz - dzClamped);
+					BlockState top;
+					if (dist <= 11.5) {
+						// Gramado interno com 2 áreas de treino retangulares em musgo (fiel à referência)
+						boolean mainSquare = Math.abs(dx) <= 6 && Math.abs(dz) <= 6;
+						boolean northSquare = Math.abs(dx) <= 4 && dz >= -14 && dz <= -9;
+						top = (mainSquare || northSquare) ? MOSS : GRASS_BLOCK;
+					} else if (dist <= 18.5) {
+						// Pista oval vermelha com faixas brancas de raia
+						boolean laneLine = dist <= 12.2 || (dist >= 14.9 && dist <= 15.4) || dist >= 17.8;
+						top = laneLine ? WHITE_WALL : RED_TERRACOTTA;
+					} else {
+						// Terra batida / areia compactada nos cantos externos entre a curva e o talude
+						int h = ((x * 31) ^ (z * 17)) & 7;
+						top = h == 0 ? SAND : (h <= 3 ? PACKED_MUD : PACKED_DIRT);
+					}
+					set(level, p, x, floorY, z, top);
+				}
+			}
+		}
+
+		// 3. Passagem no muro leste da Escola (x = ix + 44, z = iz - 3..iz + 3) + escada de pedra descendo ao campo.
+		for (int z = iz + SiteLayout.TRACK_GATE_Z_MIN; z <= iz + SiteLayout.TRACK_GATE_Z_MAX; z++) {
+			set(level, p, gateX, iy, z, STONE_BRICK);
+			for (int y = iy + 1; y <= iy + 5; y++) {
+				set(level, p, gateX, y, z, AIR);
+			}
+			// Caminho de pedra até a borda do talude e degraus descendo para floorY
+			for (int x = minX; x <= minX + 3; x++) {
+				set(level, p, x, iy, z, SMOOTH_STONE);
+			}
+			for (int x = minX + 4; x <= minX + 5; x++) {
+				set(level, p, x, iy - 1, z, SMOOTH_STONE);
+			}
+			set(level, p, minX + 6, floorY, z, SMOOTH_STONE);
+		}
+		// Pilares e lanternas do portão leste
+		for (int side : new int[]{SiteLayout.TRACK_GATE_Z_MIN - 1, SiteLayout.TRACK_GATE_Z_MAX + 1}) {
+			int pz = iz + side;
+			for (int y = iy + 1; y <= iy + 5; y++) {
+				set(level, p, gateX, y, pz, DARK_LOG);
+			}
+			set(level, p, gateX, iy + 6, pz, ROOF_TILE);
+			set(level, p, gateX + 1, iy + 1, pz, LANTERN);
+		}
+		for (int z = iz + SiteLayout.TRACK_GATE_Z_MIN - 1; z <= iz + SiteLayout.TRACK_GATE_Z_MAX + 1; z++) {
+			set(level, p, gateX, iy + 6, z, ROOF_TILE);
+		}
+
+		// 4. Escadinhas de pedra decorativas no talude leste (como na imagem de referência).
+		for (int stairCenter : new int[]{-11, 11}) {
+			for (int dz = -1; dz <= 1; dz++) {
+				int sz = trackCz + stairCenter + dz;
+				for (int x = maxX - 3; x <= maxX - 1; x++) {
+					set(level, p, x, iy, sz, SMOOTH_STONE);
+				}
+				for (int x = maxX - 5; x <= maxX - 4; x++) {
+					set(level, p, x, iy - 1, sz, SMOOTH_STONE);
+				}
+			}
+		}
+
+		// 5. Muro tradicional japonês cercando a Pista (Norte, Sul e Leste).
+		for (int x = minX; x <= maxX; x++) {
+			buildTrackWallColumn(level, p, x, iy, minZ);
+			buildTrackWallColumn(level, p, x, iy, maxZ);
+		}
+		for (int z = minZ; z <= maxZ; z++) {
+			buildTrackWallColumn(level, p, maxX, iy, z);
+		}
+
+		// 6. Iluminação suave nos quatro cantos externos do campo.
+		int[][] lamps = {
+				{minX + 8, minZ + 8}, {maxX - 8, minZ + 8},
+				{minX + 8, maxZ - 8}, {maxX - 8, maxZ - 8}
+		};
+		for (int[] lamp : lamps) {
+			set(level, p, lamp[0], floorY + 1, lamp[1], WALL_STONE);
+			set(level, p, lamp[0], floorY + 2, lamp[1], WALL_STONE);
+			set(level, p, lamp[0], floorY + 3, lamp[1], LANTERN);
+		}
+	}
+
+	private static void buildTrackWallColumn(ServerLevel level, BlockPos.MutableBlockPos p, int x, int iy, int z) {
+		set(level, p, x, iy + 1, z, STONE_BRICK);
+		set(level, p, x, iy + 2, z, WHITE_WALL);
+		set(level, p, x, iy + 3, z, WHITE_WALL);
+		set(level, p, x, iy + 4, z, ROOF_TILE);
+		set(level, p, x, iy + 5, z, ROOF_SLAB);
 	}
 
 	private static void set(ServerLevel level, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState state) {

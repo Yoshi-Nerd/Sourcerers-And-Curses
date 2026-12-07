@@ -74,6 +74,9 @@ public final class SorcererKeys {
 	/** Expansão de Domínio (Fase 6.5 Bloco B): tecla dedicada B. */
 	public static final KeyMapping DOMAIN = new KeyMapping("key.sorcerers.domain",
 			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+	/** Fase 6A: alterna entre Barra 1 e Barra 2 dos slots Z X C V. */
+	public static final KeyMapping SWITCH_BAR = new KeyMapping("key.sorcerers.switch_bar",
+			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 	public static final KeyMapping[] SLOTS = {
 			new KeyMapping("key.sorcerers.slot_1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY),
 			new KeyMapping("key.sorcerers.slot_2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY),
@@ -85,6 +88,7 @@ public final class SorcererKeys {
 	private static boolean wasRct;
 	private static boolean rctWasDown;
 	private static boolean domainWasDown;
+	private static boolean switchBarWasDown;
 	private static final boolean[] slotWasDown = new boolean[SLOTS.length];
 	private static boolean lockWasDown;
 	private static boolean heavyWasDown;
@@ -105,6 +109,7 @@ public final class SorcererKeys {
 		KeyBindingHelper.registerKeyBinding(CITY_MAP);
 		KeyBindingHelper.registerKeyBinding(REVERSE);
 		KeyBindingHelper.registerKeyBinding(DOMAIN);
+		KeyBindingHelper.registerKeyBinding(SWITCH_BAR);
 		for (KeyMapping slot : SLOTS) {
 			KeyBindingHelper.registerKeyBinding(slot);
 		}
@@ -284,6 +289,15 @@ public final class SorcererKeys {
 			ClientPlayNetworking.send(ActionPayload.EXPAND_DOMAIN_ACTION);
 		}
 		domainWasDown = domainDown;
+
+		boolean switchDown = physicallyDown(client, SWITCH_BAR);
+		if (pressed(client, SWITCH_BAR, switchBarWasDown, switchDown) && canSend) {
+			ClientPlayNetworking.send(ActionPayload.SWITCH_BAR_ACTION);
+			client.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+					net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(),
+					(ClientSorcererState.activeBar & 1) == 0 ? 1.3f : 1.0f, 0.45f));
+		}
+		switchBarWasDown = switchDown;
 
 		for (int s = 0; s < SLOTS.length; s++) {
 			boolean down = physicallyDown(client, SLOTS[s]);

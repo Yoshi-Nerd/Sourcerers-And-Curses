@@ -287,7 +287,7 @@ public final class WorldSitesGameTests implements FabricGameTest {
 		com.sorcerersandcurses.logic.SorcererData d = com.sorcerersandcurses.player.SorcererAttachments.get(p);
 		d.race = com.sorcerersandcurses.logic.Origins.HUMAN;
 		d.grade = com.sorcerersandcurses.logic.Grade.GRADE_2;
-		d.innate = com.sorcerersandcurses.logic.Origins.VOTIVE_FLAME;
+		d.innate = com.sorcerersandcurses.logic.Origins.DISASTER_FLAMES;
 		d.setFlag(com.sorcerersandcurses.logic.StoryFlags.CE_UNLOCKED, true);
 		d.skillRanks[com.sorcerersandcurses.logic.SkillTree.NODE_SIMPLE_DOMAIN] = 1;
 		d.skillRanks[com.sorcerersandcurses.logic.SkillTree.NODE_RCT_AWAKEN] = 1;
@@ -354,7 +354,7 @@ public final class WorldSitesGameTests implements FabricGameTest {
 		d.level = 55;
 		d.attributes[com.sorcerersandcurses.logic.Attr.RSV] = 30;
 		d.attributes[com.sorcerersandcurses.logic.Attr.CTL] = 35;
-		d.innate = com.sorcerersandcurses.logic.Origins.VOTIVE_FLAME;
+		d.innate = com.sorcerersandcurses.logic.Origins.DISASTER_FLAMES;
 		d.setFlag(com.sorcerersandcurses.logic.StoryFlags.CE_UNLOCKED, true);
 		d.skillRanks[com.sorcerersandcurses.logic.SkillTree.NODE_DOMAIN_EXPANSION] = 1;
 		com.sorcerersandcurses.logic.EnergyLogic.recomputeDerived(d);
@@ -379,7 +379,7 @@ public final class WorldSitesGameTests implements FabricGameTest {
 
 		// 2) Choque de Domínios: domínio rival com refinamento muito maior esmaga o domínio do jogador!
 		com.sorcerersandcurses.technique.ActiveDomains.Entry rival = com.sorcerersandcurses.technique.ActiveDomains
-				.expandEntityOrTest(level, null, com.sorcerersandcurses.logic.Origins.PERPETUAL_FROST,
+				.expandEntityOrTest(level, null, com.sorcerersandcurses.logic.Origins.SHRINE,
 						pos.x, pos.y, pos.z, 12f, 200, 99f, 5f, now + 25);
 		check(rival != null && com.sorcerersandcurses.technique.ActiveDomains.count() == 1, "domínio mais refinado esmagou o rival");
 		check(d.overloaded(now + 25) && d.domainBurnout, "perdedor do choque sofreu Sobrecarga e exaustão pós-Domínio");
@@ -967,8 +967,10 @@ public final class WorldSitesGameTests implements FabricGameTest {
 			check(megumi != null, "Megumi chega");
 			cleanup.add(megumi);
 			com.sorcerersandcurses.quest.QuestEvents.talk(p, megumi);
-			com.sorcerersandcurses.quest.QuestEvents.handleDialogChoice(p, d,
-					com.sorcerersandcurses.logic.DialogChoices.MEGUMI_CIVILIANS, com.sorcerersandcurses.logic.DialogChoices.A);
+			p.teleportTo(megumi.getX(), megumi.getY(), megumi.getZ());
+			check(com.sorcerersandcurses.quest.QuestEvents.handleDialogChoice(p, d,
+					com.sorcerersandcurses.logic.DialogChoices.MEGUMI_CIVILIANS, com.sorcerersandcurses.logic.DialogChoices.A),
+					"escolha de Karma da Megumi");
 			int arenaX = cx + com.sorcerersandcurses.logic.CityLayout.DETENTION_ARENA_X;
 			int arenaZ = cz + com.sorcerersandcurses.logic.CityLayout.DETENTION_ARENA_Z;
 			check(d.questAnchorSet && d.questAnchorX == arenaX && d.questAnchorZ == arenaZ, "área marcada na arena do Centro de Detenção");

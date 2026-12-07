@@ -283,16 +283,36 @@ public final class SorcererCommands {
 			if (i >= Techniques.INNATE_BASE && Techniques.masteryRoot(i) != i) {
 				continue; // a maestria inata é da família: um comando por técnica inata
 			}
+			boolean innateRoot = Techniques.isInnate(i);
+			int maxLvl = innateRoot ? com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL : Techniques.MAX_MASTERY;
 			mastery.then(Commands.literal(Techniques.KEYS[i])
-					.then(Commands.argument("level", IntegerArgumentType.integer(1, Techniques.MAX_MASTERY))
+					.then(Commands.argument("level", IntegerArgumentType.integer(1, maxLvl))
 							.executes(ctx -> edit(ctx, (d, c) -> {
-								d.masteryXp[Techniques.masteryRoot(tech)] = Techniques.xpForLevel(IntegerArgumentType.getInteger(c, "level"));
+								int lvl = IntegerArgumentType.getInteger(c, "level");
+								d.masteryXp[Techniques.masteryRoot(tech)] = innateRoot
+										? com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(lvl)
+										: Techniques.xpForLevel(lvl);
 								d.techDirty = true;
 							}))));
 		}
 		root.then(learn);
 		root.then(forget);
 		root.then(mastery);
+
+		root.then(Commands.literal("techtree")
+				.then(Commands.literal("unlockall").executes(ctx -> edit(ctx, (d, c) -> {
+					if (Origins.hasInnate(d.innate)) {
+						int r = Techniques.innateTech(d.innate, 0);
+						d.masteryXp[r] = Math.max(d.masteryXp[r], com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL));
+						d.grade = (byte) Math.max(d.grade, Grade.GRADE_2);
+						d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
+						d.techniqueTreeMasks[d.innate] = (short) d.techniqueTreeMask;
+						Techniques.replaceInnateSlots(d, d.innate);
+						d.markAttributesDirty();
+						d.techDirty = true;
+					}
+				})))
+				.then(Commands.literal("reset").executes(ctx -> edit(ctx, (d, c) -> com.sorcerersandcurses.logic.TechniqueTree.respec(d, true)))));
 
 		registerOrigins(root);
 
@@ -386,9 +406,10 @@ public final class SorcererCommands {
 			final int race = r;
 			LiteralArgumentBuilder<CommandSourceStack> raceNode = Commands.literal(Origins.RACE_KEYS[r])
 					.executes(ctx -> edit(ctx, (d, c) -> forceOrigin(c, d, race, Origins.CLAN_NONE, 1f)));
-			// Humanos e receptáculos: clãs; Maldição Desperta: origens (e "humanity" força a Maldição da Humanidade).
-			String[] keys = race == Origins.AWAKENED_CURSE ? Origins.CURSE_TYPE_KEYS : Origins.CLAN_KEYS;
-			int count = Origins.canHaveClan(race) || race == Origins.AWAKENED_CURSE ? keys.length : 0;
+			// Humanos: clãs; Receptáculo: origens de receptáculo; Maldição Desperta: origens de maldição.
+			String[] keys = race == Origins.AWAKENED_CURSE ? Origins.CURSE_TYPE_KEYS
+					: race == Origins.VESSEL ? Origins.VESSEL_ORIGIN_KEYS : Origins.CLAN_KEYS;
+			int count = Origins.canHaveClan(race) || race == Origins.VESSEL || race == Origins.AWAKENED_CURSE ? keys.length : 0;
 			for (int k = 0; k < count; k++) {
 				final int clan = k;
 				raceNode.then(Commands.literal(keys[k]).executes(ctx -> edit(ctx, (d, c) -> forceOrigin(c, d, race, clan, 1f))));
@@ -535,13 +556,19 @@ public final class SorcererCommands {
 		StringBuilder techs = new StringBuilder();
 		for (int i = 0; i < Techniques.COUNT; i++) {
 			if (Techniques.knows(d, i)) {
+				String lvl = Techniques.isInnate(i)
+						? "Nv " + com.sorcerersandcurses.logic.TechniqueTree.level(d.masteryXp[Techniques.masteryRoot(i)])
+						: Techniques.ROMAN[Techniques.masteryLevel(d, i) - 1];
 				techs.append(techs.isEmpty() ? "" : ",").append(Techniques.KEYS[i]).append(' ')
-						.append(Techniques.ROMAN[Techniques.masteryLevel(d, i) - 1]).append(" (").append(d.masteryXp[Techniques.masteryRoot(i)]).append(')');
+						.append(lvl).append(" (").append(d.masteryXp[Techniques.masteryRoot(i)]).append(')');
 			}
 		}
+		String originKey = d.race == Origins.AWAKENED_CURSE ? Origins.key(Origins.CURSE_TYPE_KEYS, d.clan)
+				: d.race == Origins.VESSEL ? Origins.key(Origins.VESSEL_ORIGIN_KEYS, d.clan)
+				: Origins.key(Origins.CLAN_KEYS, d.clan);
 		String text = String.format(
 				"[SC] %s | %s/%s/%s(%s) inata=%s | Nv %d (%d/%d XP) | Grau %s | Pontos %d | TP %d (comprados %d) | %s | EA %d/%d | Ímpeto %d | reforço=%s concentração=%s sobrecarga=%s | flags: %s | técnicas: %s",
-				player.getGameProfile().getName(), Origins.key(Origins.RACE_KEYS, d.race), d.race == Origins.AWAKENED_CURSE ? Origins.key(Origins.CURSE_TYPE_KEYS, d.clan) : Origins.key(Origins.CLAN_KEYS, d.clan),
+				player.getGameProfile().getName(), Origins.key(Origins.RACE_KEYS, d.race), originKey,
 				Origins.key(Origins.CLASS_KEYS, d.sorcererClass), Origins.specKey(d.sorcererClass, d.specialization),
 				Origins.innateKey(d.innate), d.level, d.xp, Progression.xpToNext(d.level), Grade.KEYS[d.grade],
 				d.unspentPoints, d.trainingPoints, d.purchasedPoints, attrs, d.energy / 100, d.maxEnergy / 100,

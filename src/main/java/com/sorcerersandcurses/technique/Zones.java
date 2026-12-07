@@ -29,6 +29,15 @@ public final class Zones {
 	public static final byte MIASMA = 12;
 	public static final byte ACID = 13;
 	public static final byte SWAMP = 14;
+	/** Fase 6A Etapa 3: zonas de aviso que só agem no fim (Erupção, Meteoro, Raízes). */
+	public static final byte ERUPTION = 15;
+	public static final byte METEOR = 16;
+	public static final byte SPROUT = 17;
+	/** Fase 6A Etapa 4: Roxo (Ilimitado) cai depois do aviso. */
+	public static final byte PURPLE = 18;
+	/** Fase 6A Etapa 5: Fuga (Santuário) cai depois do aviso; Estrepes (Construção) pulsam. */
+	public static final byte FUGA = 19;
+	public static final byte CALTROPS = 20;
 
 	public static final int PERIOD = 10;
 	private static final int CAPACITY = 128;
@@ -120,7 +129,7 @@ public final class Zones {
 				double x = X[i], y = Y[i], z = Z[i];
 				float radius = RADIUS[i], power = POWER[i];
 				removeAt(i--);
-				if (kind == BOULDER) {
+				if (kind == BOULDER || kind >= ERUPTION) {
 					InnateTechniques.onZoneEnd(level, owner, kind, x, y, z, radius, power);
 				}
 				continue;

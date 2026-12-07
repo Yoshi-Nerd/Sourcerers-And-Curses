@@ -296,3 +296,82 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 - **Renegados e Fama:** com Karma baixo e Fama Renomado, Junpei, Kurogane e Mio comentam que "a Escola conhece você".
 - **Técnico:** `NpcReactions` (lógica pura, chaves em cache), `ActionPayload.SHOKO_TREATMENT = 32`, side-quests 34..35, `PROTOCOL_VERSION` 27.
 - **Testes:** 165 JUnit (+5 em `NpcReactionsTest`) e 70/70 GameTests (+1: preço muda com o Karma e Shoko recusa o Maligno).
+
+## Fase 5 — Sugestões aplicadas (revisão da fase inteira)
+
+- **Pontos de atributo revistos:** missão comum agora dá **1 a 3** pontos (`XP / 400`); chefes, promoções e duelos canônicos continuam com **6**. Capítulo 1: 19 pontos, Capítulo 2: 40, Interlúdio do Junpei: 16. Total da história: **75** (era 70 só nos 2 capítulos).
+- **Escolhas de diálogo com Karma:** 5 momentos com 2 respostas (lado da Escola sobe o Karma, lado renegado desce). Megumi antes do Centro de Detenção, Nanami antes de Mahito, o primeiro encontro e o desfecho com Junpei, e uma oferta do Kurogane (livre, depois do Cap. 1). As da história seguram a conversa até você responder.
+- **Interlúdio — Arco do Junpei (6 missões):** começa depois da Promoção a Grau 2. Nanami manda investigar a Escola Abandonada; você conhece Junpei, limpa o corredor do térreo (8 maldições), treina com ele, derrota a **Maldição do Ginásio** (Grau 1, 320 HP) e decide o destino dele: voltar para a luz (+12 Karma) ou seguir a vingança (−12 Karma). O Diário ganhou a entrada **Interlúdio — Arco do Junpei**.
+- **Navegação na Cidade:** placa de direção nos 9 cruzamentos internos (Escola Abandonada, Centro de Detenção, Metrô mais próximo e Posto) e **Mapa da Cidade na tecla M**, com ruas, lotes por tipo, pontos de referência e a sua posição.
+- **Maldições de cenário somem:** depois de 3 min sem jogador a 48 blocos, as maldições despertadas pela Escola Abandonada e pela arena do Metrô somem e liberam o cenário (vale também quando o chunk recarrega depois).
+- **Desempenho:**
+  - NPCs fixos: só os NPCs ainda pendentes são conferidos de novo (antes, um NPC num chunk descarregado fazia repetir a conferência dos 7 da Cidade a cada segundo).
+  - Construção da Cidade: os blocos vão direto ao chunk (sem o rastreio por bloco do `Level.setBlock`); os chunks são reenviados inteiros no fim da obra.
+  - O `!` sobre os NPCs e a borda azul do diálogo usam um cache recalculado só quando a Ficha muda (antes percorriam as 36 side-quests a cada quadro).
+- **Testes isolados:** cada `runGametest` apaga `build/gametest/world` antes de começar; os testes que mexem por vários ticks no `WorldSitesData` global rodam em lote (batch) próprio.
+- **Técnico:** `SorcererDataNbt.FORMAT_VERSION` 18 (`dialogChoices`), `PROTOCOL_VERSION` 28 (`NpcDialogPayload` com a escolha pendente, `ActionPayload.DIALOG_CHOICE = 33`), missões de história 21..26, flags `junpei_arc_completed`, `junpei_redeemed` e `junpei_fallen`.
+- **Testes:** 174 JUnit (+9: `DialogChoicesTest`, `CityNavTest`, despawn e âncoras do Arco em `CityEncountersTest`) e 72/72 GameTests (+2: maldição abandonada some; escolha de Karma segura a conversa e avança o Arco do Junpei; o teste da Cidade inteira confere as 9 placas).
+
+## Fase 5 — Bloco 3 (Capítulo 3: Intercâmbio de Kyoto + Pista de Corrida + Hotfix Ijichi)
+
+- **Hotfix — Botões invisíveis no Diálogo RPG (`NpcDialogScreen`):** corrigido o bug em que `render()` desenhava apenas 5 botões fixos; agora todos os botões criados na tela (transporte e respawn do **Ijichi**, tratamento da **Shoko** e opção A das escolhas de Karma) são renderizados corretamente sem alocação por quadro.
+- **Nova área na Escola Jujutsu — Pista de Corrida (Campo Atlético):** acoplada ao lado Leste da Escola (`68×68` blocos, ligada por passagem no muro leste), com muro tradicional japonês, talude gramado com escadas de pedra, pista oval em terracota vermelha com faixas brancas e gramado interno com áreas de treino. Saves antigos recebem a expansão automaticamente ao entrar na Escola (`WorldSitesData.instituteLayoutVersion = 2`).
+- **4 novos NPCs canônicos de Kyoto (na Pista de Corrida):** **Aoi Todo**, **Mai Zenin**, **Noritoshi Kamo** e **Kasumi Miwa**, com skins 64×64 e Sparring com golpes assinatura (incluindo *Boogie Woogie* do Todo).
+- **Capítulo 3 — "Evento de Intercâmbio de Kyoto" (`ch3_q01..ch3_q10`, 10 missões):** entrada 4 do Diário após o Interlúdio do Junpei, com 2 novas escolhas de Karma (`todo_question` e `zenin_pride`), consequências narrativas e mecânicas do desfecho do Junpei (`junpei_redeemed` vs `junpei_fallen`), invasão com o chefe **Hanami [Grau Especial]** (`620 HP`, Raízes Amaldiçoadas, Feixe Floral e Expansão de Domínio Inimiga) e **Promoção a Grau 1** no nível 30 (`+¥ 3.500` e `+120 Fama`).
+- **Técnico:** `SorcererDataNbt.FORMAT_VERSION` 19, `PROTOCOL_VERSION` 29, `WorldSitesData.FORMAT_VERSION` 5, missões 27..36, flag `chapter_3_completed`, `CursedSpiritEntity.VARIANT_HANAMI`.
+- **Testes:** 177 JUnit (+3) · LangTest 1:1 (+105 chaves) · 73/73 GameTests (+1: duelo com Todo, chefe Hanami + Domínio e Promoção a Grau 1).
+
+## Fase 6A — Etapas 1 e 2 (+ Polimento): Clãs Canônicos, Árvore da Técnica, 2 Barras e Base PvP
+
+- **Clãs e Técnicas Canônicas:** substituídos os clãs originais pelos 4 canônicos (**Inumaki** → *Fala Amaldiçoada*, **Zenin** → *Projeção*, **Gojo** → *Ilimitado*, **Kamo** → *Manipulação de Sangue*) e consolidadas **11 famílias canônicas** (com *Boneco de Palha*, *Santuário*, *Proporção*, *Construção*, *Boogie Woogie*, *Chamas da Calamidade* e *Plantas da Calamidade*), cada uma com **6 ativas + 3 passivas** e ícones próprios; técnicas autorais antigas removidas (`ElementTechniques` / `DiseaseTechniques`) com migração automática de saves.
+- **Árvore da Técnica (`logic/TechniqueTree`):** substitui Ranks I–V nas inatas por Níveis `1..16` (1 Ponto de Técnica por nível, 9 nós: `A1..A6` + `P1..P3`, Suprema no Grau 2+, respec por 100 TP), com tela em árvore integrada na aba **Técnicas** (`PathScreen`), preservação de desbloqueios por família (`techTreeMasks`) e `/sc techtree`.
+- **2 Barras × 4 Slots (`H`):** alternância entre Barra 1 e Barra 2 (`SorcererKeys`), flash de 350 ms + som de clique e **4 pontos de recarga da barra inativa** no HUD (`SorcererHud`).
+- **Origens de Receptáculo:** Receptáculo deixa de usar clãs e passa a escolher entre **Maldição Especial** (`POOL_HUMAN`, sem *Santuário*) e **Sukuna** (exclusivo de *Santuário*, selo `×1,22`, custo `×1,05`, `+10%` melee no Reforço); `POOL_CURSE` ampliada para 70% comuns e 30% raras (Calamidades sem passiva de Desastre).
+- **Base PvP e Polimentos:** `InnateTechniques.hostile()` e `PulseEntity` seguem `canHarmPlayer` (ignorando Criativo/Espectador), **Diminishing Returns** em CC contra jogadores (`CrowdControlLogic`: `100% → 50% → 25% → imune`), **Passiva I** real nas 11 famílias condicionada ao Nó 6, **XP ×1,5** em PvP/Sparring e exibição das técnicas/passivas de origem em `OriginScreen`.
+- **Técnico:** `SorcererDataNbt.FORMAT_VERSION = 20`, `PROTOCOL_VERSION = 30`, `Techniques.COUNT = 80`, `Origins.INNATE_COUNT = 11`.
+- **Testes:** **182 JUnit** (`TechniqueTreeTest`, `CrowdControlLogicTest`) · **LangTest 1:1** · **72/72 GameTests** (`OriginGameTests.innateExtensions` validando PvP, CC DR e Passiva I).
+
+## Fase 6A — Etapa 3: identidade PvP das 4 famílias reaproveitadas
+
+- **Fala Amaldiçoada (controle com custo):** a voz exige linha de visão (paredes bloqueiam); marca **Eco** (até 3) que *Torça!* (agora alvo único) e *Morra!* consomem (+20%/Eco); *Pare!* atordoa; *Exploda!* empurra; *Despenque!* crava quem está no ar (×1,5); *Durma!* é sono de 3 s que **quebra ao receber dano**; *Morra!* tem recuo por jogador atingido e deixa a voz rouca por 2 s.
+- **Boogie Woogie (jogo mental de posição):** **Ritmo** (até 3) por troca/pedra/finta; *Troca Cruzada* deixa o jogador atingido de costas; *Combo* lança o alvo; *Palma Finta* faz palma falsa audível; *Vibraslap* encadeia trocas em até 1 + Ritmo inimigos (+25%/Ritmo).
+- **Chamas da Calamidade (dano alto e telegrafado):** marca **Calor** (até 5, apaga na água/chuva); *Erupção* (0,75 s) e *Meteoro* (1,5 s) avisam no chão antes de explodir (×1,25); *Gêiser* vira fuga vertical; *Muralha* vai ao ponto mirado; *Pira* detona o Calor.
+- **Plantas da Calamidade (sustento e controle):** *Raízes* brotam após 0,5 s de aviso; **Semente Parasita** floresce em 3 s e cura o dono; *Campo de Flores* cura o dono e deixa inimigos lentos; *Esfera* ×1,3 em alvos presos; *Muralha de Madeira* rompe controles com lentidão própria; *Feixe Solar* em linha, mais forte de dia.
+- Onde: `logic/InnateKits` (números puros + `InnateKitsTest`), `technique/InnateTechniques` (kits + `sleep`/`wake`), `Zones` (`ERUPTION`/`METEOR`/`SPROUT` agem no fim), `Marks` (Calor apaga na água), `OriginRules.afterDamage` (acorda do sono), 3 campos só em memória em `SorcererData` (`sleepUntil`, `bwRhythm`, `bwRhythmUntil`). Sem mudança de `FORMAT_VERSION`/`PROTOCOL_VERSION`.
+- Desempenho: tudo por evento (cast, fim de zona, vencimento de marca); listas de rascunho reaproveitadas, seleção parcial sem alocação no Vibraslap, Feixe Solar com uma busca de caixa + distância ao segmento.
+- Testes: `InnateKitsTest` (6 JUnit) e GameTest `OriginGameTests.innatePvpKits`; testes antigos de Raízes/Meteoro ajustados para o aviso.
+
+### Fase 6A — Etapa 3: polimento (feedback, aviso e passivas)
+
+- **Feedback das marcas:** o rótulo sobre o alvo mostra `xN` para Eco, Calor e Semente (`TechIndicators.mark` → `TechHitPayload.ticks` = acúmulos, sem mudar o formato do pacote); o Ritmo aparece como selo com tempo restante no HUD.
+- **Aviso no chão:** Erupção (0,75 s), Meteoro (1,5 s) e Raízes (0,5 s) mostram borda fixa e anel que se fecha (`FxPayload.WARN_FIRE/WARN_METEOR/WARN_ROOTS`, pool de 8 em `InnateFx`, 1 tick de cliente, sem alocação).
+- **Sinergias da Passiva I:** Eco Implacável (Eco ×2 de duração), Núcleo Vulcânico (1º Calor entra com 2), Fotossíntese (Semente floresce em 2 s sob o sol), Fuga Instintiva (+1 Ritmo). Descrições atualizadas no lang.
+- **Contra-jogo:** ao acordar do *Durma!* o jogador ganha 3 s de imunidade a novo sono e um som de aviso.
+- Testes: `InnateKitsTest` (+2: sinergias e teto de dano de combo máximo) e GameTest de imunidade ao sono. 73/73 GameTests.
+
+## Fase 6A — Etapa 4: kits PvP das técnicas de clã
+
+- **Projeção (Zenin):** **Quadros** (até 3, 5 s; 8 s com a Passiva I) ganhos ao acertar um avanço. Errar o avanço trava você 0,5 s (regra dos 24 quadros). *Congelar* atordoa 0,75 s + 0,5 s/Quadro e gasta todos (jogador em Reforço sofre metade). *Ricochete* acerta até 3 alvos (+15%/Quadro), *Sobrecarga* dá Velocidade II e Quadros cheios, *Mach* faz +25%/Quadro e gasta.
+- **Ilimitado (Gojo):** *Infinito* reduz golpes diretos à metade, mas drena 1,5 EA por vida bloqueada (−25% com a Passiva I) e **cai sem EA**. *Azul* puxa, deixa lento e marca 3 s; *Vermelho* em alvo marcado causa ×1,4. *Azul Máximo* é vórtice de 3 s. *Roxo* tem aviso de 1 s (anel roxo) e dano ×1,25. *Distorção* deixa rastro na origem.
+- **Manipulação de Sangue (Kamo):** vida como recurso (*Convergência* −2, *Escala* −3). *Convergência* comprime o sangue (próximo Perfurante/Supernova ×1,35). *Perfurante* é linha de 18 blocos com **Sangramento** (até 5; tique de 1 s, perde 1 acúmulo por tique); *Supernova* aplica 3. Passiva I: o Sangramento cura você em 20%.
+- **Purificação:** `Marks.cleanse` (chamado pela Técnica Reversa) remove Eco, Azul, Calor, Semente e Sangramento.
+- Onde: `InnateKits`, `InnateTechniques` (`projection`, `limitless`, `bloodManipulation`, `lineTargets` compartilhado com o Feixe Solar), `Zones.PURPLE`, `FxPayload.WARN_PURPLE`, `OriginRules.damageTakenMultiplier` (Infinito). 5 campos só em memória em `SorcererData`. Sem mudança de `FORMAT_VERSION`/`PROTOCOL_VERSION`.
+- Testes: 3 novos JUnit em `InnateKitsTest` e GameTest `OriginGameTests.clanPvpKits` (74/74).
+
+## Fase 6A — Etapa 5: kits PvP de Boneco de Palha, Santuário, Proporção e Construção (fecha a 6A)
+
+- **Boneco de Palha:** **Pregos** (marca, até 5; 10 s, 15 s com a Passiva I). *Prego* e *Salva* (linha) e *Leque* (cone) marcam; *Grampo* detona todos até 32 blocos (mesmo atrás de paredes); *Ressonância* acerta o alvo marcado mais próximo (+25%/Prego, gasta); *Ressonância Máxima* atinge todos e silencia 1 s.
+- **Santuário:** *Desmantelar* rápido; *Clivar* soma 6% da vida máxima do alvo (até +12); *Teia* com lentidão; *Malha* zona de 3 s; *Investida* executa (×1,3 abaixo de 30% de vida); *Fuga* com aviso de 0,75 s (anel laranja). Receptáculo do Sukuna: ×1,15.
+- **Proporção:** **Ponto 7:3** (marca, 5 s / 8 s Passiva I): técnica ou golpe corpo a corpo no alvo marcado vira crítico ×1,5 e consome. *Dash* aparece atrás do alvo; *Quebra-Guarda* desfaz Pele de Pedra, Infinito e escudo de jogadores.
+- **Construção:** *Bala Oculta* ×1,5 em flanco (alvo olhando para longe); *Barricada* 4 s (6 s Passiva I); *Estrepes* zona de 5 s que fere e deixa lento; *Perfurador* em linha de 24 blocos que rompe defesas.
+- Purificação (`Marks.cleanse`) também remove Pregos e o Ponto 7:3.
+- Onde: `InnateKits`, `InnateTechniques` (`strawDoll`, `shrine`, `ratio`, `construction`), `Zones.FUGA/CALTROPS`, `FxPayload.WARN_FUGA`, `OriginRules` (golpe no Ponto 7:3). Sem mudança de `FORMAT_VERSION`/`PROTOCOL_VERSION`.
+- Testes: +1 JUnit (`freeFamilyFormulas`) e GameTest `freeFamilyKits`; 75/75 GameTests. Corrigido GameTest que limpava marcas globais (agora só as do próprio jogador).
+
+### Fase 6A — polimentos finais (1 a 5)
+
+1. **Tabela de dano:** `PvpBalanceTest` trava que nenhum combo das 3 maiores técnicas de uma família passa de 1,5× a vida de referência de um Grau 2 (60 HP) e que a dispersão entre famílias fica < 2,3× (piso Boogie Woogie, teto Chamas).
+2. **Contra-jogo:** a Barreira Simples agora limpa as marcas de técnica e o sono em você (`Marks.cleanse` + `wake`); o Corpo Restringido é imune a marcas (`addMark`).
+3. **Marcas no alvo travado:** chips no topo da tela com o recurso e os acúmulos (`xN`) das marcas que você pôs no alvo do lock-on (`TechMarkers.drawLockMarks`, pool de 12, texto montado só quando muda). A duração e o "limpar" viajam nos bits do campo `ticks` do `TechHitPayload` (formato do pacote igual).
+4. **Contador de recurso nos selos do HUD:** Ritmo e Quadros mostram o número de acúmulos no selo (`TechIndicators.self(..., stacks)`).
+5. **Árvore da Técnica:** detalhes e tooltips das técnicas e passivas mostram a linha de recurso da família (`resource.sorcerers.<família>.line`, 11 famílias, pt/en).

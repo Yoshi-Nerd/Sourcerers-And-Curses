@@ -24,20 +24,28 @@ O que já existe e o que vem depois, por fase. A ordem pode mudar conforme os te
 - **Fase 6.5 (Bloco B + Polimento + Arco 1 Canônico & Side-Quests):** **Expansão de Domínio** na tecla dedicada `B` (cúpula translúcida 100% no cliente sem alterar blocos, **15 acertos garantidos**, **Choque de Domínios**, barreira de contenção com impacto visual `DOMAIN_WALL`, imunidade de **Corpo Restringido** e proteção da **Barreira Simples** com anel 3D no chão), **Fluxo Constante** late-game (acelerando recuperação pós-Domínio com tag `RECUP. DOMÍNIO`), **5 Votos Vinculantes** (incluindo *Voto do Silêncio* e *Pacto da Barreira Aberta*), **Capítulo 1 fiel ao 1º arco de Jujutsu Kaisen** (*Dedo de Sukuna*, *Diretor Yaga*, *Roppongi com Nobara*, *Centro de Detenção com Megumi contra o Portador de Dedo*, *Yuji*, *Maki* e *Satoru Gojo*), **11 NPCs canônicos na Escola Jujutsu com skins 64×64**, **diálogo RPG interativo** com botão de side-quest/conversa, **marcador `!` azul** acima dos NPCs e **sub-aba `Secundárias`** em Missões (`N`) com **10 side-quests** (3 Mestres + 7 personagens pós-Capítulo 1).
 
 - **Fase 5 — Bloco 1 (+1.1, 1.2):** Capítulo 2 (12 missões, duelos canônicos, Mahito com Domínio), rebalanceamento global, Arsenal da Maki com 10 armas, Ijichi e posto avançado na Cidade.
+- **Fase 5 — Sugestões da revisão (concluídas):** curva de pontos revista, 5 escolhas de diálogo com Karma, Interlúdio do Arco do Junpei, placas e Mapa da Cidade (M), maldições de cenário somem, conferência por NPC, construção direta no chunk, `!` em cache e testes em mundo novo.
 - **Fase 5 — Bloco 2 (concluído):** Cidade 256×256 em lotes com metrô e Centro de Detenção; Escola Abandonada (3 andares + ginásio) e arena do Túnel do Metrô com cenários de combate; Facção Renegada (Junpei + Daigo Kurogane + Mio Nezumi, 8 missões de Karma baixo); NPCs da Escola reagem às faixas extremas de Karma, Shoko recusa tratamento a Malignos, preço da Maki por Karma + Fama e 2 contratos de elite liberados pela Fama Renomado.
+- **Fase 5 — Bloco 3 (concluído):** Hotfix dos botões invisíveis em `NpcDialogScreen` (Ijichi, Shoko e opção A de Karma); nova área **Pista de Corrida (Campo Atlético)** acoplada ao lado Leste da Escola Jujutsu; 4 NPCs de Kyoto (**Todo**, **Mai**, **Kamo**, **Miwa**) com skins e Sparring (*Boogie Woogie*); **Capítulo 3 — Evento de Intercâmbio de Kyoto** (10 missões, entrada 4 do Diário), consequências do desfecho do Junpei (`junpei_redeemed`/`junpei_fallen`), chefe **Hanami [Grau Especial]** com Domínio inimigo e **Promoção a Grau 1**.
+- **Fase 6A — Etapas 1 e 2 (+ 10 melhorias de polimento, concluídas):** Substituição pelos 4 clãs canônicos (*Inumaki*, *Zenin*, *Gojo*, *Kamo*) e 11 famílias inatas canônicas (6 ativas + 3 passivas cada, com remoção das autorais antigas), **Árvore da Técnica** (`1..16`, 15 Pontos de Técnica) dentro da aba **Técnicas**, **2 Barras × 4 Slots (`H`)** com pontos de recarga da barra inativa no HUD, **2 origens de Receptáculo** (*Maldição Especial* vs *Sukuna* exclusivo de *Santuário*), base **PvP** (`canHarmPlayer`, Diminishing Returns em CC, XP ×1,5 em PvP/Sparring), Passiva I condicionada ao Nó 6 e preservação da árvore por família.
 
-## Próximo: Fase 5 — Bloco 3 e Fase 11 (Questline das Maldições)
+## Próximo: Fase 6A — Etapas 3 a 5 (Mecânicas Canônicas & Combate PvP)
 
-- Capítulo próprio do arco do Junpei usando a Escola Abandonada (missões principais).
-- Capítulo 3 (Evento de Intercâmbio de Kyoto).
+*(Shikigamis — Dez Sombras, Marionetes, Manipulação de Maldições — fora de escopo da Fase 6A.)*
 
-## Depois: questline própria das maldições
+- **Etapa 3 (próxima):** Reworks profundos com identidade PvP das 4 técnicas reaproveitadas: **Boogie Woogie**, **Chamas da Calamidade**, **Plantas da Calamidade** e **Fala Amaldiçoada**.
+- **Etapa 4:** Implementação completa das técnicas exclusivas de clã: **Projeção**, **Ilimitado** e **Manipulação de Sangue**.
+- **Etapa 5:** Implementação completa das técnicas sem clã e de Receptáculo: **Boneco de Palha**, **Santuário**, **Proporção** e **Construção**.
 
-- **Maldições ainda não fazem as missões de história** (`Origins.canDoStory` devolve falso para a
-  Maldição Desperta; `/sc story` mostra o aviso). Elas já nascem com a energia desbloqueada e cheia.
-- Questline separada para a Maldição Desperta, com capítulos próprios para cada tipo (Desastre Natural,
-  Doença, Sem tipo) e um caminho especial para a Maldição da Humanidade.
-- Quando entrar, `canDoStory` passa a separar "história dos feiticeiros" de "história das maldições".
+## Depois: Fase 6B e Fase 11 (pausada)
+
+- **Fase 6B (após fechar a 6A):** Continuação da repaginada avançada do sistema de combate e fluidez PvP.
+- **Fase 11 (pausada para o futuro — Questline das Maldições):**
+  - ~~Capítulo próprio do arco do Junpei usando a Escola Abandonada~~ (feito: Interlúdio de 6 missões com escolha final de Karma).
+  - ~~Capítulo 3 (Evento de Intercâmbio de Kyoto) e consequência do desfecho do Junpei~~ (feito: Bloco 3 da Fase 5 concluído).
+  - **Maldições ainda não fazem as missões de história** (`Origins.canDoStory` devolve falso para a Maldição Desperta; `/sc story` mostra o aviso). Elas já nascem com a energia desbloqueada e cheia.
+  - Questline separada para a Maldição Desperta, com capítulos próprios para cada tipo (Desastre Natural, Doença, Sem tipo) e um caminho especial para a Maldição da Humanidade.
+  - Quando entrar, `canDoStory` passa a separar "história dos feiticeiros" de "história das maldições".
 
 ## Ideias em aberto
 

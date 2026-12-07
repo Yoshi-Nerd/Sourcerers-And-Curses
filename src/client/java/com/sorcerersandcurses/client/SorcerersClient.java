@@ -67,6 +67,7 @@ public final class SorcerersClient implements ClientModInitializer {
 		});
 
 		SorcererKeys.init();
+		InnateFx.init();
 		com.sorcerersandcurses.world.MissionBoardBlock.clientOpener = () -> {
 			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 			if (mc.player != null) {

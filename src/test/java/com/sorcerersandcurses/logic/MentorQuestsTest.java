@@ -39,8 +39,8 @@ class MentorQuestsTest {
 		curse.level = 60;
 		curse.attributes[Attr.CTL] = 40;
 		curse.attributes[Attr.RSV] = 30;
-		curse.innate = Origins.VOTIVE_FLAME;
-		Techniques.addMasteryXp(curse, Techniques.innateTech(Origins.VOTIVE_FLAME, 0), Techniques.xpForLevel(4));
+		curse.innate = Origins.DISASTER_FLAMES;
+		Techniques.addMasteryXp(curse, Techniques.innateTech(Origins.DISASTER_FLAMES, 0), Techniques.xpForLevel(4));
 		assertFalse(MentorQuests.meetsRequirements(curse, MentorQuests.RCT), "Maldição não faz treino de Reversa");
 		assertTrue(MentorQuests.meetsRequirements(curse, MentorQuests.DOMAIN), "Maldição pode aprender Domínio");
 

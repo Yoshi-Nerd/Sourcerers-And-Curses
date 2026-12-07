@@ -70,6 +70,12 @@ public record ActionPayload(byte action, byte arg, int amount) implements Custom
 	public static final byte SHOKO_TREATMENT = 32;
 	/** Escolha de diálogo com Karma: arg = escolha (DialogChoices), amount = opção (0 = A, 1 = B). */
 	public static final byte DIALOG_CHOICE = 33;
+	/** Fase 6A: desbloqueia nó na Árvore da Técnica (arg = nó 1..8). */
+	public static final byte UNLOCK_TECH_NODE = 34;
+	/** Fase 6A: alterna a barra de slots ativa (0 = alternar, 1 = Barra 1, 2 = Barra 2). */
+	public static final byte SWITCH_BAR = 35;
+	/** Fase 6A: redistribui pontos da Árvore da Técnica (100 TP no Survival). */
+	public static final byte RESPEC_TECH_TREE = 36;
 
 	/** Quantidades dos botões da Ficha. 0 = máximo possível. */
 	public static final int[] BULK_AMOUNTS = {1, 10, 100, 0};
@@ -94,6 +100,8 @@ public record ActionPayload(byte action, byte arg, int amount) implements Custom
 	public static final ActionPayload BOARD_ABANDON_ACTION = new ActionPayload(BOARD_ABANDON, (byte) 0, 0);
 	public static final ActionPayload BOARD_RESET_DIAMOND_ACTION = new ActionPayload(BOARD_RESET_DIAMOND, (byte) 0, 0);
 	public static final ActionPayload RESPEC_SKILL_TREE_ACTION = new ActionPayload(RESPEC_SKILL_TREE, (byte) 0, 0);
+	public static final ActionPayload SWITCH_BAR_ACTION = new ActionPayload(SWITCH_BAR, (byte) 0, 0);
+	public static final ActionPayload RESPEC_TECH_TREE_ACTION = new ActionPayload(RESPEC_TECH_TREE, (byte) 0, 0);
 	public static final ActionPayload RCT_ON = new ActionPayload(RCT_START, (byte) 0, 0);
 	public static final ActionPayload RCT_TOGGLE = new ActionPayload(RCT_START, (byte) 1, 0);
 	public static final ActionPayload RCT_OFF = new ActionPayload(RCT_STOP, (byte) 0, 0);

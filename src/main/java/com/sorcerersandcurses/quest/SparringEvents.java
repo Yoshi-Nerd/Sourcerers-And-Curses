@@ -34,7 +34,8 @@ public final class SparringEvents {
 	public static boolean canSpar(int role) {
 		return switch (role) {
 			case Quests.NPC_MENTOR, Quests.NPC_MEGUMI, Quests.NPC_NOBARA,
-					Quests.NPC_YUJI, Quests.NPC_MAKI, Quests.NPC_PANDA, Quests.NPC_NANAMI -> true;
+					Quests.NPC_YUJI, Quests.NPC_MAKI, Quests.NPC_PANDA, Quests.NPC_NANAMI,
+					Quests.NPC_TODO, Quests.NPC_MAI, Quests.NPC_KAMO, Quests.NPC_MIWA -> true;
 			default -> false;
 		};
 	}
@@ -46,7 +47,11 @@ public final class SparringEvents {
 			case Quests.NPC_YUJI -> 115.0;
 			case Quests.NPC_PANDA -> 135.0;
 			case Quests.NPC_MAKI -> 155.0;
+			case Quests.NPC_MIWA -> 165.0;
 			case Quests.NPC_NANAMI -> 175.0;
+			case Quests.NPC_MAI -> 185.0;
+			case Quests.NPC_KAMO -> 210.0;
+			case Quests.NPC_TODO -> 260.0;
 			case Quests.NPC_MENTOR -> 280.0;
 			default -> 80.0;
 		};
@@ -59,8 +64,12 @@ public final class SparringEvents {
 			case Quests.NPC_YUJI -> 7.5;
 			case Quests.NPC_PANDA -> 8.0;
 			case Quests.NPC_MAKI -> 9.0;
+			case Quests.NPC_MIWA -> 9.5;
 			case Quests.NPC_NANAMI -> 10.0;
+			case Quests.NPC_MAI -> 10.5;
+			case Quests.NPC_KAMO -> 11.5;
 			case Quests.NPC_MENTOR -> 13.0;
+			case Quests.NPC_TODO -> 13.5;
 			default -> 6.0;
 		};
 	}
@@ -72,7 +81,11 @@ public final class SparringEvents {
 			case Quests.NPC_YUJI -> 200;
 			case Quests.NPC_PANDA -> 220;
 			case Quests.NPC_MAKI -> 260;
+			case Quests.NPC_MIWA -> 280;
 			case Quests.NPC_NANAMI -> 320;
+			case Quests.NPC_MAI -> 330;
+			case Quests.NPC_KAMO -> 380;
+			case Quests.NPC_TODO -> 460;
 			case Quests.NPC_MENTOR -> 500;
 			default -> 120;
 		};
@@ -85,7 +98,11 @@ public final class SparringEvents {
 			case Quests.NPC_YUJI -> 38;
 			case Quests.NPC_PANDA -> 45;
 			case Quests.NPC_MAKI -> 55;
+			case Quests.NPC_MIWA -> 60;
 			case Quests.NPC_NANAMI -> 70;
+			case Quests.NPC_MAI -> 70;
+			case Quests.NPC_KAMO -> 82;
+			case Quests.NPC_TODO -> 100;
 			case Quests.NPC_MENTOR -> 110;
 			default -> 20;
 		};
@@ -98,7 +115,11 @@ public final class SparringEvents {
 			case Quests.NPC_YUJI -> 250;
 			case Quests.NPC_PANDA -> 290;
 			case Quests.NPC_MAKI -> 360;
+			case Quests.NPC_MIWA -> 380;
 			case Quests.NPC_NANAMI -> 450;
+			case Quests.NPC_MAI -> 440;
+			case Quests.NPC_KAMO -> 520;
+			case Quests.NPC_TODO -> 640;
 			case Quests.NPC_MENTOR -> 700;
 			default -> 120;
 		};

@@ -1,9 +1,10 @@
 package com.sorcerersandcurses.technique;
 
-import com.sorcerersandcurses.logic.Attr;
 import com.sorcerersandcurses.logic.EnergyLogic;
+import com.sorcerersandcurses.logic.InnateKits;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.logic.SorcererData;
+import com.sorcerersandcurses.logic.TechniqueDamage;
 import com.sorcerersandcurses.logic.Techniques;
 import com.sorcerersandcurses.net.FxPayload;
 import com.sorcerersandcurses.player.OriginRules;
@@ -15,6 +16,8 @@ import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -32,62 +35,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * As 6 técnicas inatas da 1.0 (30 habilidades), executadas no servidor. As 7 famílias do Feedback v3
- * ficam em {@link ElementTechniques}; este arquivo só as encaminha.
- *
- * Cada habilidade é um caso do switch: sem objeto por habilidade, sem reflexão. Buscas de alvo só no
- * uso (ou no pulso de 10 ticks de uma zona), numa caixa justa, para listas reaproveitadas. Os números
- * de cada habilidade estão em docs/BALANCEAMENTO.md.
+ * Execução base das 11 técnicas inatas canônicas (66 habilidades ativas).
+ * Etapa 3 (Fase 6A): Fala Amaldiçoada, Boogie Woogie, Chamas e Plantas têm kits PvP próprios (números em InnateKits);
+ * as Etapas 4 e 5 farão o mesmo para as técnicas de clã, sem clã e Sukuna.
  */
 public final class InnateTechniques {
-	// ids (Techniques.INNATE_BASE + família × 5 + habilidade); conferidos no bloco estático.
-	public static final int THREAD_BIND = 4, THREAD_TRAP = 5, THREAD_PULL = 6, THREAD_SHARE = 7, THREAD_COCOON = 8;
-	public static final int VOTIVE_CANDLE = 9, FLAME_CIRCLE = 10, VOTIVE_BREATH = 11, PROCESSION = 12, PYRE = 13;
-	public static final int IRON_SEED = 14, IRON_BLOOM = 15, IRON_FIST = 16, IRON_THORNS = 17, IRON_FOREST = 18;
-	public static final int FUNERAL_TOLL = 19, ECHO = 20, DIRGE = 21, DOUBLE_TOLL = 22, JUDGMENT_BELL = 23;
-	public static final int MIRROR_REFLECT = 24, MIRROR_CLONE = 25, MIRROR_COUNTER = 26, MIRROR_SHATTER = 27, MIRROR_GALLERY = 28;
-	public static final int ASH_STEP = 29, ASH_CLOUD = 30, ASH_BLADES = 31, ASH_WAVE = 32, ASH_STORM = 33;
-
-	static {
-		if (!"thread_bind".equals(Techniques.KEYS[THREAD_BIND]) || !"ash_storm".equals(Techniques.KEYS[ASH_STORM])
-				|| !"funeral_toll".equals(Techniques.KEYS[FUNERAL_TOLL]) || ElementTechniques.GALE_BURST != ASH_STORM + 1) {
-			throw new IllegalStateException("Ids das técnicas inatas fora de ordem");
-		}
-	}
-
-	// ---------- Números (ticks, blocos, dano base antes da escala) ----------
-	static final double RAY_RANGE = 16;
-	static final double CANDLE_RANGE = 20;
-	static final int LINK_TICKS = 160;
-	static final int MAX_TRAPS = 3;
-	static final int MAX_DECOYS = 3;
-	public static final float SHARE_RATIO = 0.4f;
-	public static final float IRON_FIST_BONUS = 1.3f;
-	public static final float THORNS_REFLECT = 0.3f;
-	public static final float REFLECT_MULTIPLIER = 1.2f;
-	public static final float COUNTER_MULTIPLIER = 1.5f;
-
-	/** Listas reaproveitadas (só a thread do servidor usa). A segunda serve a explosões dentro de um laço. */
+	private static final double RAY_RANGE = 16;
 	private static final List<LivingEntity> SCRATCH = new ArrayList<>();
 	private static final List<LivingEntity> SCRATCH2 = new ArrayList<>();
-	private static final List<DecoyEntity> DECOYS = new ArrayList<>();
-	private static final List<Mob> MOBS = new ArrayList<>();
 	private static final EntityTypeTest<Entity, LivingEntity> LIVING = EntityTypeTest.forClass(LivingEntity.class);
-	private static final EntityTypeTest<Entity, Mob> MOB = EntityTypeTest.forClass(Mob.class);
 	private static final Predicate<LivingEntity> ALIVE = LivingEntity::isAlive;
-	private static final Predicate<Mob> MOB_ALIVE = Mob::isAlive;
 	private static final Predicate<Entity> RAY_FILTER = e -> e instanceof LivingEntity le && le.isAlive() && !e.isSpectator()
 			&& e.isPickable() && !(e instanceof DecoyEntity);
-	/** Evita que o dano espalhado pelos fios se espalhe de novo. */
-	private static boolean sharing;
-	/** Efeito em si mesmo das famílias novas (até quando), para o selo do HUD. Zerado a cada uso. */
-	static long selfBuffUntil;
+	private static boolean lastCastPvpOrSparring;
 
 	private InnateTechniques() {}
-
-	// =====================================================================================
-	// Uso
-	// =====================================================================================
 
 	/**
 	 * Usa uma habilidade inata. O chamador já conferiu energia liberada, conhecimento, recarga e custo.
@@ -106,384 +68,60 @@ public final class InnateTechniques {
 			refuse(p, "message.sorcerers.vow_silent_blocked");
 			return false;
 		}
-		float range = Origins.rangeMultiplier(d);
-		LivingEntity target = null;
-		// Habilidades com alvo: sem alvo, nada é gasto.
-		switch (tech) {
-			case THREAD_BIND, ECHO, ASH_BLADES -> target = rayTarget(p, RAY_RANGE * range);
-			case VOTIVE_CANDLE -> target = rayTarget(p, CANDLE_RANGE * range);
-			case IRON_BLOOM -> {
-				target = rayTarget(p, RAY_RANGE * range);
-				if (target != null && !Marks.has(Marks.SEED, target, p)) {
-					target = null;
-				}
-			}
-			case THREAD_PULL -> {
-				if (!hasMarks(Marks.LINK, p)) {
-					refuse(p, "message.sorcerers.no_links");
-					return false;
-				}
-			}
-			default -> {
-			}
-		}
-		double need = ElementTechniques.targetRange(tech);
-		if (need > 0) {
-			target = rayTarget(p, need * range);
-		}
-		if ((tech == THREAD_BIND || tech == ECHO || tech == VOTIVE_CANDLE || tech == IRON_BLOOM || tech == ASH_BLADES || need > 0)
-				&& target == null) {
-			refuse(p, "message.sorcerers.no_target");
+		int family = Techniques.family(tech);
+		int ability = Techniques.abilityIndex(tech);
+		if (family < 0 || ability < 0) {
 			return false;
-		}
-		// Braço-Lâmina: desligar é de graça.
-		if (tech == ElementTechniques.BLADE_ARM && d.bladeArm) {
-			ElementTechniques.setBladeArm(p, d, false);
-			TechIndicators.self(p, tech, 0);
-			return true;
 		}
 		if (!EnergyLogic.trySpend(d, Techniques.cost(d, tech), now)) {
 			return false;
 		}
-		float potency = Techniques.potency(Techniques.masteryLevel(d, tech)) * EnergyLogic.consumeMomentum(d);
-		// Efeitos em si mesmo: o que a habilidade estender aqui vira um selo no HUD com o tempo restante.
-		long share = d.shareUntil, seed = d.seedPrimedUntil, fist = d.ironFistUntil, thorns = d.thornsUntil;
-		long reflect = d.reflectUntil, counter = d.counterUntil, reflectAll = d.reflectAllUntil;
+		float potency = com.sorcerersandcurses.logic.TechniqueTree.potency(
+						com.sorcerersandcurses.logic.TechniqueTree.level(d.masteryXp[Techniques.masteryRoot(tech)]))
+				* com.sorcerersandcurses.logic.TechniqueTree.innateDamageMultiplier(d)
+				* EnergyLogic.consumeMomentum(d);
+		float range = Origins.rangeMultiplier(d);
 		ServerPlayer prevCaster = TechIndicators.currentCaster();
 		int prevTech = TechIndicators.current();
+		boolean prevPvp = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = false;
 		TechIndicators.push(p, tech);
-		int hits;
-		selfBuffUntil = 0L;
+		int hits = 0;
+		boolean pvpHit = false;
 		try {
-			hits = Techniques.family(tech) >= Origins.HOWLING_WIND
-					? ElementTechniques.execute(p, d, tech, target, potency, range, now)
-					: execute(p, d, tech, target, potency, range, now);
-			// Passivo do Trovão Carmesim: cada técnica da família carrega o próximo golpe.
-			if (d.innate == Origins.CRIMSON_THUNDER) {
-				d.staticUntil = now + ElementTechniques.STATIC_TICKS;
-			}
+			hits = executeBase(p, d, tech, family, ability, potency, range, now);
+			pvpHit = lastCastPvpOrSparring;
 		} finally {
+			lastCastPvpOrSparring = prevPvp;
 			TechIndicators.pop(prevCaster, prevTech);
 		}
-		long selfUntil = Math.max(Math.max(grew(share, d.shareUntil), grew(seed, d.seedPrimedUntil)),
-				Math.max(Math.max(grew(fist, d.ironFistUntil), grew(thorns, d.thornsUntil)),
-						Math.max(grew(reflect, d.reflectUntil), Math.max(grew(counter, d.counterUntil), grew(reflectAll, d.reflectAllUntil)))));
-		selfUntil = Math.max(selfUntil, selfBuffUntil);
-		if (selfUntil > now) {
-			TechIndicators.self(p, tech, selfUntil - now);
-		} else if (tech == ASH_STEP || tech == MIRROR_CLONE || ElementTechniques.instantSelf(tech)) {
-			TechIndicators.self(p, tech, 0);
-		}
 		if (hits > 0) {
-			PlayerTechniques.grantMastery(p, tech, Techniques.xpPerHit(tech));
+			PlayerTechniques.grantMastery(p, tech, Techniques.xpPerHit(tech), pvpHit);
 		}
 		return true;
 	}
 
-	/** Novo "até" se a habilidade estendeu o campo, senão 0. */
-	private static long grew(long before, long after) {
-		return after > before ? after : 0L;
-	}
-
-	private static int execute(ServerPlayer p, SorcererData d, int tech, LivingEntity target, float pot, float range, long now) {
+	private static int executeBase(ServerPlayer p, SorcererData d, int tech, int family, int ability,
+			float potency, float range, long now) {
 		ServerLevel level = p.serverLevel();
-		float mag = magic(d) * pot;
-		float phys = physical(d) * pot;
+		float base = TechniqueDamage.base(tech);
+		float scale = TechniqueDamage.scaling(tech) == TechniqueDamage.PHYSICAL ? physical(d) : magic(d);
+		float dmg = Math.max(1f, base) * scale * potency;
+		boolean area = TechniqueDamage.area(tech);
 		int hits = 0;
-		switch (tech) {
-			// ---------- Fios Cinzentos ----------
-			case THREAD_BIND -> {
-				hits += hurt(p, d, target, 3f * mag, false);
-				root(target, Origins.rootTicks(d, 40));
-				Marks.add(Marks.LINK, target, p, now + LINK_TICKS, Long.MAX_VALUE, 1, 1, 0f);
-				fxLine(level, FxPayload.THREAD, p, target);
-			}
-			case THREAD_TRAP -> {
-				Vec3 at = aimPoint(p, 12 * range);
-				if (Zones.countOf(Zones.TRAP, p) >= MAX_TRAPS) {
-					Zones.removeAt(Zones.oldest(Zones.TRAP, p));
-				}
-				Zones.add(Zones.TRAP, p, at.x, at.y, at.z, 2.5f, 2f * mag, now + 300, false);
-				PlayerTechniques.fx(level, FxPayload.TRAP_SET, at.x, at.y, at.z);
-			}
-			case THREAD_PULL -> {
-				for (int i = 0; i < Marks.count(); i++) {
-					if (Marks.kind(i) != Marks.LINK || Marks.owner(i) != p) {
-						continue;
-					}
-					LivingEntity e = Marks.target(i);
-					if (!e.isAlive() || e.distanceToSqr(p) > 24 * 24 * range * range) {
-						continue;
-					}
-					Vec3 dir = p.position().subtract(e.position());
-					double dist = dir.length();
-					if (dist > 1.5) {
-						double s = Math.min(1.8, dist * 0.22) / dist;
-						e.setDeltaMovement(dir.x * s, 0.3, dir.z * s);
-						e.hurtMarked = true;
-					}
-					hits += hurt(p, d, e, 4f * mag, false);
-					stun(e, 10);
-					PlayerTechniques.fx(level, FxPayload.THREAD, e.getX(), e.getY(0.5), e.getZ());
-				}
-			}
-			case THREAD_SHARE -> {
-				d.shareUntil = now + 200;
-				PlayerTechniques.fx(level, FxPayload.THREAD, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case THREAD_COCOON -> {
-				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 6 * range);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					hits += hurt(p, d, e, 6f * mag, true);
-					root(e, Origins.rootTicks(d, 80));
-					Marks.add(Marks.LINK, e, p, now + 200, Long.MAX_VALUE, 1, 1, 0f);
-				}
-				PlayerTechniques.fx(level, FxPayload.TRAP_SNAP, p.getX(), p.getY(0.5), p.getZ());
-			}
 
-			// ---------- Chama Votiva ----------
-			case VOTIVE_CANDLE -> {
-				hits += hurt(p, d, target, 1.5f * mag, false);
-				Marks.add(Marks.CANDLE, target, p, now + 200, Long.MAX_VALUE, 1, 3, 5f * mag);
-				PlayerTechniques.fx(level, FxPayload.CANDLE, target.getX(), target.getY(1.0), target.getZ());
-			}
-			case FLAME_CIRCLE -> {
-				Vec3 at = aimPoint(p, 10 * range);
-				Zones.add(Zones.FLAME, p, at.x, at.y, at.z, 4f, 1.5f * mag, now + 100, false);
-				PlayerTechniques.fx(level, FxPayload.FLAME_ZONE, at.x, at.y, at.z);
-			}
-			case VOTIVE_BREATH -> {
-				List<LivingEntity> list = cone(SCRATCH, p, 6 * range, 0.5);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					hits += hurt(p, d, e, 5f * mag, true);
-					e.igniteForSeconds(4f);
-					detonateCandle(e);
-				}
-				fxAhead(level, FxPayload.FLAME_BURST, p, 3);
-			}
-			case PROCESSION -> {
-				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 8 * range);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					Marks.add(Marks.CANDLE, e, p, now + 200, Long.MAX_VALUE, 1, 3, 5f * mag);
-					PlayerTechniques.fx(level, FxPayload.CANDLE, e.getX(), e.getY(1.0), e.getZ());
-					hits++;
-				}
-			}
-			case PYRE -> {
-				int detonated = 0;
-				for (int i = Marks.count() - 1; i >= 0; i--) {
-					if (i >= Marks.count() || Marks.kind(i) != Marks.CANDLE || Marks.owner(i) != p) {
-						continue;
-					}
-					LivingEntity e = Marks.target(i);
-					int stacks = Marks.stacks(i);
-					float power = Marks.power(i);
-					Marks.removeAt(i);
-					hits += explodeCandle(p, e, stacks, power * 2f);
-					Zones.add(Zones.FLAME, p, e.getX(), e.getY(), e.getZ(), 2.5f, 1.5f * mag, now + 60, false);
-					detonated++;
-				}
-				if (detonated == 0) {
-					List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 4 * range);
-					for (int i = 0; i < list.size(); i++) {
-						hits += hurt(p, d, list.get(i), 6f * mag, true);
-						list.get(i).igniteForSeconds(4f);
-					}
-					PlayerTechniques.fx(level, FxPayload.FLAME_BURST, p.getX(), p.getY(0.5), p.getZ());
-				}
-			}
-
-			// ---------- Sementes de Ferro ----------
-			case IRON_SEED -> {
-				d.seedPrimedUntil = now + 60;
-				PlayerTechniques.fx(level, FxPayload.IRON_SEED, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case IRON_BLOOM -> {
-				int i = Marks.find(Marks.SEED, target, p);
-				int stacks = i >= 0 ? Marks.stacks(i) : 1;
-				float power = i >= 0 ? Marks.power(i) : 2f * phys;
-				if (i >= 0) {
-					Marks.removeAt(i);
-				}
-				hits += burstSeed(p, target, stacks, power * 1.5f);
-				root(target, Origins.rootTicks(d, 30));
-			}
-			case IRON_FIST -> {
-				d.ironFistUntil = now + 120;
-				PlayerTechniques.fx(level, FxPayload.IRON_SEED, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case IRON_THORNS -> {
-				d.thornsUntil = now + 160;
-				PlayerTechniques.fx(level, FxPayload.IRON_SEED, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case IRON_FOREST -> {
-				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 5 * range);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					hits += hurt(p, d, e, 8f * phys, true);
-					e.push(0, 0.6, 0);
-					e.hurtMarked = true;
-					plantSeed(p, d, e, 2, now);
-				}
-				PlayerTechniques.fx(level, FxPayload.IRON_BURST, p.getX(), p.getY(), p.getZ());
-			}
-
-			// ---------- Sino Fúnebre ----------
-			case FUNERAL_TOLL -> {
-				List<LivingEntity> list = cone(SCRATCH, p, 8 * range, 0.42);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					hits += hurt(p, d, e, 4f * mag, true);
-					silence(e, Origins.silenceTicks(d, 40), now);
-				}
-				fxAhead(level, FxPayload.BELL, p, 2);
-			}
-			case ECHO -> {
-				Marks.add(Marks.ECHO, target, p, now + 60, now + 30, 1, 1, 5f * mag);
-				PlayerTechniques.fx(level, FxPayload.SILENCE, target.getX(), target.getY(1.0), target.getZ());
-				hits++;
-			}
-			case DIRGE -> {
-				Zones.add(Zones.DIRGE, p, p.getX(), p.getY(), p.getZ(), (float) (6 * range), 0.6f * mag, now + 120, true);
-				PlayerTechniques.fx(level, FxPayload.DIRGE, p.getX(), p.getY(0.5), p.getZ());
-			}
-			case DOUBLE_TOLL -> {
-				// Dobre Duplo: cada Eco seu ressoa duas vezes agora (com silêncio). Sem ecos, uma badalada curta em volta.
-				int rung = 0;
-				for (int i = Marks.count() - 1; i >= 0; i--) {
-					if (i >= Marks.count() || Marks.kind(i) != Marks.ECHO || Marks.owner(i) != p) {
-						continue;
-					}
-					LivingEntity e = Marks.target(i);
-					float power = Math.max(Marks.power(i), 5f * mag);
-					Marks.removeAt(i);
-					hits += echoBurst(p, d, e, power, now) + echoBurst(p, d, e, power, now);
-					rung++;
-				}
-				if (rung == 0) {
-					List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 4 * range);
-					for (int i = 0; i < list.size(); i++) {
-						LivingEntity e = list.get(i);
-						hits += hurt(p, d, e, 5f * mag, true);
-						silence(e, Origins.silenceTicks(d, 40), now);
-					}
-				}
-				PlayerTechniques.fx(level, FxPayload.BELL_BIG, p.getX(), p.getY(0.5), p.getZ());
-			}
-			case JUDGMENT_BELL -> {
-				LivingEntity aimed = rayTarget(p, 20 * range);
-				Vec3 at = aimed != null ? aimed.position() : aimPoint(p, 20 * range);
-				List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					hits += hurt(p, d, e, 14f * mag, true);
-					silence(e, Origins.silenceTicks(d, 60), now);
-				}
-				PlayerTechniques.fx(level, FxPayload.BELL_BIG, at.x, at.y + 0.5, at.z);
-			}
-
-			// ---------- Espelho Partido ----------
-			case MIRROR_REFLECT -> {
-				d.reflectUntil = now + 80;
-				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case MIRROR_CLONE -> {
-				List<DecoyEntity> decoys = decoysOf(p);
-				if (decoys.size() >= MAX_DECOYS) {
-					decoys.get(0).vanish();
-				}
-				DecoyEntity decoy = DecoyEntity.spawn(p, p.getX(), p.getY(), p.getZ(), DecoyEntity.LIFETIME);
-				p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, false, false));
-				hits += retarget(p, decoy, 16 * range);
-				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case MIRROR_COUNTER -> {
-				d.counterUntil = now + 20;
-				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
-			}
-			case MIRROR_SHATTER -> {
-				List<DecoyEntity> decoys = decoysOf(p);
-				if (decoys.isEmpty()) {
-					hits += shatterAt(p, d, p.getX(), p.getY(0.5), p.getZ(), 3, 5f * mag);
-				}
-				for (int i = 0; i < decoys.size(); i++) {
-					DecoyEntity decoy = decoys.get(i);
-					hits += shatterAt(p, d, decoy.getX(), decoy.getY(0.5), decoy.getZ(), 4, 7f * mag);
-					decoy.discard();
-				}
-			}
-			case MIRROR_GALLERY -> {
-				DecoyEntity first = null;
-				for (int k = 0; k < 3; k++) {
-					double a = k * (Math.PI * 2 / 3) + p.getYRot() * Math.PI / 180;
-					DecoyEntity decoy = DecoyEntity.spawn(p, p.getX() + Math.cos(a) * 2, p.getY(), p.getZ() + Math.sin(a) * 2,
-							DecoyEntity.LIFETIME);
-					if (first == null) {
-						first = decoy;
-					}
-				}
-				p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false));
-				d.reflectAllUntil = now + 100;
-				hits += retarget(p, first, 16 * range);
-				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
-			}
-
-			// ---------- Maré de Cinzas ----------
-			case ASH_STEP -> {
-				Vec3 dir = flatLook(p);
-				p.setDeltaMovement(dir.x * 1.6, 0.15, dir.z * 1.6);
-				p.hurtMarked = true; // o servidor manda o impulso ao cliente
-				ashTrail(p, dir, 0.5f * mag, now);
-			}
-			case ASH_CLOUD -> {
-				Zones.add(Zones.ASH, p, p.getX(), p.getY(), p.getZ(), 4f, 0.5f * mag, now + 120, false);
-				PlayerTechniques.fx(level, FxPayload.ASH_ZONE, p.getX(), p.getY(), p.getZ());
-			}
-			case ASH_BLADES -> {
-				// Investida de Cinzas: atravessa até o alvo mirado, corta e cega; deixa cinzas no caminho.
-				Vec3 from = p.position();
-				Vec3 to = target.position();
-				Vec3 dir = to.subtract(from);
-				double dist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
-				if (dist > 1.6) {
-					double k = (dist - 1.2) / dist;
-					p.teleportTo(from.x + dir.x * k, to.y, from.z + dir.z * k);
-					p.resetFallDistance();
-				}
-				hits += hurt(p, d, target, 5f * mag, false);
-				blind(target, Origins.controlTicks(d, 60));
-				Zones.add(Zones.ASH, p, (from.x + to.x) / 2, from.y, (from.z + to.z) / 2, 2f, 0.5f * mag, now + 60, false);
-				PlayerTechniques.fx(level, FxPayload.ASH, target.getX(), target.getY(0.5), target.getZ());
-			}
-			case ASH_WAVE -> {
-				Vec3 dir = flatLook(p);
-				double len = 10 * range;
-				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX() + dir.x * len / 2, p.getY(0.5),
-						p.getZ() + dir.z * len / 2, len / 2 + 1);
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					double rx = e.getX() - p.getX();
-					double rz = e.getZ() - p.getZ();
-					double along = rx * dir.x + rz * dir.z;
-					double side = Math.abs(rx * dir.z - rz * dir.x);
-					if (along < 0 || along > len || side > 2.0) {
-						continue;
-					}
-					e.setDeltaMovement(dir.x * 1.2, 0.3, dir.z * 1.2);
-					e.hurtMarked = true;
-					blind(e, Origins.controlTicks(d, 60));
-					hits += hurt(p, d, e, 4f * mag, true);
-				}
-				ashTrail(p, dir, 0.5f * mag, now);
-				fxAhead(level, FxPayload.ASH, p, 4);
-			}
-			case ASH_STORM -> {
-				Zones.add(Zones.ASH_STORM, p, p.getX(), p.getY(), p.getZ(), (float) (8 * range), 1.5f * mag, now + 160, true);
-				PlayerTechniques.fx(level, FxPayload.ASH_ZONE, p.getX(), p.getY(), p.getZ());
-			}
+		switch (family) {
+			case Origins.CURSED_SPEECH -> hits = cursedSpeech(p, d, level, ability, base > 0f ? dmg : 0f, area, range, now);
+			case Origins.PROJECTION -> hits = projection(p, d, level, tech, ability, base > 0f ? dmg : 0f, area, range, now);
+			case Origins.LIMITLESS -> hits = limitless(p, d, level, tech, ability, dmg, base * scale * potency, range, now);
+			case Origins.BLOOD_MANIPULATION -> hits = bloodManipulation(p, d, level, tech, ability, dmg, range, now);
+			case Origins.STRAW_DOLL -> hits = strawDoll(p, d, level, tech, ability, dmg, scale * potency, range, now);
+			case Origins.SHRINE -> hits = shrine(p, d, level, tech, ability, dmg, base * scale * potency, range, now);
+			case Origins.RATIO -> hits = ratio(p, d, level, tech, ability, dmg, range, now);
+			case Origins.CONSTRUCTION -> hits = construction(p, d, level, tech, ability, dmg, base * scale * potency, range, now);
+			case Origins.BOOGIE_WOOGIE -> hits = boogieWoogie(p, d, level, tech, ability, base > 0f ? dmg : 0f, range, now);
+			case Origins.DISASTER_FLAMES -> hits = disasterFlames(p, d, level, ability, dmg, base * scale * potency, scale * potency, range, now);
+			case Origins.DISASTER_PLANTS -> hits = disasterPlants(p, d, level, tech, ability, dmg, base * scale * potency, scale * potency, range, now);
 			default -> {
 			}
 		}
@@ -491,155 +129,1046 @@ public final class InnateTechniques {
 	}
 
 	// =====================================================================================
-	// Marcas e zonas
+	// Fase 6A, Etapa 5: sem clã e Receptáculo (números em logic/InnateKits)
 	// =====================================================================================
 
-	/** Uma marca chegou na hora (semente cresce, eco ressoa) ou a vela venceu. */
-	static void onMarkDue(ServerPlayer owner, LivingEntity target, byte kind, int stacks, float power, boolean triggered) {
-		ServerPlayer prevCaster = TechIndicators.currentCaster();
-		int prevTech = TechIndicators.current();
-		TechIndicators.push(owner, kind == Marks.SEED ? IRON_BLOOM : kind == Marks.CANDLE ? VOTIVE_CANDLE : kind == Marks.ECHO ? ECHO
-				: ElementTechniques.markTech(kind));
-		try {
-			markDue(owner, target, kind, stacks, power);
-		} finally {
-			TechIndicators.pop(prevCaster, prevTech);
-		}
-	}
-
-	private static void markDue(ServerPlayer owner, LivingEntity target, byte kind, int stacks, float power) {
-		switch (kind) {
-			case Marks.SEED -> burstSeed(owner, target, stacks, power);
-			case Marks.CANDLE -> explodeCandle(owner, target, stacks, power);
-			case Marks.ECHO -> {
-				SorcererData d = SorcererAttachments.get(owner);
-				if (echoBurst(owner, d, target, power, owner.serverLevel().getServer().getTickCount()) > 0) {
-					PlayerTechniques.grantMastery(owner, ECHO, Techniques.xpPerHit(ECHO));
+	/** Boneco de Palha: Pregos marcam; Grampo detona; Ressonância atinge alvos marcados mesmo atrás de paredes. */
+	private static int strawDoll(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float scale,
+			float range, long now) {
+		boolean passive = com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0);
+		long until = now + InnateKits.nailTicks(passive);
+		float nailPower = 3f * scale;
+		int hits = 0;
+		switch (ability) {
+			case 0 -> {
+				LivingEntity t = rayTarget(p, 18 * range);
+				if (t != null && hostile(p, t)) {
+					hits += hurt(p, d, t, dmg, false);
+					addMark(p, Marks.CANDLE, t, until, Long.MAX_VALUE, 1, InnateKits.NAIL_MAX, nailPower, tech);
+					PlayerTechniques.fx(level, FxPayload.PULSE_HIT, t.getX(), t.getY(0.5), t.getZ());
 				}
 			}
-			default -> ElementTechniques.onMarkDue(owner, target, kind, stacks, power);
+			case 1 -> {
+				List<LivingEntity> list = lineTargets(SCRATCH, p, level, 18 * range, 1.0);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					hits += hurt(p, d, e, dmg, false);
+					addMark(p, Marks.CANDLE, e, until, Long.MAX_VALUE, 1, InnateKits.NAIL_MAX, nailPower, tech);
+				}
+				fxAhead(level, FxPayload.PULSE_HIT, p, 2.0);
+			}
+			case 3 -> {
+				List<LivingEntity> list = cone(SCRATCH, p, 8 * range, 0.45);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					hits += hurt(p, d, e, dmg, true);
+					addMark(p, Marks.CANDLE, e, until, Long.MAX_VALUE, 1, InnateKits.NAIL_MAX, nailPower, tech);
+				}
+				fxAhead(level, FxPayload.PULSE_HIT, p, 2.5);
+			}
+			default -> {
+				// 2 Grampo: detona todos os Pregos. 4 Ressonância: o alvo marcado mais próximo. 5: todos, +silêncio.
+				double r2 = InnateKits.RESONANCE_RANGE * InnateKits.RESONANCE_RANGE;
+				int best = -1;
+				double bestD = Double.MAX_VALUE;
+				for (int i = Marks.count() - 1; i >= 0; i--) {
+					if (i >= Marks.count() || Marks.kind(i) != Marks.CANDLE || Marks.owner(i) != p) {
+						continue;
+					}
+					LivingEntity mt = Marks.target(i);
+					double dist = mt.distanceToSqr(p);
+					if (dist > r2) {
+						continue;
+					}
+					if (ability == 4) {
+						if (dist < bestD) {
+							bestD = dist;
+							best = i;
+						}
+						continue;
+					}
+					int nails = Marks.stacks(i);
+					float pwr = ability == 2 ? Marks.power(i) * nails : dmg * InnateKits.resonanceMultiplier(nails);
+					Marks.removeAt(i);
+					hits += hurt(p, d, mt, pwr, false);
+					if (ability == 5) {
+						silence(mt, InnateKits.GRAND_RESONANCE_SILENCE, now);
+					}
+					PlayerTechniques.fx(level, FxPayload.IMPACT, mt.getX(), mt.getY(0.5), mt.getZ());
+				}
+				if (best >= 0) {
+					LivingEntity mt = Marks.target(best);
+					int nails = Marks.stacks(best);
+					Marks.removeAt(best);
+					hits += hurt(p, d, mt, dmg * InnateKits.resonanceMultiplier(nails), false);
+					PlayerTechniques.fx(level, FxPayload.SOUL_BURST, mt.getX(), mt.getY(0.5), mt.getZ());
+				}
+				PlayerTechniques.fx(level, FxPayload.CANDLE, p.getX(), p.getY(0.8), p.getZ());
+			}
 		}
-	}
-
-	/** O eco ressoa num raio de 3 em volta do alvo: dano e silêncio curto. */
-	private static int echoBurst(ServerPlayer owner, SorcererData d, LivingEntity target, float power, long now) {
-		List<LivingEntity> list = hostilesAround(SCRATCH2, owner, target.getX(), target.getY(0.5), target.getZ(), 3);
-		int hits = 0;
-		for (int i = 0; i < list.size(); i++) {
-			LivingEntity e = list.get(i);
-			hits += hurt(owner, d, e, power, true);
-			silence(e, Origins.silenceTicks(d, 20), now);
-		}
-		PlayerTechniques.fx(owner.serverLevel(), FxPayload.BELL, target.getX(), target.getY(0.5), target.getZ());
 		return hits;
 	}
 
-	/** Uma zona com efeito no fim (Queda da Montanha) acabou. */
+	/** Santuário: Desmantelar rápido, Clivar escala com a vida do alvo, Investida executa; Receptáculo do Sukuna ×1,15. */
+	private static int shrine(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float pulse,
+			float range, long now) {
+		if (Origins.isSukunaVessel(d)) {
+			dmg *= InnateKits.SUKUNA_SHRINE_MULT;
+			pulse *= InnateKits.SUKUNA_SHRINE_MULT;
+		}
+		int hits = 0;
+		switch (ability) {
+			case 1 -> {
+				LivingEntity t = rayTarget(p, 10 * range);
+				if (t != null && hostile(p, t)) {
+					hits += hurt(p, d, t, dmg + InnateKits.cleaveBonus(t.getMaxHealth()), false);
+					PlayerTechniques.fx(level, FxPayload.IMPACT, t.getX(), t.getY(0.5), t.getZ());
+				}
+			}
+			case 2 -> {
+				Vec3 at = aimPoint(p, 14 * range);
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4.0);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					hits += hurt(p, d, e, dmg, true);
+					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true));
+				}
+				PlayerTechniques.fx(level, FxPayload.THREAD, at.x, at.y + 0.3, at.z);
+			}
+			case 3 -> {
+				Vec3 at = aimPoint(p, 14 * range);
+				Zones.add(Zones.THORN, p, at.x, at.y, at.z, 3.5f, pulse, now + InnateKits.NET_TICKS, false);
+				PlayerTechniques.fx(level, FxPayload.THREAD, at.x, at.y + 0.3, at.z);
+				return 0;
+			}
+			case 4 -> {
+				Vec3 dir = flatLook(p);
+				p.setDeltaMovement(dir.x * 1.6, 0.15, dir.z * 1.6);
+				p.hurtMarked = true;
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX() + dir.x * 2.5, p.getY(0.5), p.getZ() + dir.z * 2.5, 3.5 * range);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					hits += hurt(p, d, e, dmg * InnateKits.rushMultiplier(e.getHealth(), e.getMaxHealth()), false);
+				}
+				PlayerTechniques.fx(level, FxPayload.DASH_STRIKE, p.getX(), p.getY(0.5), p.getZ());
+			}
+			case 5 -> {
+				Vec3 at = aimPoint(p, 20 * range);
+				Zones.add(Zones.FUGA, p, at.x, at.y, at.z, 5.5f, dmg * InnateKits.TELEGRAPH_MULT, now + InnateKits.FUGA_DELAY, false);
+				PlayerTechniques.fx(level, FxPayload.WARN_FUGA, at.x, at.y, at.z);
+				return 0;
+			}
+			default -> {
+				List<LivingEntity> list = cone(SCRATCH, p, 8 * range, 0.45);
+				for (int i = 0; i < list.size(); i++) {
+					hits += hurt(p, d, list.get(i), dmg, false);
+				}
+				fxAhead(level, FxPayload.IMPACT, p, 3.0);
+			}
+		}
+		return hits;
+	}
+
+	/** Proporção: Ponto 7:3 marca; técnica ou golpe no ponto vira crítico ×1,5; Quebra-Guarda desfaz defesas. */
+	private static int ratio(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float range,
+			long now) {
+		int hits = 0;
+		if (ability == 1 || ability == 0 || ability == 3) {
+			LivingEntity t = rayTarget(p, (ability == 3 ? 12 : 8) * range);
+			if (t == null || !hostile(p, t)) {
+				return 0;
+			}
+			if (ability == 3) {
+				Vec3 back = t.position().subtract(p.position()).normalize();
+				p.teleportTo(t.getX() - back.x * 1.2, t.getY(), t.getZ() - back.z * 1.2);
+				face(p, t);
+			}
+			if (ability == 1) {
+				t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, false, true));
+				addMark(p, Marks.ROD, t, now + InnateKits.ratioMarkTicks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)),
+						Long.MAX_VALUE, 1, 1, 0f, tech);
+				PlayerTechniques.fx(level, FxPayload.FOCUS_LOST, t.getX(), t.getY(0.6), t.getZ());
+				return 0;
+			}
+			hits += hurt(p, d, t, dmg * ratioPoint(p, t), false);
+			t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1, false, true));
+			PlayerTechniques.fx(level, FxPayload.IMPACT, t.getX(), t.getY(0.5), t.getZ());
+			return hits;
+		}
+		List<LivingEntity> list = cone(SCRATCH, p, (ability == 5 ? 7 : 6) * range, 0.45);
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			hits += hurt(p, d, e, dmg * ratioPoint(p, e), true);
+			e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1, false, true));
+			if (ability == 4) {
+				breakGuard(e);
+			}
+		}
+		fxAhead(level, ability == 4 ? FxPayload.GUARD_BREAK : FxPayload.IMPACT, p, 2.5);
+		return hits;
+	}
+
+	/** Ponto 7:3: ×1,5 e consome a marca; marca o golpe como crítico. */
+	public static float ratioPoint(ServerPlayer p, LivingEntity target) {
+		if (consumeMark(Marks.ROD, target, p) > 0) {
+			p.crit(target);
+			return InnateKits.RATIO_CRIT_MULT;
+		}
+		return 1f;
+	}
+
+	/** Quebra-Guarda: desfaz Pele de Pedra/Barricada/Muralha, Infinito e escudo erguido do alvo jogador. */
+	private static void breakGuard(LivingEntity e) {
+		if (e instanceof ServerPlayer sp) {
+			SorcererData td = SorcererAttachments.get(sp);
+			td.stoneSkinUntil = 0;
+			td.reflectUntil = 0;
+			if (sp.isBlocking()) {
+				sp.disableShield();
+			}
+		}
+	}
+
+	/** Construção: tiros que custam caro; Bala Oculta pune quem não olha; Estrepes negam área; Perfurador rompe defesa. */
+	private static int construction(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float pulse,
+			float range, long now) {
+		boolean passive = com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0);
+		switch (ability) {
+			case 1 -> {
+				int t = InnateKits.barricadeTicks(passive);
+				d.stoneSkinUntil = now + t;
+				TechIndicators.self(p, tech, t);
+				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.5), p.getZ());
+				return 0;
+			}
+			case 3 -> {
+				d.ironFistUntil = now + 120;
+				TechIndicators.self(p, tech, 120);
+				PlayerTechniques.fx(level, FxPayload.IRON_SEED, p.getX(), p.getY(0.5), p.getZ());
+				return 0;
+			}
+			case 4 -> {
+				Vec3 at = aimPoint(p, 20 * range);
+				Zones.add(Zones.CALTROPS, p, at.x, at.y, at.z, 3f, pulse, now + InnateKits.CALTROPS_TICKS, false);
+				PlayerTechniques.fx(level, FxPayload.IRON_BURST, at.x, at.y + 0.2, at.z);
+				return 0;
+			}
+			case 5 -> {
+				int hits = 0;
+				List<LivingEntity> list = lineTargets(SCRATCH, p, level, 24 * range, 1.0);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					breakGuard(e);
+					hits += hurt(p, d, e, dmg, false);
+				}
+				fxAhead(level, FxPayload.IRON_BURST, p, 2.0);
+				return hits;
+			}
+			default -> {
+				LivingEntity t = rayTarget(p, (ability == 2 ? 24 : 20) * range);
+				if (t == null || !hostile(p, t)) {
+					return 0;
+				}
+				float mult = 1f;
+				if (ability == 2) {
+					Vec3 look = t.getLookAngle();
+					if (InnateKits.flanked(look.x, look.z, p.getX() - t.getX(), p.getZ() - t.getZ())) {
+						mult = InnateKits.HIDDEN_FLANK_MULT;
+						p.crit(t);
+					}
+				}
+				int hits = hurt(p, d, t, dmg * mult, false);
+				PlayerTechniques.fx(level, FxPayload.PULSE_HIT, t.getX(), t.getY(0.5), t.getZ());
+				return hits;
+			}
+		}
+	}
+
+	// =====================================================================================
+	// Fase 6A, Etapa 4: kits PvP das técnicas de clã (números em logic/InnateKits)
+	// =====================================================================================
+
+	/** Projeção: avanços que acertam geram Quadros; errar trava (regra dos 24 quadros); Congelar e Mach consomem. */
+	private static int projection(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg,
+			boolean area, float range, long now) {
+		if (ability == 4) {
+			// Sobrecarga: Velocidade II por 4 s e Quadros no máximo.
+			p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1, false, true));
+			d.projFrames = InnateKits.FRAMES_MAX;
+			d.projFramesUntil = now + InnateKits.framesTicks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0));
+			TechIndicators.self(p, tech, 80);
+			PlayerTechniques.fx(level, FxPayload.DASH_STRIKE, p.getX(), p.getY(0.5), p.getZ());
+			return 0;
+		}
+		int frames = InnateKits.stacks(d.projFrames, d.projFramesUntil, now);
+		int hits = 0;
+		if (ability == 3) {
+			Vec3 at = aimPoint(p, 12 * range);
+			List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 6.0 * range);
+			int n = Math.min(list.size(), InnateKits.RICOCHET_TARGETS);
+			nearestFirst(list, p, n);
+			float mult = InnateKits.framesMultiplier(frames, InnateKits.RICOCHET_PER_FRAME);
+			for (int i = 0; i < n; i++) {
+				LivingEntity e = list.get(i);
+				hits += hurt(p, d, e, dmg * mult, true);
+				PlayerTechniques.fx(level, FxPayload.DASH_STRIKE, e.getX(), e.getY(0.5), e.getZ());
+			}
+			if (n > 0) {
+				gainFrame(p, d, now, tech);
+			}
+			return hits;
+		}
+		Vec3 dir = flatLook(p);
+		double speed = ability == 2 || ability == 5 ? 1.8 : 1.3;
+		p.setDeltaMovement(dir.x * speed, 0.15, dir.z * speed);
+		p.hurtMarked = true;
+		double rad = (ability == 5 ? 4.5 : 3.5) * range;
+		List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX() + dir.x * 2.5, p.getY(0.5), p.getZ() + dir.z * 2.5, rad);
+		float mult = ability == 5 ? InnateKits.framesMultiplier(frames, InnateKits.MACH_PER_FRAME) : 1f;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			if (dmg > 0f) {
+				hits += hurt(p, d, e, dmg * mult, area);
+			}
+			if (ability == 1) {
+				boolean reinforced = e instanceof ServerPlayer sp && SorcererAttachments.get(sp).reinforcing;
+				stun(e, Origins.controlTicks(d, InnateKits.freezeTicks(frames, reinforced)));
+			}
+		}
+		if (list.isEmpty() && ability <= 2) {
+			// Quebrou o ritmo dos quadros: o próprio conjurador trava por um instante.
+			p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, InnateKits.MISS_ROOT_TICKS, 9, false, true));
+			p.displayClientMessage(Component.translatable("message.sorcerers.proj_miss"), true);
+		} else if (ability == 1 || ability == 5) {
+			d.projFrames = 0;
+		} else if (!list.isEmpty()) {
+			gainFrame(p, d, now, tech);
+		}
+		PlayerTechniques.fx(level, FxPayload.DASH_STRIKE, p.getX(), p.getY(0.5), p.getZ());
+		return hits;
+	}
+
+	private static void gainFrame(ServerPlayer p, SorcererData d, long now, int tech) {
+		int ticks = InnateKits.framesTicks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0));
+		d.projFrames = InnateKits.addStack(d.projFrames, d.projFramesUntil, now, InnateKits.FRAMES_MAX);
+		d.projFramesUntil = now + ticks;
+		TechIndicators.self(p, tech, ticks, d.projFrames);
+		p.displayClientMessage(Component.translatable("message.sorcerers.proj_frames", d.projFrames), true);
+	}
+
+	/** Ilimitado: Azul marca e Vermelho explode a marca; Azul Máximo é vórtice; Roxo avisa antes de cair. */
+	private static int limitless(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float pulse,
+			float range, long now) {
+		switch (ability) {
+			case 1 -> {
+				d.reflectUntil = now + 80;
+				TechIndicators.self(p, tech, 80);
+				PlayerTechniques.fx(level, FxPayload.MIRROR, p.getX(), p.getY(0.6), p.getZ());
+				return 0;
+			}
+			case 2 -> {
+				Vec3 at = aimPoint(p, 14 * range);
+				PlayerTechniques.fx(level, FxPayload.SWAP, p.getX(), p.getY(0.5), p.getZ());
+				p.teleportTo(at.x, at.y + 0.5, at.z);
+				p.resetFallDistance();
+				PlayerTechniques.fx(level, FxPayload.SWAP, at.x, at.y + 0.5, at.z);
+				return 0;
+			}
+			case 4 -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				Zones.add(Zones.VORTEX, p, at.x, at.y, at.z, 4.5f, pulse, now + InnateKits.MAX_BLUE_TICKS, false);
+				PlayerTechniques.fx(level, FxPayload.VORTEX, at.x, at.y + 0.5, at.z);
+				return 0;
+			}
+			case 5 -> {
+				Vec3 at = aimPoint(p, 18 * range);
+				Zones.add(Zones.PURPLE, p, at.x, at.y, at.z, 5.5f, dmg * InnateKits.TELEGRAPH_MULT, now + InnateKits.PURPLE_DELAY, false);
+				PlayerTechniques.fx(level, FxPayload.WARN_PURPLE, at.x, at.y, at.z);
+				return 0;
+			}
+			default -> {
+			}
+		}
+		Vec3 at = aimPoint(p, 16 * range);
+		List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4.0);
+		int hits = 0;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			if (ability == 0) {
+				hits += hurt(p, d, e, dmg, true);
+				Vec3 pull = at.subtract(e.position()).normalize().scale(0.65);
+				e.push(pull.x, 0.2, pull.z);
+				e.hurtMarked = true;
+				if (e.isAlive()) {
+					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
+					addMark(p, Marks.LINK, e, now + InnateKits.BLUE_MARK_TICKS, Long.MAX_VALUE, 1, 1, 0f, tech);
+				}
+			} else {
+				float mult = consumeMark(Marks.LINK, e, p) > 0 ? InnateKits.RED_ON_BLUE_MULT : 1f;
+				hits += hurt(p, d, e, dmg * mult, true);
+				Vec3 push = e.position().subtract(p.position()).normalize().scale(1.1);
+				e.push(push.x, 0.35, push.z);
+				e.hurtMarked = true;
+			}
+		}
+		PlayerTechniques.fx(level, ability == 3 ? FxPayload.IMPACT : FxPayload.PULSE_HIT, at.x, at.y + 0.5, at.z);
+		return hits;
+	}
+
+	/** Manipulação de Sangue: vida como recurso, sangue comprimido (×1,35) e Sangramento que perde 1 acúmulo por segundo. */
+	private static int bloodManipulation(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg,
+			float range, long now) {
+		if (ability == 0 || ability == 2) {
+			p.hurt(level.damageSources().magic(), ability == 0 ? InnateKits.CONVERGENCE_HP : InnateKits.SCALE_HP);
+			d.focusUntil = Math.max(d.focusUntil, now + InnateKits.CHARGE_TICKS);
+			if (ability == 0) {
+				d.bloodChargedUntil = now + InnateKits.CHARGE_TICKS;
+			} else {
+				p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, InnateKits.CHARGE_TICKS, 0, false, true));
+				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, InnateKits.CHARGE_TICKS, 0, false, true));
+			}
+			TechIndicators.self(p, tech, InnateKits.CHARGE_TICKS);
+			PlayerTechniques.fx(level, FxPayload.FIST_PRIME, p.getX(), p.getY(0.6), p.getZ());
+			return 0;
+		}
+		boolean charged = now < d.bloodChargedUntil && (ability == 1 || ability == 5);
+		float mult = charged ? InnateKits.CHARGED_MULT : 1f;
+		if (charged) {
+			d.bloodChargedUntil = 0;
+		}
+		int hits = 0;
+		if (ability == 1) {
+			List<LivingEntity> list = lineTargets(SCRATCH, p, level, 18 * range, InnateKits.PIERCE_WIDTH);
+			for (int i = 0; i < list.size(); i++) {
+				LivingEntity e = list.get(i);
+				hits += hurt(p, d, e, dmg * mult, false);
+				addBleed(p, d, e, 1, now, tech);
+			}
+			fxAhead(level, FxPayload.IMPACT, p, 2.0);
+			return hits;
+		}
+		if (ability == 5) {
+			List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 5 * range);
+			for (int i = 0; i < list.size(); i++) {
+				LivingEntity e = list.get(i);
+				hits += hurt(p, d, e, dmg * mult, true);
+				addBleed(p, d, e, 3, now, tech);
+			}
+			PlayerTechniques.fx(level, FxPayload.IMPACT, p.getX(), p.getY(0.5), p.getZ());
+			return hits;
+		}
+		LivingEntity target = rayTarget(p, 18 * range);
+		if (target != null && hostile(p, target)) {
+			hits += hurt(p, d, target, dmg, false);
+			if (ability == 4) {
+				root(target, Origins.rootTicks(d, 40));
+			}
+			addBleed(p, d, target, ability == 3 ? 2 : 1, now, tech);
+			PlayerTechniques.fx(level, FxPayload.IMPACT, target.getX(), target.getY(0.5), target.getZ());
+		} else if (ability == 3) {
+			List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 5 * range);
+			for (int i = 0; i < list.size(); i++) {
+				hits += hurt(p, d, list.get(i), dmg, true);
+				addBleed(p, d, list.get(i), 1, now, tech);
+			}
+			PlayerTechniques.fx(level, FxPayload.IMPACT, p.getX(), p.getY(0.5), p.getZ());
+		}
+		return hits;
+	}
+
+	/** Sangramento: soma acúmulos; o tique de 1 s só é agendado na primeira aplicação (reaplicar não atrasa). */
+	private static void addBleed(ServerPlayer p, SorcererData d, LivingEntity e, int stacks, long now, int tech) {
+		if (!e.isAlive()) {
+			return;
+		}
+		boolean had = Marks.count() > 0 && Marks.has(Marks.TOXIN, e, p);
+		addMark(p, Marks.TOXIN, e, now + InnateKits.BLEED_PERIOD * (InnateKits.BLEED_MAX + 2),
+				had ? Long.MAX_VALUE : now + InnateKits.BLEED_PERIOD, stacks, InnateKits.BLEED_MAX,
+				InnateKits.BLEED_PER_STACK * magic(d), tech);
+	}
+
+	/** Inimigos ao longo de uma linha a partir dos olhos (para no primeiro bloco). Reaproveita {@code out}. */
+	static List<LivingEntity> lineTargets(List<LivingEntity> out, ServerPlayer p, ServerLevel level, double length, double width) {
+		Vec3 eye = p.getEyePosition();
+		Vec3 look = p.getLookAngle();
+		double len = length;
+		Vec3 end = eye.add(look.x * len, look.y * len, look.z * len);
+		BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+		if (block.getType() != HitResult.Type.MISS) {
+			len = block.getLocation().distanceTo(eye);
+		}
+		double half = len * 0.5;
+		around(out, level, eye.x + look.x * half, eye.y + look.y * half, eye.z + look.z * half, half + width);
+		double w2 = width * width;
+		int n = 0;
+		for (int i = 0; i < out.size(); i++) {
+			LivingEntity e = out.get(i);
+			if (hostile(p, e) && InnateKits.lineDist2(eye.x, eye.y, eye.z, look.x, look.y, look.z, len,
+					e.getX(), e.getY(0.5), e.getZ()) <= w2) {
+				out.set(n++, e);
+			}
+		}
+		trim(out, n);
+		return out;
+	}
+
+	// =====================================================================================
+	// Fase 6A, Etapa 3: kits PvP das 4 famílias reaproveitadas (números em logic/InnateKits)
+	// =====================================================================================
+
+	/** Fala Amaldiçoada: comandos precisam de linha de visão, empilham Eco e cobram recuo vocal. */
+	private static int cursedSpeech(ServerPlayer p, SorcererData d, ServerLevel level, int ability, float dmg, boolean area,
+			float range, long now) {
+		float clanScale = Origins.clanOf(d) == Origins.INUMAKI ? Origins.INUMAKI_BACKLASH_SCALE : 1f;
+		int hits = 0;
+		if (ability == 3) {
+			// Torça!: comando focado que consome o Eco do alvo.
+			LivingEntity t = rayTarget(p, 10 * range);
+			if (t != null && hostile(p, t)) {
+				int echo = consumeMark(Marks.ECHO, t, p);
+				hits += hurt(p, d, t, dmg * InnateKits.echoMultiplier(echo), false);
+				PlayerTechniques.fx(level, FxPayload.BELL_BIG, t.getX(), t.getY(0.6), t.getZ());
+			}
+			p.hurt(level.damageSources().magic(), 2.0f * clanScale);
+			return hits;
+		}
+		double rad = (ability >= 4 ? 8.0 : 6.0) * range;
+		List<LivingEntity> list = cone(SCRATCH, p, rad, 0.35);
+		Vec3 look = flatLook(p);
+		int players = 0;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			if (!p.hasLineOfSight(e)) {
+				continue; // a voz não atravessa paredes
+			}
+			if (e instanceof Player) {
+				players++;
+			}
+			float mult = 1f;
+			if (ability == 2 && !e.onGround()) {
+				mult = InnateKits.PLUMMET_AIRBORNE_MULT;
+			} else if (ability == 5) {
+				mult = InnateKits.echoMultiplier(consumeMark(Marks.ECHO, e, p));
+			}
+			if (dmg > 0f) {
+				hits += hurt(p, d, e, dmg * mult, area);
+			}
+			switch (ability) {
+				case 0 -> stun(e, Origins.controlTicks(d, InnateKits.HALT_STUN_TICKS));
+				case 1 -> {
+					e.push(look.x * InnateKits.BLAST_KNOCKBACK, 0.25, look.z * InnateKits.BLAST_KNOCKBACK);
+					e.hurtMarked = true;
+				}
+				case 2 -> {
+					Vec3 v = e.getDeltaMovement();
+					e.setDeltaMovement(v.x * 0.3, InnateKits.PLUMMET_SLAM_VELOCITY, v.z * 0.3);
+					e.hurtMarked = true;
+				}
+				case 4 -> sleep(e, Origins.silenceTicks(d, InnateKits.SLEEP_TICKS), now);
+				case 5 -> silence(e, Origins.silenceTicks(d, 60), now);
+				default -> {
+				}
+			}
+			if (ability != 5 && e.isAlive()) {
+				addMark(p, Marks.ECHO, e, now + InnateKits.echoTicks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)),
+						Long.MAX_VALUE, 1, InnateKits.ECHO_MAX, 0f, TechIndicators.current());
+			}
+		}
+		if (ability == 1) {
+			p.hurt(level.damageSources().magic(), 1.5f * clanScale);
+		} else if (ability == 5) {
+			p.hurt(level.damageSources().magic(), InnateKits.dieRecoil(players, clanScale));
+			d.silencedUntil = Math.max(d.silencedUntil, now + InnateKits.DIE_HOARSE_TICKS);
+		}
+		fxAhead(level, ability == 5 ? FxPayload.BELL_BIG : FxPayload.BELL, p, 2.5);
+		return hits;
+	}
+
+	/** Boogie Woogie: trocas geram Ritmo; Cruzada vira a câmera do alvo; Vibraslap gasta o Ritmo. */
+	private static int boogieWoogie(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg,
+			float range, long now) {
+		if (ability == 1) {
+			SwapStoneEntity.throwFrom(p, Math.max(1f, dmg));
+			gainRhythm(p, d, now, tech);
+			return 0;
+		}
+		if (ability == 2) {
+			// Palma Finta: a palma soa e brilha, mas ninguém troca. O próximo golpe é crítico.
+			d.feintUntil = now + 80;
+			TechIndicators.self(p, tech, 80);
+			PlayerTechniques.fx(level, FxPayload.SWAP, p.getX(), p.getY(0.5), p.getZ());
+			level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.6f);
+			gainRhythm(p, d, now, tech);
+			return 0;
+		}
+		int hits = 0;
+		if (ability == 5) {
+			int rhythm = InnateKits.rhythm(d.bwRhythm, d.bwRhythmUntil, now);
+			float mult = InnateKits.rhythmMultiplier(rhythm);
+			d.bwRhythm = 0;
+			List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), InnateKits.VIBRASLAP_RADIUS * range);
+			int n = Math.min(list.size(), InnateKits.vibraslapTargets(rhythm));
+			nearestFirst(list, p, n);
+			for (int i = 0; i < n; i++) {
+				LivingEntity e = list.get(i);
+				swapPlaces(p, e);
+				hits += hurt(p, d, e, dmg * mult, false);
+				PlayerTechniques.fx(level, FxPayload.SWAP, e.getX(), e.getY(0.5), e.getZ());
+			}
+			if (n > 0) {
+				level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1f, 0.8f);
+			}
+			return hits;
+		}
+		LivingEntity target = rayTarget(p, RAY_RANGE * range);
+		if (target == null) {
+			return 0;
+		}
+		swapPlaces(p, target);
+		boolean enemy = hostile(p, target);
+		if (enemy && dmg > 0f) {
+			hits += hurt(p, d, target, dmg, false);
+		}
+		if (ability == 3 || ability == 4) {
+			face(p, target);
+		}
+		if (enemy && ability == 3) {
+			if (target instanceof ServerPlayer sp) {
+				// Desorientação: a vítima fica de costas para quem trocou com ela.
+				sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ(), sp.getYRot() + 180f, sp.getXRot());
+			} else {
+				stun(target, Origins.controlTicks(d, InnateKits.CROSS_STUN_TICKS));
+			}
+		} else if (enemy && ability == 4 && target.isAlive()) {
+			Vec3 v = target.getDeltaMovement();
+			target.setDeltaMovement(v.x, InnateKits.COMBO_LAUNCH, v.z);
+			target.hurtMarked = true;
+		}
+		gainRhythm(p, d, now, tech);
+		PlayerTechniques.fx(level, FxPayload.SWAP, target.getX(), target.getY(0.5), target.getZ());
+		return hits;
+	}
+
+	private static void gainRhythm(ServerPlayer p, SorcererData d, long now, int tech) {
+		d.bwRhythm = InnateKits.addRhythm(d.bwRhythm, d.bwRhythmUntil, now);
+		d.bwRhythmUntil = now + InnateKits.RHYTHM_TICKS;
+		TechIndicators.self(p, tech, InnateKits.RHYTHM_TICKS, d.bwRhythm);
+		p.displayClientMessage(Component.translatable("message.sorcerers.bw_rhythm", d.bwRhythm), true);
+	}
+
+	/** Chamas: Calor empilha; Erupção e Meteoro avisam no chão antes de explodir; Pira detona o Calor. */
+	private static int disasterFlames(ServerPlayer p, SorcererData d, ServerLevel level, int ability, float dmg, float pulse,
+			float scale, float range, long now) {
+		int hits = 0;
+		switch (ability) {
+			case 1, 5 -> {
+				Vec3 at = aimPoint(p, (ability == 5 ? 20 : 16) * range);
+				byte kind = ability == 5 ? Zones.METEOR : Zones.ERUPTION;
+				int delay = ability == 5 ? InnateKits.METEOR_DELAY : InnateKits.ERUPTION_DELAY;
+				Zones.add(kind, p, at.x, at.y, at.z, ability == 5 ? 6f : 4f, dmg * InnateKits.TELEGRAPH_MULT, now + delay, false);
+				PlayerTechniques.fx(level, ability == 5 ? FxPayload.WARN_METEOR : FxPayload.WARN_FIRE, at.x, at.y, at.z);
+				return 0;
+			}
+			case 2 -> {
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 3.0 * range);
+				for (int i = 0; i < list.size(); i++) {
+					hits += burn(p, d, list.get(i), dmg, 3f, now, Techniques.innateTech(Origins.DISASTER_FLAMES, 2));
+				}
+				Vec3 v = p.getDeltaMovement();
+				p.setDeltaMovement(v.x, InnateKits.GEYSER_LAUNCH, v.z);
+				p.hurtMarked = true;
+				p.resetFallDistance();
+				p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, InnateKits.GEYSER_SLOW_FALL, 0, false, false));
+				PlayerTechniques.fx(level, FxPayload.FLAME_BURST, p.getX(), p.getY(), p.getZ());
+				return hits;
+			}
+			case 3 -> {
+				Vec3 at = aimPoint(p, 12 * range);
+				Zones.add(Zones.FLAME, p, at.x, at.y, at.z, 4.5f, pulse, now + 100, false);
+				PlayerTechniques.fx(level, FxPayload.FLAME_ZONE, at.x, at.y, at.z);
+				return 0;
+			}
+			case 4 -> {
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), InnateKits.PYRE_RADIUS * range);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					int heat = consumeMark(Marks.FEVER, e, p);
+					if (heat > 0) {
+						hits += hurt(p, d, e, dmg * 0.5f + InnateKits.pyreDamage(heat, scale), true);
+						PlayerTechniques.fx(level, FxPayload.FLAME_BURST, e.getX(), e.getY(0.5), e.getZ());
+					}
+				}
+				return hits;
+			}
+			default -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4.0);
+				for (int i = 0; i < list.size(); i++) {
+					hits += burn(p, d, list.get(i), dmg, 4f, now, Techniques.innateTech(Origins.DISASTER_FLAMES, ability));
+				}
+				PlayerTechniques.fx(level, FxPayload.FLAME_BURST, at.x, at.y + 0.5, at.z);
+				return hits;
+			}
+		}
+	}
+
+	/** Dano de chama + fogo + 1 Calor. */
+	private static int burn(ServerPlayer p, SorcererData d, LivingEntity e, float dmg, float fireSeconds, long now, int tech) {
+		int hit = hurt(p, d, e, dmg, true);
+		if (e.isAlive()) {
+			e.igniteForSeconds(fireSeconds);
+			addHeat(p, d, e, 0, now, tech);
+		}
+		return hit;
+	}
+
+	/** Calor: 1 acúmulo (+{@code extra}); Núcleo Vulcânico (Passiva I) abre com 2 num alvo ainda sem Calor. */
+	private static void addHeat(ServerPlayer p, SorcererData d, LivingEntity e, int extra, long now, int tech) {
+		int n = InnateKits.heatFirstStacks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0),
+				Marks.count() > 0 && Marks.has(Marks.FEVER, e, p)) + extra;
+		addMark(p, Marks.FEVER, e, now + InnateKits.HEAT_TICKS, Long.MAX_VALUE, n, InnateKits.HEAT_MAX, 0f, tech);
+	}
+
+	/** Põe a marca empilhável e avisa o cliente do número de acúmulos (rótulo ×N). */
+	private static void addMark(ServerPlayer owner, byte kind, LivingEntity target, long until, long due, int stacks, int max,
+			float power, int tech) {
+		if (target instanceof ServerPlayer sp && SorcererAttachments.get(sp).race == Origins.RESTRICTED) {
+			return; // Corpo Restringido é imune a marcas de técnica
+		}
+		int i = Marks.add(kind, target, owner, until, due, stacks, max, power);
+		if (i >= 0) {
+			long now = owner.server.getTickCount();
+			TechIndicators.mark(owner, target, tech, Marks.stacks(i), (int) Math.max(1, (until - now) / 20));
+		}
+	}
+
+	/** Plantas: raízes com atraso, sementes que florescem e curam, campo que sustenta, feixe em linha. */
+	private static int disasterPlants(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg,
+			float pulse, float scale, float range, long now) {
+		int hits = 0;
+		switch (ability) {
+			case 0 -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				Zones.add(Zones.SPROUT, p, at.x, at.y, at.z, 4.5f, dmg, now + InnateKits.ROOT_DELAY, false);
+				PlayerTechniques.fx(level, FxPayload.WARN_ROOTS, at.x, at.y, at.z);
+				return 0;
+			}
+			case 1 -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4.5);
+				float bloom = InnateKits.SEED_BLOOM_PER_STACK * scale;
+				int bloomTicks = InnateKits.seedBloomTicks(com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0),
+						level.isDay() && level.canSeeSky(p.blockPosition().above()));
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					hits += hurt(p, d, e, dmg, true);
+					if (e.isAlive()) {
+						addMark(p, Marks.SEED, e, now + bloomTicks + 20, now + bloomTicks, 1, InnateKits.SEED_MAX, bloom, tech);
+					}
+				}
+				PlayerTechniques.fx(level, FxPayload.THORN_ZONE, at.x, at.y + 0.3, at.z);
+				return hits;
+			}
+			case 2 -> {
+				Zones.add(Zones.GROVE, p, p.getX(), p.getY(), p.getZ(), 5f, pulse, now + 120, false);
+				PlayerTechniques.fx(level, FxPayload.DIRGE, p.getX(), p.getY(0.4), p.getZ());
+				return 0;
+			}
+			case 3 -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 2.5);
+				for (int i = 0; i < list.size(); i++) {
+					LivingEntity e = list.get(i);
+					float mult = e.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? InnateKits.BALL_ROOTED_MULT : 1f;
+					hits += hurt(p, d, e, dmg * mult, false);
+					Vec3 push = e.position().subtract(p.position()).normalize().scale(InnateKits.BALL_KNOCKBACK);
+					e.push(push.x, 0.3, push.z);
+					e.hurtMarked = true;
+				}
+				PlayerTechniques.fx(level, FxPayload.AURA_SLAM, at.x, at.y + 0.3, at.z);
+				return hits;
+			}
+			case 4 -> {
+				// Muralha de Madeira: rompe raízes/atordoamento, −30% de dano e sem empurrão, mas fica lento.
+				p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 0, false, true));
+				d.stoneSkinUntil = now + 80;
+				TechIndicators.self(p, tech, 80);
+				PlayerTechniques.fx(level, FxPayload.STONE, p.getX(), p.getY(0.5), p.getZ());
+				return 0;
+			}
+			default -> {
+				return solarBeam(p, d, level, dmg, range);
+			}
+		}
+	}
+
+	private static int solarBeam(ServerPlayer p, SorcererData d, ServerLevel level, float dmg, float range) {
+		float mult = level.isDay() && level.canSeeSky(p.blockPosition().above()) ? InnateKits.BEAM_SUN_MULT : 1f;
+		List<LivingEntity> list = lineTargets(SCRATCH, p, level, InnateKits.BEAM_LENGTH * range, InnateKits.BEAM_WIDTH);
+		int hits = 0;
+		for (int i = 0; i < list.size(); i++) {
+			hits += hurt(p, d, list.get(i), dmg * mult, true);
+		}
+		fxAhead(level, FxPayload.FLASH, p, 1.5);
+		fxAhead(level, FxPayload.FLASH, p, InnateKits.BEAM_LENGTH * range * 0.6);
+		return hits;
+	}
+
+	/** Durma!: CC longo que termina se o alvo jogador sofrer dano (OriginRules.afterDamage → wake). */
+	public static void sleep(LivingEntity e, int ticks, long now) {
+		int eff = pvpCcTicks(e, com.sorcerersandcurses.logic.CrowdControlLogic.CAT_STUN, ticks, now);
+		if (eff <= 0) {
+			return;
+		}
+		TechIndicators.hit(e);
+		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, eff, 9, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, eff, 0, false, true));
+		if (e instanceof ServerPlayer sp) {
+			SorcererData d = SorcererAttachments.get(sp);
+			if (now < d.sleepImmuneUntil) {
+				return; // acabou de acordar: imune a novo sono
+			}
+			d.sleepUntil = now + eff;
+			d.silencedUntil = Math.max(d.silencedUntil, now + eff);
+		} else {
+			e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, eff, 9, false, true));
+		}
+		if (e.level() instanceof ServerLevel sl) {
+			PlayerTechniques.fx(sl, FxPayload.SILENCE, e.getX(), e.getY(1.0), e.getZ());
+		}
+	}
+
+	/** Acorda um jogador adormecido por Durma! ao sofrer dano. */
+	public static void wake(ServerPlayer p, SorcererData d, long now) {
+		if (now >= d.sleepUntil) {
+			return;
+		}
+		if (d.silencedUntil <= d.sleepUntil) {
+			d.silencedUntil = now;
+		}
+		d.sleepUntil = 0;
+		d.sleepImmuneUntil = now + InnateKits.SLEEP_IMMUNITY_TICKS;
+		p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.8f);
+		p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+		p.removeEffect(MobEffects.BLINDNESS);
+	}
+
+	/** Remove a marca e devolve os acúmulos (0 se não havia). */
+	static int consumeMark(byte kind, LivingEntity target, ServerPlayer owner) {
+		if (Marks.count() == 0) {
+			return 0;
+		}
+		int i = Marks.find(kind, target, owner);
+		if (i < 0) {
+			return 0;
+		}
+		int stacks = Marks.stacks(i);
+		Marks.removeAt(i);
+		TechIndicators.clearMark(owner, target, Techniques.innateTech(markFamily(kind), 0));
+		return stacks;
+	}
+
+	/** Família dona de cada marca (para o chip do alvo no cliente). */
+	static int markFamily(byte kind) {
+		return switch (kind) {
+			case Marks.ECHO -> Origins.CURSED_SPEECH;
+			case Marks.LINK -> Origins.LIMITLESS;
+			case Marks.TOXIN -> Origins.BLOOD_MANIPULATION;
+			case Marks.CANDLE -> Origins.STRAW_DOLL;
+			case Marks.ROD -> Origins.RATIO;
+			case Marks.FEVER -> Origins.DISASTER_FLAMES;
+			default -> Origins.DISASTER_PLANTS;
+		};
+	}
+
+	/** Ordena os {@code n} primeiros pela distância ao jogador (seleção parcial, sem alocar). */
+	static void nearestFirst(List<LivingEntity> list, ServerPlayer p, int n) {
+		for (int i = 0; i < n; i++) {
+			int best = i;
+			double bestD = list.get(i).distanceToSqr(p);
+			for (int j = i + 1; j < list.size(); j++) {
+				double dj = list.get(j).distanceToSqr(p);
+				if (dj < bestD) {
+					best = j;
+					bestD = dj;
+				}
+			}
+			if (best != i) {
+				LivingEntity tmp = list.get(i);
+				list.set(i, list.get(best));
+				list.set(best, tmp);
+			}
+		}
+	}
+
+	/** Vira o jogador para olhar o alvo (depois de uma troca). */
+	static void face(ServerPlayer p, LivingEntity target) {
+		double dx = target.getX() - p.getX();
+		double dz = target.getZ() - p.getZ();
+		float yaw = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90f;
+		p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), yaw, p.getXRot());
+	}
+
+	/** Troca a posição do jogador com o alvo, preservando a dimensão. */
+	public static void swapPlaces(ServerPlayer p, LivingEntity target) {
+		double px = p.getX(), py = p.getY(), pz = p.getZ();
+		p.teleportTo(target.getX(), target.getY(), target.getZ());
+		p.resetFallDistance();
+		target.teleportTo(px, py, pz);
+		target.resetFallDistance();
+	}
+
+	/** Passivo de escape de Boogie Woogie (< 25% HP, recarga de 60 s). */
+	public static boolean tryEscape(ServerPlayer p, SorcererData d, long now) {
+		if (now < d.escapeReadyAt || p.getHealth() > p.getMaxHealth() * 0.25f) {
+			return false;
+		}
+		d.escapeReadyAt = now + OriginRules.ESCAPE_COOLDOWN;
+		Vec3 back = flatLook(p).scale(-5.0);
+		p.teleportTo(p.getX() + back.x, p.getY(), p.getZ() + back.z);
+		p.resetFallDistance();
+		PlayerTechniques.fx(p.serverLevel(), FxPayload.SWAP, p.getX(), p.getY(0.5), p.getZ());
+		p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.3f);
+		gainRhythm(p, d, now, Techniques.innateTech(Origins.BOOGIE_WOOGIE, 0));
+		return true;
+	}
+
+	// =====================================================================================
+	// Hooks de Marcas e Zonas
+	// =====================================================================================
+
+	static void onMarkDue(ServerPlayer owner, LivingEntity target, byte kind, int stacks, float power, boolean triggered) {
+		if (kind == Marks.CANDLE && target.isAlive()) {
+			SorcererData d = SorcererAttachments.get(owner);
+			hurt(owner, d, target, power * stacks, false);
+			PlayerTechniques.fx(owner.serverLevel(), FxPayload.FLAME_BURST, target.getX(), target.getY(0.6), target.getZ());
+		} else if (kind == Marks.TOXIN && target.isAlive()) {
+			// Sangramento: tique de 1 s; perde 1 acúmulo por tique; Passiva I de Kamo cura 20% do dano.
+			SorcererData d = SorcererAttachments.get(owner);
+			float before = target.getHealth();
+			hurt(owner, d, target, power * stacks, false);
+			float taken = before - Math.max(0f, target.getHealth());
+			if (taken > 0f && d.innate == Origins.BLOOD_MANIPULATION && com.sorcerersandcurses.logic.TechniqueTree.hasPassive(d, 0)) {
+				owner.heal(taken * InnateKits.BLEED_LIFESTEAL);
+			}
+			if (stacks > 1 && target.isAlive()) {
+				long now = owner.server.getTickCount();
+				Marks.add(Marks.TOXIN, target, owner, now + InnateKits.BLEED_PERIOD * (InnateKits.BLEED_MAX + 2),
+						now + InnateKits.BLEED_PERIOD, stacks - 1, InnateKits.BLEED_MAX, power);
+				TechIndicators.mark(owner, target, Techniques.innateTech(Origins.BLOOD_MANIPULATION, 1), stacks - 1,
+						InnateKits.BLEED_PERIOD * (stacks - 1) / 20 + 1);
+			}
+			PlayerTechniques.fx(owner.serverLevel(), FxPayload.IMPACT, target.getX(), target.getY(0.6), target.getZ());
+		} else if (kind == Marks.SEED && target.isAlive()) {
+			// Semente Parasita floresce: dano por acúmulo e cura metade ao dono.
+			SorcererData d = SorcererAttachments.get(owner);
+			float dealt = power * stacks;
+			float before = target.getHealth();
+			hurt(owner, d, target, dealt, false);
+			float taken = before - Math.max(0f, target.getHealth());
+			if (taken > 0f) {
+				owner.heal(InnateKits.seedHeal(taken));
+			}
+			PlayerTechniques.fx(owner.serverLevel(), FxPayload.THORN_ZONE, target.getX(), target.getY(0.6), target.getZ());
+		}
+	}
+
+	/** Fim de zona: Erupção/Meteoro explodem e Raízes brotam depois do aviso no chão. */
 	static void onZoneEnd(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius, float power) {
-		ServerPlayer prevCaster = TechIndicators.currentCaster();
-		int prevTech = TechIndicators.current();
-		TechIndicators.push(owner, ElementTechniques.zoneTech(kind));
-		try {
-			ElementTechniques.zoneEnd(level, owner, kind, x, y, z, radius, power);
-		} finally {
-			TechIndicators.pop(prevCaster, prevTech);
+		if (kind != Zones.ERUPTION && kind != Zones.METEOR && kind != Zones.SPROUT && kind != Zones.PURPLE
+				&& kind != Zones.FUGA) {
+			return;
 		}
-	}
-
-	/**
-	 * Pulso de uma zona (a cada 10 ticks).
-	 * @return true se a zona se consumiu (armadilha disparada)
-	 */
-	static boolean onZonePulse(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius,
-			float power) {
-		ServerPlayer prevCaster = TechIndicators.currentCaster();
-		int prevTech = TechIndicators.current();
-		TechIndicators.push(owner, kind == Zones.FLAME ? FLAME_CIRCLE : kind == Zones.TRAP ? THREAD_TRAP : kind == Zones.ASH ? ASH_CLOUD
-				: kind == Zones.DIRGE ? DIRGE : kind == Zones.ASH_STORM ? ASH_STORM : ElementTechniques.zoneTech(kind));
-		try {
-			return zonePulse(level, owner, kind, x, y, z, radius, power);
-		} finally {
-			TechIndicators.pop(prevCaster, prevTech);
-		}
-	}
-
-	private static boolean zonePulse(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius,
-			float power) {
 		SorcererData d = SorcererAttachments.get(owner);
 		long now = level.getServer().getTickCount();
-		List<LivingEntity> list = around(SCRATCH, level, x, y + 0.5, z, kind == Zones.TRAP ? 3.0 : radius);
+		List<LivingEntity> list = hostilesAround(SCRATCH, owner, x, y + 0.5, z, radius);
 		int hits = 0;
-		switch (kind) {
-			case Zones.TRAP -> {
-				boolean triggered = false;
-				double r2 = radius * radius;
-				for (int i = 0; i < list.size(); i++) {
-					if (hostile(owner, list.get(i)) && list.get(i).distanceToSqr(x, y, z) <= r2) {
-						triggered = true;
-						break;
-					}
+		boolean prevPvp = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = false;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			if (kind == Zones.SPROUT) {
+				hits += hurt(owner, d, e, power, false);
+				root(e, Origins.rootTicks(d, 40));
+			} else if (kind == Zones.PURPLE) {
+				hits += hurt(owner, d, e, power, true);
+			} else if (kind == Zones.FUGA) {
+				hits += hurt(owner, d, e, power, true);
+				if (e.isAlive()) {
+					e.igniteForSeconds(5f);
 				}
-				if (!triggered) {
-					return false;
+			} else {
+				hits += burn(owner, d, e, power, 4f, now, Techniques.innateTech(Origins.DISASTER_FLAMES, kind == Zones.METEOR ? 5 : 1));
+				if (kind == Zones.METEOR && e.isAlive()) {
+					addHeat(owner, d, e, 1, now, Techniques.innateTech(Origins.DISASTER_FLAMES, 5));
+				} else if (e.isAlive()) {
+					Vec3 v = e.getDeltaMovement();
+					e.setDeltaMovement(v.x, 0.55, v.z);
+					e.hurtMarked = true;
 				}
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					if (hostile(owner, e)) {
-						hits += hurt(owner, d, e, power, true);
-						root(e, Origins.rootTicks(d, 60));
-						Marks.add(Marks.LINK, e, owner, now + LINK_TICKS, Long.MAX_VALUE, 1, 1, 0f);
-					}
-				}
-				PlayerTechniques.fx(level, FxPayload.TRAP_SNAP, x, y + 0.3, z);
-				grantIf(owner, THREAD_TRAP, hits);
-				return true;
 			}
-			case Zones.FLAME -> {
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					if (hostile(owner, e)) {
-						hits += hurt(owner, d, e, power, true);
-						if (e.getRemainingFireTicks() < 40) {
-							e.setRemainingFireTicks(40);
-						}
-					}
+		}
+		boolean pvpHit = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = prevPvp;
+		PlayerTechniques.fx(level, kind == Zones.SPROUT ? FxPayload.ROOTS : kind == Zones.PURPLE ? FxPayload.SOUL_BURST : kind == Zones.FUGA ? FxPayload.FLAME_BURST
+				: FxPayload.FLAME_BURST, x, y + 0.5, z);
+		if (hits > 0) {
+			int tech = kind == Zones.FUGA ? Techniques.innateTech(Origins.SHRINE, 5)
+					: kind == Zones.PURPLE ? Techniques.innateTech(Origins.LIMITLESS, 5)
+					: kind == Zones.SPROUT ? Techniques.innateTech(Origins.DISASTER_PLANTS, 0)
+					: Techniques.innateTech(Origins.DISASTER_FLAMES, kind == Zones.METEOR ? 5 : 1);
+			PlayerTechniques.grantMastery(owner, tech, Techniques.xpPerHit(tech), pvpHit);
+		}
+	}
+
+	static boolean onZonePulse(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius,
+			float power) {
+		if (kind == Zones.ERUPTION || kind == Zones.METEOR || kind == Zones.SPROUT || kind == Zones.PURPLE
+				|| kind == Zones.FUGA) {
+			return false; // o aviso é o círculo do cliente (WARN_*); só age no fim
+		}
+		SorcererData d = SorcererAttachments.get(owner);
+		long now = level.getServer().getTickCount();
+		if (kind == Zones.GROVE && owner.distanceToSqr(x, y, z) <= radius * radius) {
+			owner.heal(InnateKits.FIELD_HEAL);
+		}
+		List<LivingEntity> list = around(SCRATCH, level, x, y + 0.5, z, radius);
+		int hits = 0;
+		boolean prevPvp = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = false;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			if (hostile(owner, e)) {
+				if (power > 0f) {
+					hits += hurt(owner, d, e, power, true);
 				}
-				PlayerTechniques.fx(level, FxPayload.FLAME_ZONE, x, y, z);
-				grantIf(owner, FLAME_CIRCLE, hits > 0 ? 1 : 0);
-			}
-			case Zones.ASH, Zones.ASH_STORM -> {
-				boolean storm = kind == Zones.ASH_STORM;
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					if (hostile(owner, e)) {
-						blind(e, 40);
-						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, false, true));
-						if (power > 0f) {
-							hits += hurt(owner, d, e, power, true);
-						}
-					} else if (e instanceof Player ally && !ally.isSpectator()) {
-						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, storm ? 1 : 0, false, true));
-						if (storm) {
-							e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0, false, true));
-						}
+				if (kind == Zones.FLAME) {
+					e.igniteForSeconds(2f);
+					if (e.isAlive()) {
+						addHeat(owner, d, e, 0, now, Techniques.innateTech(Origins.DISASTER_FLAMES, 3));
 					}
-				}
-				PlayerTechniques.fx(level, FxPayload.ASH_ZONE, x, y, z);
-				grantIf(owner, storm ? ASH_STORM : ASH_CLOUD, hits > 0 ? 1 : 0);
-			}
-			case Zones.DIRGE -> {
-				for (int i = 0; i < list.size(); i++) {
-					LivingEntity e = list.get(i);
-					if (hostile(owner, e)) {
-						hits += hurt(owner, d, e, power, true);
-						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
-						e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false));
+				} else if (kind == Zones.VORTEX && e.isAlive()) {
+					double dx = x - e.getX(), dz = z - e.getZ();
+					double len = Math.sqrt(dx * dx + dz * dz);
+					if (len > 0.5) {
+						e.push(dx / len * InnateKits.MAX_BLUE_PULL, 0.05, dz / len * InnateKits.MAX_BLUE_PULL);
+						e.hurtMarked = true;
 					}
+				} else if (kind == Zones.CALTROPS) {
+					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
+				} else if (kind == Zones.GROVE) {
+					e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 0, false, true));
+					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, false, true));
 				}
-				PlayerTechniques.fx(level, FxPayload.DIRGE, x, y + 0.5, z);
-				grantIf(owner, DIRGE, hits > 0 ? 1 : 0);
 			}
-			default -> ElementTechniques.zonePulse(level, owner, d, kind, x, y, z, radius, power, list, now);
+		}
+		boolean pvpHit = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = prevPvp;
+		PlayerTechniques.fx(level, kind == Zones.FLAME ? FxPayload.FLAME_ZONE : kind == Zones.VORTEX ? FxPayload.VORTEX
+				: kind == Zones.THORN ? FxPayload.THREAD : kind == Zones.CALTROPS ? FxPayload.IRON_BURST : FxPayload.DIRGE, x, y, z);
+		if (hits > 0 && d.innate >= 0) {
+			PlayerTechniques.grantMastery(owner, Techniques.innateTech(d.innate, 0), 4, pvpHit);
 		}
 		return false;
 	}
@@ -650,154 +1179,18 @@ public final class InnateTechniques {
 		}
 	}
 
-	// ---------- Velas ----------
-
-	/** Alvo com vela atacou (gastou energia): a vela explode. */
-	public static void detonateCandle(LivingEntity e) {
-		int i = Marks.find(Marks.CANDLE, e, null);
-		if (i < 0) {
-			return;
-		}
-		ServerPlayer owner = Marks.owner(i);
-		int stacks = Marks.stacks(i);
-		float power = Marks.power(i);
-		Marks.removeAt(i);
-		explodeCandle(owner, e, stacks, power);
-	}
-
-	private static int explodeCandle(ServerPlayer owner, LivingEntity at, int stacks, float power) {
-		SorcererData d = SorcererAttachments.get(owner);
-		List<LivingEntity> list = hostilesAround(SCRATCH2, owner, at.getX(), at.getY(0.5), at.getZ(), 3);
-		int hits = 0;
-		for (int i = 0; i < list.size(); i++) {
-			LivingEntity e = list.get(i);
-			hits += hurt(owner, d, e, power * stacks, true);
-			e.igniteForSeconds(2f);
-		}
-		PlayerTechniques.fx(owner.serverLevel(), FxPayload.FLAME_BURST, at.getX(), at.getY(0.6), at.getZ());
-		grantIf(owner, VOTIVE_CANDLE, hits);
-		return hits;
-	}
-
-	// ---------- Sementes ----------
-
-	/** Soco com a Semente preparada ou com o Punho de Ferro ativo planta uma semente. */
-	public static void plantSeed(ServerPlayer p, SorcererData d, LivingEntity target, int stacks, long now) {
-		float power = com.sorcerersandcurses.logic.TechniqueDamage.seedPower(d, Techniques.potency(Techniques.masteryLevel(d, IRON_SEED)));
-		Marks.add(Marks.SEED, target, p, now + 80, now + 60, stacks, 5, power);
-		PlayerTechniques.fx(p.serverLevel(), FxPayload.IRON_SEED, target.getX(), target.getY(0.6), target.getZ());
-	}
-
-	private static int burstSeed(ServerPlayer owner, LivingEntity target, int stacks, float power) {
-		SorcererData d = SorcererAttachments.get(owner);
-		int hit = hurt(owner, d, target, power * stacks, false);
-		target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2, false, true));
-		PlayerTechniques.fx(owner.serverLevel(), FxPayload.IRON_BURST, target.getX(), target.getY(0.6), target.getZ());
-		grantIf(owner, IRON_SEED, hit);
-		return hit;
-	}
-
-	// ---------- Fios ----------
-
-	/**
-	 * Teia Compartilhada: dano que o dono causou num alvo ligado se espalha (40%) para os outros ligados.
-	 * Chamado depois do dano; não se propaga de novo.
-	 */
-	public static void onLinkedDamaged(ServerPlayer p, SorcererData d, LivingEntity victim, float taken, long now) {
-		if (sharing || now >= d.shareUntil || taken <= 0f || !Marks.has(Marks.LINK, victim, p)) {
-			return;
-		}
-		sharing = true;
-		int hits = 0;
-		try {
-			for (int i = 0; i < Marks.count(); i++) {
-				if (Marks.kind(i) != Marks.LINK || Marks.owner(i) != p) {
-					continue;
-				}
-				LivingEntity other = Marks.target(i);
-				if (other != victim && other.isAlive() && other.distanceToSqr(victim) < 24 * 24) {
-					hits += hurt(p, d, other, taken * SHARE_RATIO, false);
-					PlayerTechniques.fx(p.serverLevel(), FxPayload.THREAD, other.getX(), other.getY(0.5), other.getZ());
-				}
-			}
-		} finally {
-			sharing = false;
-		}
-		grantIf(p, THREAD_SHARE, hits);
-	}
-
-	private static boolean hasMarks(byte kind, ServerPlayer owner) {
-		for (int i = 0; i < Marks.count(); i++) {
-			if (Marks.kind(i) == kind && Marks.owner(i) == owner) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	// ---------- Espelho ----------
-
-	private static int shatterAt(ServerPlayer p, SorcererData d, double x, double y, double z, double r, float dmg) {
-		List<LivingEntity> list = hostilesAround(SCRATCH2, p, x, y, z, r);
-		int hits = 0;
-		for (int i = 0; i < list.size(); i++) {
-			LivingEntity e = list.get(i);
-			hits += hurt(p, d, e, dmg, true);
-			blind(e, Origins.controlTicks(d, 60));
-		}
-		PlayerTechniques.fx(p.serverLevel(), FxPayload.MIRROR_SHATTER, x, y, z);
-		return hits;
-	}
-
-	/** Maldições que miravam o dono passam a mirar o clone. */
-	private static int retarget(ServerPlayer p, DecoyEntity decoy, double r) {
-		MOBS.clear();
-		p.level().getEntities(MOB, p.getBoundingBox().inflate(r), MOB_ALIVE, MOBS);
-		int n = 0;
-		for (int i = 0; i < MOBS.size(); i++) {
-			Mob m = MOBS.get(i);
-			if (m.getTarget() == p) {
-				m.setTarget(decoy);
-				n++;
-			}
-		}
-		MOBS.clear();
-		return n;
-	}
-
-	private static List<DecoyEntity> decoysOf(ServerPlayer p) {
-		DECOYS.clear();
-		p.level().getEntities(SorcererEntities.DECOY, p.getBoundingBox().inflate(48), e -> e.owner() == p, DECOYS);
-		return DECOYS;
-	}
-
-	// ---------- Cinzas ----------
-
-	private static void ashTrail(ServerPlayer p, Vec3 dir, float power, long now) {
-		for (int k = 0; k < 3; k++) {
-			Zones.add(Zones.ASH, p, p.getX() + dir.x * 3 * k, p.getY(), p.getZ() + dir.z * 3 * k, 2f, power, now + 80, false);
-		}
-		PlayerTechniques.fx(p.serverLevel(), FxPayload.ASH, p.getX(), p.getY(0.3), p.getZ());
-	}
-
 	// =====================================================================================
 	// Ferramentas comuns
 	// =====================================================================================
 
-	/** Escala mágica: Controle e Reserva. */
 	static float magic(SorcererData d) {
-		return com.sorcerersandcurses.logic.TechniqueDamage.magic(d);
+		return TechniqueDamage.magic(d);
 	}
 
-	/** Escala física (Sementes de Ferro): Força e um pouco de Controle. */
 	static float physical(SorcererData d) {
-		return com.sorcerersandcurses.logic.TechniqueDamage.physical(d);
+		return TechniqueDamage.physical(d);
 	}
 
-	/**
-	 * Dano de técnica: atribuído ao jogador, sem os multiplicadores de soco (marca de técnica ligada),
-	 * com os bônus de origem e classe. @return 1 se acertou um alvo hostil, senão 0
-	 */
 	public static int hurt(ServerPlayer p, SorcererData d, LivingEntity target, float amount, boolean area) {
 		if (!target.isAlive() || target == p) {
 			return 0;
@@ -819,42 +1212,73 @@ public final class InnateTechniques {
 		}
 		if (hurt) {
 			TechIndicators.hit(target);
+			if (target instanceof ServerPlayer || target instanceof com.sorcerersandcurses.quest.SparringEntity) {
+				lastCastPvpOrSparring = true;
+			}
 		}
-		return hurt && target instanceof Enemy ? 1 : 0;
+		return hurt && (target instanceof Enemy || (target instanceof Player op && p.canHarmPlayer(op))) ? 1 : 0;
 	}
 
-	/** Alvo hostil para técnicas: maldições (Enemy) ou quem está mirando o jogador. Nunca jogadores, clones ou invocações. */
 	public static boolean hostile(ServerPlayer p, LivingEntity e) {
-		if (e == p || !e.isAlive() || e instanceof Player || e instanceof DecoyEntity || Summons.isTamed(e)) {
+		if (e == p || !e.isAlive() || e instanceof DecoyEntity || Summons.isTamed(e)) {
 			return false;
 		}
+		if (e instanceof Player other) {
+			return !other.isSpectator() && !other.isCreative() && p.canHarmPlayer(other);
+		}
 		if (e instanceof TrainingDummyEntity) {
-			return true; // o boneco de treino recebe as técnicas (sem XP nem maestria: não é Enemy)
+			return true;
 		}
 		return e instanceof Enemy || (e instanceof Mob m && m.getTarget() == p);
 	}
 
+	private static int pvpCcTicks(LivingEntity e, int category, int baseTicks, long now) {
+		if (!(e instanceof ServerPlayer sp)) {
+			return baseTicks;
+		}
+		int eff = com.sorcerersandcurses.logic.CrowdControlLogic.apply(SorcererAttachments.get(sp), category, baseTicks, now);
+		if (eff <= 0) {
+			sp.displayClientMessage(Component.translatable("message.sorcerers.cc_immune"), true);
+		}
+		return eff;
+	}
+
+	private static long serverTick(LivingEntity e) {
+		return e.level().getServer() != null ? e.level().getServer().getTickCount() : 0L;
+	}
+
 	public static void root(LivingEntity e, int ticks) {
+		int eff = pvpCcTicks(e, com.sorcerersandcurses.logic.CrowdControlLogic.CAT_ROOT, ticks, serverTick(e));
+		if (eff <= 0) {
+			return;
+		}
 		TechIndicators.hit(e);
-		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 9, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, eff, 9, false, true));
 		Vec3 v = e.getDeltaMovement();
 		e.setDeltaMovement(0, Math.min(0, v.y), 0);
 	}
 
 	public static void stun(LivingEntity e, int ticks) {
+		int eff = pvpCcTicks(e, com.sorcerersandcurses.logic.CrowdControlLogic.CAT_STUN, ticks, serverTick(e));
+		if (eff <= 0) {
+			return;
+		}
 		TechIndicators.hit(e);
-		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 5, false, true));
-		e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 9, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, eff, 5, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, eff, 9, false, true));
 	}
 
-	/** Silêncio: jogadores ficam sem técnicas; maldições ficam atordoadas. */
 	public static void silence(LivingEntity e, int ticks, long now) {
+		int eff = pvpCcTicks(e, com.sorcerersandcurses.logic.CrowdControlLogic.CAT_SILENCE, ticks, now);
+		if (eff <= 0) {
+			return;
+		}
 		TechIndicators.hit(e);
 		if (e instanceof ServerPlayer sp) {
 			SorcererData d = SorcererAttachments.get(sp);
-			d.silencedUntil = Math.max(d.silencedUntil, now + ticks);
+			d.silencedUntil = Math.max(d.silencedUntil, now + eff);
 		} else {
-			stun(e, ticks);
+			stun(e, eff);
 		}
 		if (e.level() instanceof ServerLevel sl) {
 			PlayerTechniques.fx(sl, FxPayload.SILENCE, e.getX(), e.getY(1.0), e.getZ());
@@ -862,9 +1286,13 @@ public final class InnateTechniques {
 	}
 
 	public static void blind(LivingEntity e, int ticks) {
+		int eff = pvpCcTicks(e, com.sorcerersandcurses.logic.CrowdControlLogic.CAT_SILENCE, ticks, serverTick(e));
+		if (eff <= 0) {
+			return;
+		}
 		TechIndicators.hit(e);
-		e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, true));
-		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 0, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, eff, 0, false, true));
+		e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, eff, 0, false, true));
 	}
 
 	static List<LivingEntity> around(List<LivingEntity> out, ServerLevel level, double x, double y, double z, double r) {
@@ -873,7 +1301,6 @@ public final class InnateTechniques {
 		return out;
 	}
 
-	/** Hostis numa esfera (filtra a caixa por distância ao quadrado, sem raiz). */
 	public static List<LivingEntity> hostilesAround(List<LivingEntity> out, ServerPlayer p, double x, double y, double z, double r) {
 		around(out, p.serverLevel(), x, y, z, r);
 		double r2 = r * r;
@@ -890,7 +1317,6 @@ public final class InnateTechniques {
 		return out;
 	}
 
-	/** Hostis num cone à frente do olhar ({@code minDot} = cosseno do meio ângulo). */
 	public static List<LivingEntity> cone(List<LivingEntity> out, ServerPlayer p, double range, double minDot) {
 		Vec3 eye = p.getEyePosition();
 		Vec3 look = p.getLookAngle();
@@ -909,7 +1335,6 @@ public final class InnateTechniques {
 				continue;
 			}
 			double dot = dx * look.x + dy * look.y + dz * look.z;
-			// dentro do cone: dot ≥ minDot × |d| (comparado ao quadrado, sem raiz); muito perto sempre conta
 			if (dist2 < 2.25 || (dot > 0 && dot * dot >= minDot * minDot * dist2)) {
 				out.set(n++, e);
 			}
@@ -924,7 +1349,6 @@ public final class InnateTechniques {
 		}
 	}
 
-	/** Primeiro ser vivo na mira (parado por blocos). */
 	public static LivingEntity rayTarget(ServerPlayer p, double range) {
 		Vec3 eye = p.getEyePosition();
 		Vec3 look = p.getLookAngle();
@@ -938,8 +1362,11 @@ public final class InnateTechniques {
 		return hit != null && hit.getEntity() instanceof LivingEntity le ? le : null;
 	}
 
-	/** Ponto mirado no chão (bloco atingido ou o fim do alcance). */
 	static Vec3 aimPoint(ServerPlayer p, double range) {
+		LivingEntity hit = rayTarget(p, range);
+		if (hit != null) {
+			return hit.position();
+		}
 		Vec3 eye = p.getEyePosition();
 		Vec3 look = p.getLookAngle();
 		Vec3 end = eye.add(look.x * range, look.y * range, look.z * range);
@@ -958,10 +1385,6 @@ public final class InnateTechniques {
 		PlayerTechniques.fx(level, kind, p.getX() + look.x * dist, p.getEyeY() - 0.3 + look.y * dist, p.getZ() + look.z * dist);
 	}
 
-	private static void fxLine(ServerLevel level, byte kind, ServerPlayer p, LivingEntity target) {
-		PlayerTechniques.fx(level, kind, target.getX(), target.getY(0.5), target.getZ());
-	}
-
 	static void refuse(ServerPlayer p, String key) {
 		p.displayClientMessage(Component.translatable(key), true);
 	}
@@ -969,9 +1392,5 @@ public final class InnateTechniques {
 	public static void clear() {
 		SCRATCH.clear();
 		SCRATCH2.clear();
-		DECOYS.clear();
-		MOBS.clear();
-		sharing = false;
-		ElementTechniques.clear();
 	}
 }

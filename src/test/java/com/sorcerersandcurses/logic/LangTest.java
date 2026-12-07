@@ -53,7 +53,18 @@ class LangTest {
 			String k = Origins.originLangKey(Origins.AWAKENED_CURSE, o);
 			assertTrue(pt.contains(k) && pt.contains(k + ".desc") && pt.contains(k + ".passive"), k);
 		}
-		for (String k : new String[] {"screen.sorcerers.origin.pool", "hud.sorcerers.xp_gain", "entity.sorcerers.training_dummy",
+		for (int v = 0; v < Origins.VESSEL_ORIGIN_COUNT; v++) {
+			String k = Origins.originLangKey(Origins.VESSEL, v);
+			assertTrue(pt.contains(k) && pt.contains(k + ".desc") && pt.contains(k + ".passive"), k);
+		}
+		for (int c = 1; c < Origins.CLAN_COUNT; c++) {
+			assertTrue(pt.contains("clan.sorcerers." + Origins.CLAN_KEYS[c] + ".passive"), Origins.CLAN_KEYS[c]);
+		}
+		for (String k : new String[] {"screen.sorcerers.origin.pool", "screen.sorcerers.origin.vessel_origin",
+				"screen.sorcerers.path.sub_tech_tree_pts",
+				"technique_tree.sorcerers.passive_2", "technique_tree.sorcerers.passive_2.desc",
+				"technique_tree.sorcerers.passive_3", "technique_tree.sorcerers.passive_3.desc",
+				"hud.sorcerers.xp_gain", "entity.sorcerers.training_dummy",
 				"item.sorcerers.training_dummy_spawn_egg", "screen.sorcerers.dummy.last", "screen.sorcerers.dummy.max",
 				"screen.sorcerers.dummy.total", "screen.sorcerers.dummy.dps", "message.sorcerers.story_blocked_curse",
 				"message.sorcerers.story_available", "message.sorcerers.dummy_spawned"}) {

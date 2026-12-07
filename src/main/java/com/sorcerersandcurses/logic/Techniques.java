@@ -13,16 +13,16 @@ public final class Techniques {
 	public static final int DODGE = 2;
 	public static final int DIVERGENT_FIST = 3;
 	/**
-	 * Técnicas inatas: 13 famílias × 5 habilidades (3 base + extensão de maestria IV + extensão de
-	 * maestria V com Grau 2). O id é INNATE_BASE + família × 5 + habilidade. A maestria é da família:
-	 * fica guardada no id da primeira habilidade.
+	 * Técnicas inatas: 11 famílias canônicas × 6 habilidades (e 3 passivas na árvore).
+	 * O id é INNATE_BASE + família × 6 + habilidade.
 	 */
 	public static final int INNATE_BASE = 4;
-	public static final int ABILITIES_PER_INNATE = 5;
+	public static final int ABILITIES_PER_INNATE = 6;
+	public static final int PASSIVES_PER_INNATE = 3;
 	public static final int BASE_ABILITIES = 3;
 	/** Fundamentos (Reforço, Pulso, Esquiva, Punho Divergente): índices 0 a 3. */
 	public static final int FUNDAMENTAL_COUNT = 4;
-	/** Fim exclusivo das técnicas inatas (79). */
+	/** Fim exclusivo das técnicas inatas (70). */
 	public static final int INNATE_END = INNATE_BASE + Origins.INNATE_COUNT * ABILITIES_PER_INNATE;
 	/** Habilidades de Topo (Fase 6 + 10): Barreira Simples nos slots; Reversa e Domínio em teclas dedicadas. */
 	public static final int SIMPLE_DOMAIN = INNATE_END;
@@ -40,41 +40,35 @@ public final class Techniques {
 	public static final int SKILL_ART_COUNT = 7;
 	public static final int COUNT = SKILL_ART_BASE + SKILL_ART_COUNT;
 	/** Slot vazio. */
-	public static final byte NONE = -1;
+	public static final short NONE = -1;
 	public static final int SLOT_COUNT = 4;
+	public static final int BAR_COUNT = 2;
+	public static final int TOTAL_SLOTS = SLOT_COUNT * BAR_COUNT;
 
-	/** Chaves usadas em comandos e arquivos de idioma. Nunca reordene: o índice é o formato salvo. */
+	/** Chaves usadas em comandos e arquivos de idioma (80 técnicas). */
 	public static final String[] KEYS = {"reinforce", "pulse", "dodge", "divergent_fist",
-			// Fios Cinzentos (Shiraito)
-			"thread_bind", "thread_trap", "thread_pull", "thread_share", "thread_cocoon",
-			// Chama Votiva (Hibana)
-			"votive_candle", "flame_circle", "votive_breath", "procession", "pyre",
-			// Sementes de Ferro (Kurogane)
-			"iron_seed", "iron_bloom", "iron_fist", "iron_thorns", "iron_forest",
-			// Sino Fúnebre (Narukami)
-			"funeral_toll", "echo", "dirge", "double_toll", "judgment_bell",
-			// Espelho Partido (sem clã, rara)
-			"mirror_reflect", "mirror_clone", "mirror_counter", "mirror_shatter", "mirror_gallery",
-			// Maré de Cinzas (sem clã, rara)
-			"ash_step", "ash_cloud", "ash_blades", "ash_wave", "ash_storm",
-			// Vento Uivante (origem Tufão)
-			"gale_burst", "updraft", "wind_blade", "vortex", "storm_eye",
-			// Trovão Carmesim (origem Trovão)
-			"spark", "chain_arc", "flash_step", "lightning_rod", "thunderhead",
-			// Geada Perpétua (origem Geada)
-			"ice_shard", "frost_armor", "frozen_ground", "frost_shatter", "glacial_age",
-			// Pedra Ancestral (origem Terremoto)
-			"stone_pillar", "quake", "stone_skin", "fissure", "mountain_fall",
-			// Raízes Famintas (origem Floresta)
-			"sap_drain", "thorn_field", "leaf_cocoon", "strangle", "ancestral_tree",
-			// Forma Mutável (Maldição da Humanidade)
-			"blade_arm", "deforming_touch", "flesh_copy", "absorbing_body", "soul_burst",
-			// Troca (sem clã, rara)
-			"swap", "swap_stone", "cross_swap", "feint", "exchange_wheel",
-			// Miasma Venenoso (maldição de Doença)
-			"toxic_spit", "miasma_cloud", "acid_blood", "venom_burst", "putrid_swamp",
-			// Febre Contagiosa (maldição de Doença)
-			"fever_touch", "contagion", "delirium", "rot", "epidemic",
+			// 0: Fala Amaldiçoada (Inumaki)
+			"cs_halt", "cs_blast", "cs_plummet", "cs_twist", "cs_sleep", "cs_die",
+			// 1: Projeção (Zenin)
+			"proj_trace", "proj_freeze", "proj_blitz", "proj_ricochet", "proj_overdrive", "proj_mach",
+			// 2: Ilimitado (Gojo)
+			"lim_blue", "lim_infinity", "lim_warp", "lim_red", "lim_max_blue", "lim_purple",
+			// 3: Manipulação de Sangue (Kamo)
+			"bm_convergence", "bm_piercing", "bm_scale", "bm_slicing", "bm_binding", "bm_supernova",
+			// 4: Boneco de Palha (Nobara)
+			"sd_nail", "sd_volley", "sd_hairpin", "sd_trap_nails", "sd_resonance", "sd_grand_resonance",
+			// 5: Santuário (Sukuna)
+			"sh_dismantle", "sh_cleave", "sh_spiderweb", "sh_net", "sh_rush", "sh_fuga",
+			// 6: Proporção (Nanami)
+			"rat_strike", "rat_mark", "rat_collapse", "rat_dash", "rat_guard_break", "rat_overtime_cleave",
+			// 7: Construção (Mai)
+			"con_shot", "con_barricade", "con_hidden_round", "con_blade", "con_caltrops", "con_piercer",
+			// 8: Boogie Woogie (Todo)
+			"bw_clap", "bw_stone", "bw_feint", "bw_cross", "bw_combo", "bw_vibraslap",
+			// 9: Chamas da Calamidade (Jogo)
+			"df_ember", "df_eruption", "df_geyser", "df_flame_wall", "df_pyre", "df_meteor",
+			// 10: Plantas da Calamidade (Hanami)
+			"dp_roots", "dp_seeds", "dp_flower_field", "dp_wooden_ball", "dp_wooden_wall", "dp_solar_beam",
 			// Habilidades de Topo (Fase 6 + 10)
 			"simple_domain", "reverse_technique", "domain_expansion",
 			// Habilidades ativas das Árvores (Auras, Foco, Controle)
@@ -85,63 +79,73 @@ public final class Techniques {
 
 	/** Custo base em centésimos de EA (antes do Controle e da maestria). */
 	private static final int[] BASE_COST = {0, 800, 0, 1500,
-			1200, 1800, 1500, 2000, 4000,
-			1200, 2000, 1500, 2500, 4000,
-			1000, 1500, 2000, 2500, 4000,
-			1500, 1200, 2000, 2500, 4000,
-			1200, 1800, 1500, 2500, 4000,
-			1200, 2000, 1500, 2500, 4000,
-			1200, 1000, 1500, 2500, 4000,
-			1000, 1800, 1200, 2200, 4000,
-			1000, 1800, 2000, 2500, 4000,
-			1400, 1800, 1800, 2500, 4000,
-			1200, 2000, 1800, 2500, 4000,
-			500, 1200, 2500, 2000, 4000,
-			800, 600, 1500, 1500, 4000,
-			1000, 1800, 1500, 2500, 4000,
-			1000, 1500, 1500, 2200, 4000,
+			// 0: Fala Amaldiçoada
+			1000, 1400, 1600, 2000, 2200, 3800,
+			// 1: Projeção
+			1000, 1400, 1600, 2000, 2400, 3800,
+			// 2: Ilimitado
+			1200, 1500, 1600, 2400, 3200, 4500,
+			// 3: Manipulação de Sangue
+			1000, 1600, 1800, 2000, 2200, 3600,
+			// 4: Boneco de Palha
+			900, 1400, 1600, 1800, 2600, 3800,
+			// 5: Santuário
+			1000, 1500, 1800, 2400, 2600, 4200,
+			// 6: Proporção
+			900, 1200, 1800, 1600, 2200, 3500,
+			// 7: Construção
+			900, 1400, 1600, 1800, 2000, 3600,
+			// 8: Boogie Woogie
+			900, 1000, 1400, 1800, 2200, 3500,
+			// 9: Chamas da Calamidade
+			1000, 1600, 1800, 2000, 2600, 4200,
+			// 10: Plantas da Calamidade
+			1100, 1500, 1800, 2200, 2400, 4000,
 			// Barreira Simples (20 EA), Técnica Reversa (custo dinâmico por cura), Domínio (50 EA)
 			2000, 1000, 5000,
-			// Ativas das Árvores: Impacto Sísmico, Avanço Rompedor, Punho Vampírico, Passo Fantasma, Rajada, Contra-Golpe, Varredura
+			// Ativas das Árvores
 			1200, 1400, 1800, 1000, 1400, 1200, 1000};
 	/** Recarga base em ticks. */
 	private static final int[] BASE_COOLDOWN = {0, 12, 30, 100,
-			60, 160, 120, 400, 600,
-			40, 200, 100, 360, 600,
-			40, 120, 300, 400, 600,
-			120, 80, 300, 360, 600,
-			160, 240, 120, 300, 600,
-			80, 240, 100, 300, 600,
-			100, 120, 80, 360, 600,
-			50, 160, 100, 300, 600,
-			50, 300, 240, 300, 600,
-			120, 200, 400, 300, 600,
-			80, 260, 400, 240, 600,
-			20, 80, 400, 300, 600,
-			40, 30, 160, 300, 600,
-			40, 200, 320, 300, 600,
-			60, 160, 240, 280, 600,
+			// 0: Fala Amaldiçoada
+			60, 100, 120, 180, 240, 540,
+			// 1: Projeção
+			50, 140, 100, 160, 260, 520,
+			// 2: Ilimitado
+			80, 180, 100, 160, 320, 600,
+			// 3: Manipulação de Sangue
+			50, 120, 260, 140, 200, 480,
+			// 4: Boneco de Palha
+			30, 100, 120, 180, 260, 520,
+			// 5: Santuário
+			40, 90, 140, 200, 220, 580,
+			// 6: Proporção
+			40, 90, 160, 110, 200, 480,
+			// 7: Construção
+			35, 160, 120, 160, 200, 500,
+			// 8: Boogie Woogie
+			40, 40, 120, 160, 220, 480,
+			// 9: Chamas da Calamidade
+			45, 130, 160, 220, 280, 600,
+			// 10: Plantas da Calamidade
+			70, 110, 200, 160, 240, 560,
 			// Barreira Simples (12 s), Técnica Reversa (sem recarga fixa), Domínio (5 min = 6000 ticks)
 			240, 10, 6000,
-			// Ativas das Árvores: 6 s, 7 s, 9 s, 5 s, 6 s, 8 s, 8 s
+			// Ativas das Árvores
 			120, 140, 180, 100, 120, 160, 160};
 	/** XP de maestria por acerto útil (alvo hostil). */
 	private static final int[] XP_PER_HIT = {1, 5, 10, 12,
-			8, 8, 8, 10, 12,
-			6, 4, 8, 6, 12,
-			6, 10, 4, 6, 12,
-			8, 8, 3, 10, 12,
-			10, 10, 12, 10, 12,
-			8, 4, 8, 8, 4,
-			8, 6, 8, 6, 10,
-			8, 8, 8, 10, 6,
-			8, 8, 4, 10, 12,
-			8, 8, 6, 10, 12,
-			8, 4, 6, 10, 6,
-			3, 8, 6, 10, 12,
-			10, 8, 10, 10, 12,
-			6, 4, 6, 10, 6,
-			8, 8, 8, 10, 12,
+			8, 8, 9, 10, 10, 14,
+			8, 9, 8, 10, 10, 14,
+			8, 8, 8, 10, 12, 16,
+			6, 10, 8, 10, 10, 14,
+			6, 8, 10, 8, 12, 14,
+			7, 9, 10, 10, 10, 16,
+			8, 8, 10, 8, 10, 14,
+			6, 8, 9, 10, 9, 14,
+			8, 8, 8, 10, 10, 14,
+			7, 9, 10, 8, 12, 16,
+			8, 9, 8, 10, 9, 15,
 			// Maestria das habilidades de topo (ganha ao usar com sucesso)
 			20, 10, 40,
 			// Maestria das ativas das Árvores
@@ -150,9 +154,17 @@ public final class Techniques {
 	private static final boolean[] CONTROL = new boolean[COUNT];
 
 	static {
-		for (String key : new String[] {"thread_bind", "thread_trap", "thread_cocoon", "funeral_toll", "echo",
-				"double_toll", "judgment_bell", "ash_cloud", "gale_burst", "vortex", "spark", "frozen_ground", "glacial_age",
-				"quake", "fissure", "strangle", "cross_swap", "delirium", "simple_domain"}) {
+		for (String key : new String[] {
+				"cs_halt", "cs_sleep", "cs_die",
+				"proj_freeze",
+				"lim_blue", "lim_max_blue",
+				"bm_binding",
+				"sd_trap_nails",
+				"bw_clap", "bw_cross",
+				"df_flame_wall",
+				"dp_roots", "dp_flower_field", "dp_wooden_wall",
+				"simple_domain"
+		}) {
 			for (int i = 0; i < KEYS.length; i++) {
 				if (KEYS[i].equals(key)) {
 					CONTROL[i] = true;
@@ -314,7 +326,7 @@ public final class Techniques {
 		if (isSkillArt(tech)) {
 			return SkillTree.hasActiveTech(d, tech);
 		}
-		return innateUnlocked(d.innate, d.grade, d.masteryXp[masteryRoot(tech)], tech);
+		return family(tech) == d.innate && TechniqueTree.hasAbility(d, abilityIndex(tech));
 	}
 
 	/** Habilidades de Topo (Barreira Simples, Técnica Reversa, Expansão de Domínio). */
@@ -357,7 +369,7 @@ public final class Techniques {
 		return isInnate(tech) ? (tech - INNATE_BASE) / ABILITIES_PER_INNATE : -1;
 	}
 
-	/** Habilidade dentro da família: 0 a 2 base, 3 extensão IV, 4 extensão V. */
+	/** Habilidade dentro da família: 0 a 5 (0..2 base, 3 extensão IV, 4..5 extensão V). */
 	public static int abilityIndex(int tech) {
 		return isInnate(tech) ? (tech - INNATE_BASE) % ABILITIES_PER_INNATE : -1;
 	}
@@ -376,21 +388,28 @@ public final class Techniques {
 	}
 
 	/**
-	 * Descoberta progressiva pela maestria geral da técnica (a da família): habilidade 1 no nível I,
-	 * 2 no II, 3 no III, extensão no IV e extensão final no V com Grau 2 ou mais.
-	 * Mesma regra no cliente e no servidor.
+	 * Descoberta progressiva pela maestria geral da técnica (a da família): habilidade 0 no nível I,
+	 * 1 no II, 2 no III, 3 no IV e 4..5 no V com Grau 2 ou mais (substituída por TechniqueTree na Etapa 2).
 	 */
 	public static boolean innateUnlocked(int innate, int grade, int rootMasteryXp, int tech) {
 		if (!isInnate(tech) || family(tech) != innate) {
 			return false;
 		}
 		return masteryLevel(rootMasteryXp) >= unlockLevel(abilityIndex(tech))
-				&& (abilityIndex(tech) < ABILITIES_PER_INNATE - 1 || grade >= Grade.GRADE_2);
+				&& (abilityIndex(tech) < ABILITIES_PER_INNATE - 2 || grade >= Grade.GRADE_2);
 	}
 
-	/** Nível de maestria geral em que a habilidade {@code ability} (0 a 4) é descoberta. */
+	/** Nível de maestria geral em que a habilidade {@code ability} (0 a 5) é descoberta. */
 	public static int unlockLevel(int ability) {
-		return ability + 1;
+		return Math.min(MAX_MASTERY, ability + 1);
+	}
+
+	/** Técnica visível no slot {@code visibleIndex} (0..3) da barra ativa ({@code d.activeBar}). */
+	public static short slotAt(SorcererData d, int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= SLOT_COUNT) {
+			return NONE;
+		}
+		return d.slots[(d.activeBar & 1) * SLOT_COUNT + visibleIndex];
 	}
 
 	/**
@@ -398,7 +417,7 @@ public final class Techniques {
 	 * e põe as já descobertas da nova nos slots vazios, em ordem.
 	 */
 	public static void replaceInnateSlots(SorcererData d, int oldInnate) {
-		for (int s = 0; s < SLOT_COUNT; s++) {
+		for (int s = 0; s < TOTAL_SLOTS; s++) {
 			if (isInnate(d.slots[s]) && (family(d.slots[s]) == oldInnate || family(d.slots[s]) != d.innate)) {
 				d.slots[s] = NONE;
 			}
@@ -413,12 +432,12 @@ public final class Techniques {
 				continue;
 			}
 			boolean slotted = false;
-			for (int s = 0; s < SLOT_COUNT; s++) {
+			for (int s = 0; s < TOTAL_SLOTS; s++) {
 				slotted |= d.slots[s] == tech;
 			}
-			for (int s = 0; s < SLOT_COUNT && !slotted; s++) {
+			for (int s = 0; s < TOTAL_SLOTS && !slotted; s++) {
 				if (d.slots[s] == NONE) {
-					d.slots[s] = (byte) tech;
+					d.slots[s] = (short) tech;
 					slotted = true;
 				}
 			}
@@ -426,9 +445,9 @@ public final class Techniques {
 		d.techDirty = true;
 	}
 
-	/** Montagem dos slots: só técnicas conhecidas; a mesma técnica não fica em dois slots. */
+	/** Montagem dos slots (0..TOTAL_SLOTS-1): só técnicas conhecidas; a mesma técnica não fica em dois slots. */
 	public static boolean setSlot(SorcererData d, int slot, int tech) {
-		if (slot < 0 || slot >= SLOT_COUNT) {
+		if (slot < 0 || slot >= TOTAL_SLOTS) {
 			return false;
 		}
 		if (tech == NONE) {
@@ -436,16 +455,16 @@ public final class Techniques {
 			d.techDirty = true;
 			return true;
 		}
-		// Reforço, esquiva, Técnica Reversa (H) e Expansão de Domínio (B) têm teclas próprias.
+		// Reforço, esquiva, Técnica Reversa (F) e Expansão de Domínio (B) têm teclas próprias.
 		if (!knows(d, tech) || tech == REINFORCE || tech == DODGE || tech == REVERSE_TECHNIQUE || tech == DOMAIN_EXPANSION) {
 			return false;
 		}
-		for (int s = 0; s < SLOT_COUNT; s++) {
+		for (int s = 0; s < TOTAL_SLOTS; s++) {
 			if (d.slots[s] == tech) {
 				d.slots[s] = d.slots[slot];
 			}
 		}
-		d.slots[slot] = (byte) tech;
+		d.slots[slot] = (short) tech;
 		d.techDirty = true;
 		return true;
 	}
@@ -501,9 +520,16 @@ public final class Techniques {
 		return sorcererClass == Origins.BARRIER && isControl(tech) ? c * Origins.BARRIER_CONTROL_COST_PERCENT / 100 : c;
 	}
 
-	/** Custo final: base com descontos × escala de dano (TechniqueDamage.costScale) × Voto (Último Fôlego). */
+	/** Custo final: para inatas usa árvore da técnica (Passiva II); para demais, maestria I–V. */
 	public static int cost(SorcererData d, int tech) {
+		if (isInnate(tech)) {
+			return Math.round(cost(tech, d.costReductionBp, 1, d.sorcererClass)
+					* Origins.clanCostMultiplier(d)
+					* TechniqueTree.innateCostMultiplier(d)
+					* TechniqueDamage.costScale(d, tech) * BindingVows.costMultiplier(d));
+		}
 		return Math.round(cost(tech, d.costReductionBp, masteryLevel(d, tech), d.sorcererClass)
+				* Origins.clanCostMultiplier(d)
 				* TechniqueDamage.costScale(d, tech) * BindingVows.costMultiplier(d));
 	}
 
@@ -513,9 +539,11 @@ public final class Techniques {
 		return level >= MAX_MASTERY ? c * 4 / 5 : c;
 	}
 
-	/** Recarga com a árvore de classe (−% de recarga). */
+	/** Recarga com Passiva II da árvore (inatas), maestria V (demais) e árvore de classe. */
 	public static int cooldown(SorcererData d, int tech) {
-		int c = cooldown(tech, masteryLevel(d, tech));
+		int c = isInnate(tech)
+				? Math.round(BASE_COOLDOWN[tech] * TechniqueTree.innateCooldownMultiplier(d))
+				: cooldown(tech, masteryLevel(d, tech));
 		float cut = Math.min(0.5f, d.classBonus[ClassTree.COOLDOWN]);
 		return cut > 0f ? Math.round(c * (1f - cut)) : c;
 	}
@@ -549,16 +577,24 @@ public final class Techniques {
 	}
 
 	/**
-	 * Soma XP de maestria. Só acertos em alvos hostis chamam isto.
+	 * Soma XP de maestria (fundamentos/topo: 1..5) ou de Nível de Técnica (inatas: 1..16).
 	 * @return o novo nível, se subiu; 0 se não subiu
 	 */
 	public static int addMasteryXp(SorcererData d, int tech, int amount) {
-		tech = masteryRoot(tech);
-		int before = masteryLevel(d.masteryXp[tech]);
-		long xp = (long) d.masteryXp[tech] + amount;
-		d.masteryXp[tech] = (int) Math.min(xp, Integer.MAX_VALUE);
+		int root = masteryRoot(tech);
+		if (isInnate(tech)) {
+			int before = TechniqueTree.level(d.masteryXp[root]);
+			long xp = (long) d.masteryXp[root] + amount;
+			d.masteryXp[root] = (int) Math.min(xp, Integer.MAX_VALUE);
+			d.techDirty = true;
+			int after = TechniqueTree.level(d.masteryXp[root]);
+			return after > before ? after : 0;
+		}
+		int before = masteryLevel(d.masteryXp[root]);
+		long xp = (long) d.masteryXp[root] + amount;
+		d.masteryXp[root] = (int) Math.min(xp, Integer.MAX_VALUE);
 		d.techDirty = true;
-		int after = masteryLevel(d.masteryXp[tech]);
+		int after = masteryLevel(d.masteryXp[root]);
 		return after > before ? after : 0;
 	}
 

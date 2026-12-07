@@ -42,11 +42,19 @@ public final class RpgBannerHud implements HudRenderCallback {
 			}
 			case BannerPayload.MASTERY_UP -> {
 				accent = 0xFF7AD7F0;
-				title = Component.translatable("banner.sorcerers.mastery_up.title");
-				String techKey = Techniques.valid(p.arg1()) ? Techniques.KEYS[p.arg1()] : "pulse";
-				int lvl = Math.max(1, Math.min(Techniques.ROMAN.length, p.arg2()));
-				subtitle = Component.translatable("banner.sorcerers.mastery_up.sub",
-						Component.translatable("technique.sorcerers." + techKey), Techniques.ROMAN[lvl - 1]);
+				if (Techniques.isInnate(p.arg1())) {
+					title = Component.translatable("banner.sorcerers.tech_level_up.title");
+					int fam = Techniques.family(p.arg1());
+					subtitle = Component.translatable("banner.sorcerers.tech_level_up.sub",
+							Component.translatable("innate.sorcerers." + com.sorcerersandcurses.logic.Origins.innateKey(fam)),
+							Math.max(1, p.arg2()));
+				} else {
+					title = Component.translatable("banner.sorcerers.mastery_up.title");
+					String techKey = Techniques.valid(p.arg1()) ? Techniques.KEYS[p.arg1()] : "pulse";
+					int lvl = Math.max(1, Math.min(Techniques.ROMAN.length, p.arg2()));
+					subtitle = Component.translatable("banner.sorcerers.mastery_up.sub",
+							Component.translatable("technique.sorcerers." + techKey), Techniques.ROMAN[lvl - 1]);
+				}
 			}
 			case BannerPayload.FAME_UP -> {
 				int r = Math.max(0, Math.min(Fame.RANK_COUNT - 1, p.arg1()));

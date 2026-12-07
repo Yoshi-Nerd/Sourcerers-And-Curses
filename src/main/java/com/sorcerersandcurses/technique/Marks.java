@@ -149,6 +149,11 @@ public final class Marks {
 				continue;
 			}
 			byte kind = KIND[i];
+			// Calor (Chamas da Calamidade) apaga na água ou na chuva: contra-jogo.
+			if (kind == FEVER && target.isInWaterOrRain()) {
+				removeAt(i--);
+				continue;
+			}
 			if (now >= DUE[i]) {
 				int stacks = STACKS[i];
 				float power = POWER[i];
@@ -165,6 +170,19 @@ public final class Marks {
 				}
 			}
 		}
+	}
+
+	/** Purificação (Técnica Reversa): tira Eco, Azul, Calor, Semente e Sangramento do alvo, de qualquer dono. */
+	public static boolean cleanse(LivingEntity target) {
+		boolean removed = false;
+		for (int i = 0; i < count; i++) {
+			byte k = KIND[i];
+			if (TARGET[i] == target && (k == ECHO || k == LINK || k == FEVER || k == SEED || k == TOXIN || k == CANDLE || k == ROD)) {
+				removeAt(i--);
+				removed = true;
+			}
+		}
+		return removed;
 	}
 
 	/** Remove todas as marcas de um tipo de um dono (ex.: Pira detona todas as velas). */

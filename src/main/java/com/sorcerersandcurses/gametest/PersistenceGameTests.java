@@ -37,7 +37,7 @@ public final class PersistenceGameTests implements FabricGameTest {
 		d.sorcererClass = Origins.COMBAT;
 		d.classLevel = 10;
 		d.treeRanks[0] = 2;
-		d.slots[2] = (byte) Techniques.innateTech(d.innate, 0);
+		d.slots[2] = (short) Techniques.innateTech(d.innate, 0);
 		d.masteryXp[Techniques.masteryRoot(Techniques.innateTech(d.innate, 0))] = 999;
 		byte innate = d.innate;
 		ServerPlayer np = p.server.getPlayerList().respawn(p, false, Entity.RemovalReason.KILLED);
@@ -61,11 +61,11 @@ public final class PersistenceGameTests implements FabricGameTest {
 	public void originChoiceIsPermanent(GameTestHelper helper) {
 		ServerPlayer p = helper.makeMockServerPlayerInLevel();
 		SorcererData d = SorcererAttachments.get(p);
-		check(OriginRules.handleAction(p, d, ActionPayload.CREATE_ORIGIN, Origins.HUMAN, (int) Origins.HIBANA), "primeira escolha");
+		check(OriginRules.handleAction(p, d, ActionPayload.CREATE_ORIGIN, Origins.HUMAN, (int) Origins.GOJO), "primeira escolha");
 		check(!d.hasFlag(StoryFlags.CE_UNLOCKED), "energia ainda não desperta");
 		int[] attrs = d.attributes.clone();
 		OriginRules.handleAction(p, d, ActionPayload.CREATE_ORIGIN, Origins.AWAKENED_CURSE, (int) Origins.DISEASE_TYPE);
-		check(d.race == Origins.HUMAN && d.clan == Origins.HIBANA, "segunda escolha recusada");
+		check(d.race == Origins.HUMAN && d.clan == Origins.GOJO, "segunda escolha recusada");
 		check(java.util.Arrays.equals(attrs, d.attributes), "atributos intactos");
 		p.server.getPlayerList().remove(p);
 		helper.succeed();

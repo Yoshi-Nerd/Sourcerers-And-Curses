@@ -53,7 +53,56 @@ public final class InnateFx {
 	private static final DustParticleOptions RCT_WHITE = new DustParticleOptions(new Vector3f(0.95f, 1.0f, 0.88f), 1.35f);
 	private static final DustParticleOptions VOW_RED = new DustParticleOptions(new Vector3f(0.90f, 0.12f, 0.28f), 1.3f);
 
+	// Círculos de aviso que se fecham (Erupção, Meteoro, Raízes): pool fixo, sem alocar por tick.
+	private static final int WARN_CAP = 8;
+	private static final double[] WX = new double[WARN_CAP];
+	private static final double[] WY = new double[WARN_CAP];
+	private static final double[] WZ = new double[WARN_CAP];
+	private static final float[] WR = new float[WARN_CAP];
+	private static final int[] WLEFT = new int[WARN_CAP];
+	private static final int[] WTOTAL = new int[WARN_CAP];
+	private static final ParticleOptions[] WTYPE = new ParticleOptions[WARN_CAP];
+	private static final DustParticleOptions WARN_ORANGE = new DustParticleOptions(new Vector3f(1f, 0.42f, 0.1f), 1.0f);
+	private static final DustParticleOptions WARN_PURPLE = new DustParticleOptions(new Vector3f(0.7f, 0.3f, 1f), 1.2f);
+	private static final DustParticleOptions WARN_GREEN = new DustParticleOptions(new Vector3f(0.4f, 0.9f, 0.3f), 1.0f);
+	private static int warnNext;
+
 	private InnateFx() {}
+
+	public static void init() {
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> tickWarnings(mc));
+	}
+
+	private static void addWarning(double x, double y, double z, float radius, int ticks, ParticleOptions type) {
+		int i = warnNext;
+		warnNext = (warnNext + 1) % WARN_CAP;
+		WX[i] = x;
+		WY[i] = y + 0.12;
+		WZ[i] = z;
+		WR[i] = radius;
+		WLEFT[i] = ticks;
+		WTOTAL[i] = ticks;
+		WTYPE[i] = type;
+	}
+
+	/** Borda externa fixa (a cada 2 ticks) e anel interno que encolhe até o centro quando o golpe cai. */
+	private static void tickWarnings(Minecraft mc) {
+		ClientLevel level = mc.level;
+		if (level == null) {
+			return;
+		}
+		for (int i = 0; i < WARN_CAP; i++) {
+			if (WLEFT[i] <= 0) {
+				continue;
+			}
+			WLEFT[i]--;
+			float k = WLEFT[i] / (float) WTOTAL[i];
+			if ((WLEFT[i] & 1) == 0) {
+				ring(level, WTYPE[i], WX[i], WY[i], WZ[i], WR[i], 14);
+			}
+			ring(level, WTYPE[i], WX[i], WY[i], WZ[i], WR[i] * k, 8);
+		}
+	}
 
 	public static void play(FxPayload p) {
 		ClientLevel level = Minecraft.getInstance().level;
@@ -65,6 +114,26 @@ public final class InnateFx {
 		double z = p.z();
 		RandomSource r = level.random;
 		switch (p.kind()) {
+			case FxPayload.WARN_FIRE -> {
+				addWarning(x, y, z, 4.0f, 15, WARN_ORANGE);
+				sound(level, x, y, z, SoundEvents.FIRECHARGE_USE, 0.7f, 0.8f);
+			}
+			case FxPayload.WARN_METEOR -> {
+				addWarning(x, y, z, 6.0f, 30, WARN_ORANGE);
+				sound(level, x, y, z, SoundEvents.BLAZE_AMBIENT, 1f, 0.5f);
+			}
+			case FxPayload.WARN_FUGA -> {
+				addWarning(x, y, z, 5.5f, 15, WARN_ORANGE);
+				sound(level, x, y, z, SoundEvents.BLAZE_SHOOT, 1f, 0.5f);
+			}
+			case FxPayload.WARN_PURPLE -> {
+				addWarning(x, y, z, 5.5f, 20, WARN_PURPLE);
+				sound(level, x, y, z, SoundEvents.BEACON_POWER_SELECT, 1f, 0.6f);
+			}
+			case FxPayload.WARN_ROOTS -> {
+				addWarning(x, y, z, 4.5f, 10, WARN_GREEN);
+				sound(level, x, y, z, SoundEvents.ROOTS_PLACE, 0.8f, 0.8f);
+			}
 			case FxPayload.THREAD -> {
 				burst(level, r, THREAD, x, y, z, 14, 0.6);
 				sound(level, x, y, z, SoundEvents.TRIPWIRE_ATTACH, 0.8f, 1.4f);

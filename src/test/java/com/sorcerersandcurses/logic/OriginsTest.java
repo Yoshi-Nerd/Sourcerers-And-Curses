@@ -13,16 +13,16 @@ class OriginsTest {
 
 	@Test
 	void clanGivesItsInnateAndChoiceIsPermanent() {
-		SorcererData d = created(Origins.HUMAN, Origins.KUROGANE);
-		assertEquals(Origins.IRON_SEEDS, d.innate);
+		SorcererData d = created(Origins.HUMAN, Origins.ZENIN);
+		assertEquals(Origins.PROJECTION, d.innate);
 		assertTrue(d.hasFlag(StoryFlags.ORIGIN_CHOSEN));
-		assertFalse(Origins.createOrigin(d, Origins.VESSEL, Origins.HIBANA, 0f, 0f));
+		assertFalse(Origins.createOrigin(d, Origins.VESSEL, Origins.GOJO, 0f, 0f));
 		assertEquals(Origins.HUMAN, d.race);
-		// As 3 habilidades base vão para os slots vazios.
+		// As habilidades descobertas vão para os slots vazios.
 		int inSlots = 0;
-		for (byte s : d.slots) {
+		for (short s : d.slots) {
 			if (Techniques.isInnate(s)) {
-				assertEquals(Origins.IRON_SEEDS, Techniques.family(s));
+				assertEquals(Origins.PROJECTION, Techniques.family(s));
 				inSlots++;
 			}
 		}
@@ -31,7 +31,7 @@ class OriginsTest {
 
 	@Test
 	void racesWithoutClanIgnoreIt() {
-		SorcererData restricted = created(Origins.RESTRICTED, Origins.NARUKAMI);
+		SorcererData restricted = created(Origins.RESTRICTED, Origins.KAMO);
 		assertEquals(Origins.CLAN_NONE, restricted.clan);
 		assertEquals(Origins.INNATE_NONE, restricted.innate);
 		assertEquals(new SorcererData().unspentPoints, restricted.unspentPoints, "Corpo Restringido não ganha os pontos de sem clã");
@@ -51,9 +51,8 @@ class OriginsTest {
 
 	@Test
 	void rollWeightsAndExclude() {
-		assertFalse(Origins.isRare(Origins.rollInnate(0.69f, 0.99f, Origins.INNATE_NONE)));
-		assertTrue(Origins.isRare(Origins.rollInnate(0.70f, 0f, Origins.INNATE_NONE)));
-		// Todas as comuns e raras são alcançáveis; as de origem e a da Humanidade nunca saem.
+		assertEquals(Origins.BOOGIE_WOOGIE, Origins.rollInnate(0.70f, 0f, Origins.INNATE_NONE), "única rara no pool humano é Boogie Woogie");
+		// Todas as sem clã comuns e raras são alcançáveis; as de clã e Santuário nunca saem.
 		boolean[] seen = new boolean[Origins.INNATE_COUNT];
 		for (int i = 0; i < 100; i++) {
 			seen[Origins.rollInnate(0.1f, i / 100f, Origins.INNATE_NONE)] = true;
@@ -62,21 +61,53 @@ class OriginsTest {
 		for (int i = 0; i < Origins.INNATE_COUNT; i++) {
 			assertEquals(Origins.rollable(i, Origins.POOL_HUMAN), seen[i], "família " + Origins.INNATE_KEYS[i]);
 		}
+		assertFalse(seen[Origins.SHRINE], "Santuário é exclusivo do Receptáculo do Sukuna");
 		// O Dado do Destino nunca repete a atual.
 		for (int i = 0; i < 100; i++) {
-			assertNotEquals(Origins.BROKEN_MIRROR, Origins.rollInnate(0.9f, i / 100f, Origins.BROKEN_MIRROR));
+			assertNotEquals(Origins.STRAW_DOLL, Origins.rollInnate(0.1f, i / 100f, Origins.STRAW_DOLL));
 		}
 	}
 
 	@Test
+	void vesselHasOnlyTwoOriginsAndExclusiveShrine() {
+		assertFalse(Origins.canHaveClan(Origins.VESSEL));
+		assertFalse(Origins.validOrigin(Origins.VESSEL, Origins.GOJO));
+		SorcererData special = created(Origins.VESSEL, Origins.VESSEL_SPECIAL_CURSE);
+		assertEquals(Origins.VESSEL_SPECIAL_CURSE, Origins.vesselOrigin(special));
+		assertNotEquals(Origins.SHRINE, special.innate);
+		assertEquals(new SorcererData().unspentPoints + Origins.CLANLESS_BONUS_POINTS, special.unspentPoints);
+		assertTrue(Origins.reroll(special, 0.1f, 0.5f), "Maldição Especial pode usar Dado do Destino");
+		assertNotEquals(Origins.SHRINE, special.innate);
+
+		SorcererData sukuna = created(Origins.VESSEL, Origins.VESSEL_SUKUNA);
+		assertTrue(Origins.isSukunaVessel(sukuna));
+		assertEquals(Origins.SHRINE, sukuna.innate);
+		assertEquals(new SorcererData().unspentPoints, sukuna.unspentPoints, "Sukuna começa com atributos fixos, sem +3");
+		assertFalse(Origins.reroll(sukuna, 0.1f, 0.5f), "Sukuna não troca de técnica no Dado");
+		assertEquals(Origins.SUKUNA_COST_SCALE, Origins.clanCostMultiplier(sukuna), 1e-6f);
+		assertEquals(1.22f, Origins.SUKUNA_VESSEL_SEAL_DAMAGE, 1e-6f);
+		assertEquals(250, Origins.overloadTicks(sukuna, 200));
+
+		// POOL_CURSE sorteia comuns (70%) e Calamidades como raras (30%), sem Boogie Woogie nem Santuário
+		boolean seenFlameOrPlant = false;
+		for (int i = 0; i < 100; i++) {
+			byte r = Origins.rollInnate(0.9f, i / 100f, Origins.INNATE_NONE, Origins.POOL_CURSE);
+			assertTrue(Origins.isElemental(r), "rara de POOL_CURSE deve ser Calamidade");
+			seenFlameOrPlant = true;
+		}
+		assertTrue(seenFlameOrPlant);
+		assertFalse(Origins.rollable(Origins.SHRINE, Origins.POOL_CURSE));
+	}
+
+	@Test
 	void rerollOnlyForClanless() {
-		SorcererData clan = created(Origins.HUMAN, Origins.HIBANA);
+		SorcererData clan = created(Origins.HUMAN, Origins.GOJO);
 		assertFalse(Origins.reroll(clan, 0f, 0f));
 		SorcererData free = created(Origins.HUMAN, Origins.CLAN_NONE);
 		byte before = free.innate;
 		assertTrue(Origins.reroll(free, 0f, 0f));
 		assertNotEquals(before, free.innate);
-		for (byte s : free.slots) {
+		for (short s : free.slots) {
 			if (Techniques.isInnate(s)) {
 				assertEquals(free.innate, Techniques.family(s), "slots da inata antiga são trocados");
 			}
@@ -117,7 +148,7 @@ class OriginsTest {
 		assertEquals(0, Origins.humanBonusPoints(9));
 		assertEquals(1, Origins.humanBonusPoints(10));
 		assertEquals(5, Origins.humanBonusPoints(59));
-		SorcererData d = created(Origins.HUMAN, Origins.KUROGANE);
+		SorcererData d = created(Origins.HUMAN, Origins.ZENIN);
 		int before = d.unspentPoints;
 		Progression.setLevel(d, 20);
 		int levelPoints = (20 - 1) * Progression.POINTS_PER_LEVEL;
@@ -141,12 +172,13 @@ class OriginsTest {
 		assertEquals(0, r.maxEnergy);
 		assertFalse(Origins.usesEnergy(r.race));
 
-		SorcererData v = created(Origins.VESSEL, Origins.HIBANA);
+		SorcererData v = created(Origins.VESSEL, Origins.VESSEL_SUKUNA);
 		v.setFlag(StoryFlags.CE_UNLOCKED, true);
 		EnergyLogic.recomputeDerived(v);
-		// RSV inicial 5 + 4 do Hibana, escalonamento 1,25, reserva ×1,25.
-		assertEquals(Math.round((100f + 18f * 9 * 1.25f) * 100f * 1.25f), v.maxEnergy, 1);
+		// RSV inicial 5 + 2 do Sukuna, escalonamento 1,25, reserva ×1,25.
+		assertEquals(Math.round((100f + 18f * 7 * 1.25f) * 100f * 1.25f), v.maxEnergy, 1);
 		assertEquals(300, Origins.overloadTicks(Origins.VESSEL, 200));
+		assertEquals(250, Origins.overloadTicks(v, 200));
 		assertEquals(200, Origins.overloadTicks(Origins.HUMAN, 200));
 	}
 
@@ -191,17 +223,41 @@ class OriginsTest {
 	}
 
 	@Test
-	void clanAndClassDurations() {
+	void clanAndClassDurationsAndMultipliers() {
 		SorcererData d = new SorcererData();
 		assertEquals(100, Origins.controlTicks(d, 100));
-		d.clan = Origins.SHIRAITO;
+		d.clan = Origins.INUMAKI;
 		assertEquals(110, Origins.controlTicks(d, 100));
+		assertEquals(110 + Origins.INUMAKI_SILENCE_BONUS, Origins.silenceTicks(d, 100));
 		d.sorcererClass = Origins.BARRIER;
 		assertEquals(132, Origins.controlTicks(d, 100));
 		d.specialization = 1;
 		assertEquals(198, Origins.rootTicks(d, 100));
-		d.clan = Origins.NARUKAMI;
-		assertEquals(120 + Origins.NARUKAMI_SILENCE_BONUS, Origins.silenceTicks(d, 100));
+
+		d.clan = Origins.GOJO;
+		assertEquals(Origins.GOJO_COST_SCALE, Origins.clanCostMultiplier(d), 1e-6f);
+		d.clan = Origins.KAMO;
+		assertEquals(Origins.KAMO_HEAL_MULT, Origins.clanHealMultiplier(d), 1e-6f);
+		d.clan = Origins.ZENIN;
+		assertEquals(Origins.ZENIN_DODGE_STAMINA, Origins.clanDodgeStaminaMultiplier(d), 1e-6f);
+	}
+
+	@Test
+	void legacySaveMigrationMapsClansAndInnates() {
+		assertEquals(Origins.INUMAKI, Origins.migrateLegacyClan((byte) 1));
+		assertEquals(Origins.GOJO, Origins.migrateLegacyClan((byte) 2));
+		assertEquals(Origins.ZENIN, Origins.migrateLegacyClan((byte) 3));
+		assertEquals(Origins.KAMO, Origins.migrateLegacyClan((byte) 4));
+		assertEquals(Origins.CLAN_NONE, Origins.migrateLegacyClan((byte) 0));
+
+		assertEquals(Origins.SHRINE, Origins.migrateLegacyInnate((byte) 0));
+		assertEquals(Origins.DISASTER_FLAMES, Origins.migrateLegacyInnate((byte) 1));
+		assertEquals(Origins.DISASTER_PLANTS, Origins.migrateLegacyInnate((byte) 2));
+		assertEquals(Origins.CURSED_SPEECH, Origins.migrateLegacyInnate((byte) 3));
+		assertEquals(Origins.CONSTRUCTION, Origins.migrateLegacyInnate((byte) 4));
+		assertEquals(Origins.BLOOD_MANIPULATION, Origins.migrateLegacyInnate((byte) 5));
+		assertEquals(Origins.BOOGIE_WOOGIE, Origins.migrateLegacyInnate((byte) 12));
+		assertEquals(Origins.INNATE_NONE, Origins.migrateLegacyInnate((byte) -1));
 	}
 
 	@Test
@@ -225,14 +281,14 @@ class OriginsTest {
 
 	@Test
 	void resetClearsEverything() {
-		SorcererData d = created(Origins.VESSEL, Origins.NARUKAMI);
+		SorcererData d = created(Origins.HUMAN, Origins.KAMO);
 		d.level = 50;
 		Origins.chooseClass(d, Origins.HEALER);
 		Origins.resetOrigin(d);
 		assertFalse(d.hasFlag(StoryFlags.ORIGIN_CHOSEN));
 		assertEquals(Origins.INNATE_NONE, d.innate);
 		assertEquals(Origins.CLASS_NONE, d.sorcererClass);
-		for (byte s : d.slots) {
+		for (short s : d.slots) {
 			assertFalse(Techniques.isInnate(s));
 		}
 	}

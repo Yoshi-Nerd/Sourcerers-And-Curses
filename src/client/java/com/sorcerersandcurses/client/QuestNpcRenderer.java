@@ -38,7 +38,11 @@ public final class QuestNpcRenderer extends HumanoidMobRenderer<QuestNpcEntity, 
 			SorcerersMod.id("textures/entity/npc_ijichi.png"),
 			SorcerersMod.id("textures/entity/npc_junpei.png"),
 			SorcerersMod.id("textures/entity/npc_kurogane.png"),
-			SorcerersMod.id("textures/entity/npc_nezumi.png")
+			SorcerersMod.id("textures/entity/npc_nezumi.png"),
+			SorcerersMod.id("textures/entity/npc_todo.png"),
+			SorcerersMod.id("textures/entity/npc_mai.png"),
+			SorcerersMod.id("textures/entity/npc_kamo.png"),
+			SorcerersMod.id("textures/entity/npc_miwa.png")
 	};
 	private static final Component QUEST_MARK = Component.literal("!");
 	private static final int MAIN_MARK_COLOR = 0xFFFFD43B; // Dourado = Missão Principal

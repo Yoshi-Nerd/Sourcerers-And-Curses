@@ -7,11 +7,10 @@ import com.sorcerersandcurses.logic.Progression;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.StoryFlags;
 import com.sorcerersandcurses.logic.Techniques;
+import com.sorcerersandcurses.player.OriginRules;
 import com.sorcerersandcurses.player.PlayerSorcerer;
 import com.sorcerersandcurses.player.SorcererAttachments;
 import com.sorcerersandcurses.player.Summons;
-import com.sorcerersandcurses.technique.DiseaseTechniques;
-import com.sorcerersandcurses.technique.ElementTechniques;
 import com.sorcerersandcurses.technique.InnateTechniques;
 import com.sorcerersandcurses.technique.Marks;
 import com.sorcerersandcurses.technique.SorcererEntities;
@@ -60,13 +59,14 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 
 	private static void remove(ServerPlayer p) {
 		Summons.releaseAll(p);
-		ElementTechniques.forget(p);
+		OriginRules.onDisconnect(p);
 		p.server.getPlayerList().remove(p);
 	}
 
 	private static void master(SorcererData d) {
-		d.masteryXp[Techniques.masteryRoot(Techniques.innateTech(d.innate, 0))] = Techniques.xpForLevel(5);
+		d.masteryXp[Techniques.masteryRoot(Techniques.innateTech(d.innate, 0))] = com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL);
 		d.grade = Grade.GRADE_2;
+		d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
 	}
 
 	private static Zombie zombie(GameTestHelper helper) {
@@ -118,7 +118,7 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 	// (b) Eliminar um zumbi dá XP de personagem (vida/4); uma vaca não.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void zombieKillGivesXp(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.HIBANA);
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
 		SorcererData d = SorcererAttachments.get(p);
 		d.xp = 0;
 		Zombie z = zombie(helper);
@@ -136,7 +136,7 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 	// (c) Boneco de Treino: nunca morre, acumula o painel e zera.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void dummySurvivesAndRecords(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.HUMAN, Origins.HIBANA);
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
 		SorcererData d = SorcererAttachments.get(p);
 		int xp = d.xp;
 		TrainingDummyEntity dummy = dummy(helper);
@@ -162,16 +162,17 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 	// (d) Técnicas atingem o boneco (com efeitos), sem maestria.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void techniquesHitDummy(GameTestHelper helper) {
-		ServerPlayer p = player(helper, Origins.AWAKENED_CURSE, Origins.DISEASE_TYPE);
+		ServerPlayer p = player(helper, Origins.AWAKENED_CURSE, Origins.DISASTER);
 		SorcererData d = SorcererAttachments.get(p);
-		d.innate = Origins.VENOM_MIASMA;
+		d.innate = Origins.STRAW_DOLL;
 		master(d);
 		TrainingDummyEntity dummy = dummy(helper);
-		int root = Techniques.masteryRoot(DiseaseTechniques.TOXIC_SPIT);
+		int doll0 = Techniques.innateTech(Origins.STRAW_DOLL, 0);
+		int root = Techniques.masteryRoot(doll0);
 		int mastery = d.masteryXp[root];
-		use(helper, p, d, DiseaseTechniques.TOXIC_SPIT, dummy);
-		check(dummy.totalDamage() > 0f, "Cuspe Tóxico fere o boneco");
-		check(Marks.has(Marks.TOXIN, dummy, p), "e deixa toxina");
+		use(helper, p, d, doll0, dummy);
+		check(dummy.totalDamage() > 0f, "Boneco de Palha fere o boneco");
+		check(Marks.has(Marks.CANDLE, dummy, p), "e deixa marca");
 		check(dummy.isAlive(), "boneco segue vivo");
 		check(d.masteryXp[root] == mastery, "boneco não dá maestria");
 		dummy.discard();
@@ -179,36 +180,37 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	// (e) As 10 habilidades de doença saem; as de golpe direto ferem; marcas e estouro funcionam.
+	// (e) Calamidades (Chamas e Plantas) e acúmulo/estouro de marca de Boneco de Palha.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
 	public void diseaseFamilies(GameTestHelper helper) {
 		ServerPlayer p = player(helper, Origins.AWAKENED_CURSE, Origins.DISEASE_TYPE);
 		SorcererData d = SorcererAttachments.get(p);
 		Zombie z = zombie(helper);
-		int[] direct = {DiseaseTechniques.TOXIC_SPIT, DiseaseTechniques.FEVER_TOUCH, DiseaseTechniques.CONTAGION,
-				DiseaseTechniques.DELIRIUM, DiseaseTechniques.ROT, DiseaseTechniques.EPIDEMIC};
-		for (int f = Origins.VENOM_MIASMA; f <= Origins.CONTAGIOUS_FEVER; f++) {
+		for (int f = Origins.DISASTER_FLAMES; f <= Origins.DISASTER_PLANTS; f++) {
 			d.innate = (byte) f;
 			master(d);
 			for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
 				int tech = Techniques.innateTech(f, a);
-				float dealt = use(helper, p, d, tech, z);
-				for (int t : direct) {
-					if (t == tech) {
-						check(dealt > 0f, Techniques.KEYS[tech] + " deveria ferir");
-					}
-				}
+				use(helper, p, d, tech, z);
 				z.removeAllEffects();
 			}
 		}
-		check(Marks.has(Marks.FEVER, z, p), "febre aplicada");
-		// Toxina acumulada e estourada.
-		d.innate = Origins.VENOM_MIASMA;
-		use(helper, p, d, DiseaseTechniques.TOXIC_SPIT, z);
-		use(helper, p, d, DiseaseTechniques.TOXIC_SPIT, z);
-		check(Marks.has(Marks.TOXIN, z, p), "toxina acumulada");
-		float burst = use(helper, p, d, DiseaseTechniques.VENOM_BURST, z);
-		check(burst > 0f && !Marks.has(Marks.TOXIN, z, p), "Estouro de Veneno consome a toxina");
+		// Marca acumulada e estourada com Boneco de Palha.
+		d.innate = Origins.STRAW_DOLL;
+		master(d);
+		int doll0 = Techniques.innateTech(Origins.STRAW_DOLL, 0);
+		int doll2 = Techniques.innateTech(Origins.STRAW_DOLL, 2);
+		use(helper, p, d, doll0, z);
+		use(helper, p, d, doll0, z);
+		check(Marks.has(Marks.CANDLE, z, p), "marca acumulada");
+		p.setYRot(180f);
+		d.energy = d.maxEnergy;
+		z.invulnerableTime = 0;
+		float before = z.getHealth();
+		check(InnateTechniques.use(p, d, doll2, PlayerSorcerer.now(p)), "Ressonância deveria sair");
+		float burst = before - z.getHealth();
+		p.setYRot(0f);
+		check(burst > 0f && !Marks.has(Marks.CANDLE, z, p), "Ressonância consome a marca acumulada");
 		z.discard();
 		remove(p);
 		helper.succeed();

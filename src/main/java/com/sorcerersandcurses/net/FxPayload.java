@@ -91,6 +91,12 @@ public record FxPayload(byte kind, float x, float y, float z) implements CustomP
 	public static final byte DOMAIN_CLASH = 73;
 	public static final byte DOMAIN_SHATTER = 74;
 	public static final byte DOMAIN_WALL = 75;
+	/** Fase 6A Etapa 3: círculos de aviso que se fecham (Erupção, Meteoro, Raízes). */
+	public static final byte WARN_FIRE = 76;
+	public static final byte WARN_METEOR = 77;
+	public static final byte WARN_ROOTS = 78;
+	public static final byte WARN_PURPLE = 79;
+	public static final byte WARN_FUGA = 80;
 
 	public static final Type<FxPayload> TYPE = new Type<>(SorcerersMod.id("fx"));
 	public static final StreamCodec<FriendlyByteBuf, FxPayload> CODEC = StreamCodec.of(
