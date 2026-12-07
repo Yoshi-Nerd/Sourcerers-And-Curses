@@ -492,7 +492,7 @@ public final class OriginGameTests implements FabricGameTest {
 		d.grade = Grade.GRADE_2;
 		PlayerSorcerer.handleAction(p, ActionPayload.UNLOCK_TECH_NODE, (byte) 5);
 		check(Techniques.knows(d, blood5), "técnica máxima liberada via árvore");
-		check(use(p, d, blood5, zombie) > 0, "Manipulação de Sangue VI fere");
+		check(use(p, d, blood5, zombie) == 0f, "Supernova só explode depois da carga (SupernovaEntity)");
 
 		// Barra 2: equipa blood1 no slot 4 e dispara com SWITCH_BAR + USE_SLOT(0)
 		check(Techniques.setSlot(d, 4, blood1), "equipa na Barra 2");

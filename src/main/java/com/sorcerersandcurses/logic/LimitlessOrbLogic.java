@@ -105,4 +105,84 @@ public final class LimitlessOrbLogic {
 		}
 		return (2f + 1.6f * k) * 2.2f * Easing.outExpo(local);
 	}
+
+	// ---------------- Azul Máximo (habilidade 4): o mesmo Azul físico em escala maior ----------------
+	/** Duração (= {@link InnateKits#MAX_BLUE_TICKS}). */
+	public static final int MAX_BLUE_TICKS = InnateKits.MAX_BLUE_TICKS;
+	/** Raio de atração e núcleo (o núcleo é o raio do antigo vórtice). */
+	public static final float MAX_BLUE_RADIUS = 14f;
+	public static final float MAX_BLUE_CORE = 4.5f;
+	public static final float MAX_BLUE_PULL_MAX = 0.7f;
+	/** Esmaga a cada N ticks (como o pulso do antigo vórtice) com 1,0 × o dano do pulso. */
+	public static final int MAX_CRUSH_INTERVAL = 10;
+	public static final float MAX_CRUSH_MULT = 1.0f;
+	/** Implosão final: raio, dano (× pulso) e cratera (blocos, respeita a regra e a Escola). */
+	public static final int MAX_IMPLODE_TICKS = 6;
+	public static final float MAX_IMPLODE_RADIUS = 6f;
+	public static final float MAX_IMPLODE_MULT = 2.0f;
+	public static final float MAX_CRATER_RADIUS = 3f;
+	/** Escala visual em relação ao Azul comum. */
+	public static final float MAX_VISUAL_SCALE = 2.2f;
+
+	public static int blueTicks(boolean max) {
+		return max ? MAX_BLUE_TICKS : BLUE_TICKS;
+	}
+
+	public static int implodeTicks(boolean max) {
+		return max ? MAX_IMPLODE_TICKS : IMPLODE_TICKS;
+	}
+
+	public static float blueRadius(boolean max) {
+		return max ? MAX_BLUE_RADIUS : BLUE_RADIUS;
+	}
+
+	public static float blueCore(boolean max) {
+		return max ? MAX_BLUE_CORE : BLUE_CORE;
+	}
+
+	public static float implodeRadius(boolean max) {
+		return max ? MAX_IMPLODE_RADIUS : IMPLODE_RADIUS;
+	}
+
+	public static float crushMult(boolean max) {
+		return max ? MAX_CRUSH_MULT : CRUSH_MULT;
+	}
+
+	public static float implodeMult(boolean max) {
+		return max ? MAX_IMPLODE_MULT : IMPLODE_MULT;
+	}
+
+	/** Puxão do Azul (comum ou Máximo) a {@code dist} blocos do centro. */
+	public static float pullStrength(float dist, boolean max) {
+		if (!max) {
+			return pullStrength(dist);
+		}
+		if (dist >= MAX_BLUE_RADIUS || dist <= 0.05f) {
+			return 0f;
+		}
+		float k = 1f - dist / MAX_BLUE_RADIUS;
+		float pull = BLUE_PULL_MIN + (MAX_BLUE_PULL_MAX - BLUE_PULL_MIN) * k * k;
+		return Math.min(pull, dist * 0.5f);
+	}
+
+	public static boolean crushTick(int age, boolean max) {
+		if (!max) {
+			return crushTick(age);
+		}
+		return age >= 0 && age < MAX_BLUE_TICKS - MAX_IMPLODE_TICKS && age % MAX_CRUSH_INTERVAL == 0;
+	}
+
+	public static boolean implodeTick(int age, boolean max) {
+		return age == blueTicks(max) - implodeTicks(max);
+	}
+
+	/** Escala visual (já com o fator do Máximo): nasce com easeOutBack e colapsa com easeInQuad na implosão. */
+	public static float blueScale(float age, boolean max) {
+		if (!max) {
+			return blueScale(age);
+		}
+		float grow = Easing.outBack(age / 10f);
+		float collapse = 1f - Easing.inQuad((age - (MAX_BLUE_TICKS - MAX_IMPLODE_TICKS)) / (MAX_IMPLODE_TICKS - 1f));
+		return grow * collapse * MAX_VISUAL_SCALE;
+	}
 }

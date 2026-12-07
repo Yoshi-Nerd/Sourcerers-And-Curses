@@ -81,7 +81,7 @@ public final class RedOrbEntity extends Entity implements LimitlessOrbs.Owned {
 		e.yo = e.getY();
 		e.zo = e.getZ();
 		level.addFreshEntity(e);
-		Sfx.play(level, e.cx(), e.cy(), e.cz(), AssetCatalog.SND_LIMITLESS_INFINITY_HUM, 0.8f);
+		Sfx.play(level, e.cx(), e.cy(), e.cz(), AssetCatalog.SND_LIMITLESS_RED_CHARGE, 1.0f);
 		return e;
 	}
 
@@ -235,7 +235,7 @@ public final class RedOrbEntity extends Entity implements LimitlessOrbs.Owned {
 		this.entityData.set(PHASE, IMPACT);
 		phaseTick = tickCount;
 		impacts++;
-		Sfx.play(level, x, y, z, AssetCatalog.SND_LIMITLESS_RED_BLAST, 2.0f);
+		Sfx.play(level, x, y, z, AssetCatalog.SND_LIMITLESS_RED_IMPACT, 2.0f);
 		SorcererData d = SorcererAttachments.get(owner);
 		Vector3f dir = dir();
 		List<LivingEntity> list = InnateTechniques.hostilesAround(TARGETS, owner, x, y, z, LimitlessOrbLogic.RED_REPEL_RADIUS);

@@ -31,6 +31,11 @@ public final class AssetCatalog {
 		"limitless_blue_pull",
 		"limitless_red_blast",
 		"limitless_purple_fire",
+		"limitless_blue_charge",
+		"limitless_blue_loop",
+		"limitless_red_charge",
+		"limitless_red_impact",
+		"limitless_purple_charge",
 		"blood_condense",
 		"blood_piercing_shot",
 		"blood_splash",
@@ -75,6 +80,11 @@ public final class AssetCatalog {
 		"limitless",
 		"limitless",
 		"limitless",
+		"limitless",
+		"limitless",
+		"limitless",
+		"limitless",
+		"limitless",
 		"blood",
 		"blood",
 		"blood",
@@ -102,7 +112,7 @@ public final class AssetCatalog {
 		"hanami"
 	};
 	/** Tipo (K_*) de cada som: define volume, alcance e variação de pitch em SfxLogic. */
-	public static final byte[] SOUND_KIND = {3, 1, 2, 6, 0, 0, 3, 2, 1, 3, 1, 2, 4, 3, 5, 5, 3, 3, 1, 2, 1, 5, 3, 3, 2, 3, 5, 1, 2, 3, 2, 1, 2, 3, 5, 5, 4, 5, 3, 1, 4};
+	public static final byte[] SOUND_KIND = {3, 1, 2, 6, 0, 0, 3, 2, 1, 3, 1, 2, 4, 3, 5, 5, 3, 4, 3, 5, 3, 3, 3, 1, 2, 1, 5, 3, 3, 2, 3, 5, 1, 2, 3, 2, 1, 2, 3, 5, 5, 4, 5, 3, 1, 4};
 	/** Ids dos modelos GeckoLib (geo/id.geo.json, animations/id.animation.json, textures/fx/id.png). */
 	public static final String[] MODELS = {
 		"cursed_speech_wave",
@@ -149,31 +159,36 @@ public final class AssetCatalog {
 	public static final int SND_LIMITLESS_BLUE_PULL = 13;
 	public static final int SND_LIMITLESS_RED_BLAST = 14;
 	public static final int SND_LIMITLESS_PURPLE_FIRE = 15;
-	public static final int SND_BLOOD_CONDENSE = 16;
-	public static final int SND_BLOOD_PIERCING_SHOT = 17;
-	public static final int SND_BLOOD_SPLASH = 18;
-	public static final int SND_NOBARA_HAMMER_HIT = 19;
-	public static final int SND_NOBARA_NAIL_FLY = 20;
-	public static final int SND_NOBARA_HAIRPIN_EXPLODE = 21;
-	public static final int SND_NOBARA_RESONANCE = 22;
-	public static final int SND_SHRINE_DISMANTLE = 23;
-	public static final int SND_SHRINE_CLEAVE_MULTI = 24;
-	public static final int SND_SHRINE_FUGA_IGNITE = 25;
-	public static final int SND_SHRINE_FUGA_EXPLOSION = 26;
-	public static final int SND_RATIO_MARK_LOCK = 27;
-	public static final int SND_RATIO_CRIT_SLASH = 28;
-	public static final int SND_CONSTRUCTION_MATERIALIZE = 29;
-	public static final int SND_CONSTRUCTION_GUNSHOT = 30;
-	public static final int SND_CONSTRUCTION_RELOAD = 31;
-	public static final int SND_BOOGIE_CLAP = 32;
-	public static final int SND_BOOGIE_SWAP_WHOOSH = 33;
-	public static final int SND_JOGO_FIRE_BURST = 34;
-	public static final int SND_JOGO_VOLCANO_ERUPT = 35;
-	public static final int SND_JOGO_INSECT_BUZZ = 36;
-	public static final int SND_JOGO_METEOR_FALL = 37;
-	public static final int SND_HANAMI_ROOTS_EMERGE = 38;
-	public static final int SND_HANAMI_BUD_HIT = 39;
-	public static final int SND_HANAMI_POLLEN_CALM = 40;
+	public static final int SND_LIMITLESS_BLUE_CHARGE = 16;
+	public static final int SND_LIMITLESS_BLUE_LOOP = 17;
+	public static final int SND_LIMITLESS_RED_CHARGE = 18;
+	public static final int SND_LIMITLESS_RED_IMPACT = 19;
+	public static final int SND_LIMITLESS_PURPLE_CHARGE = 20;
+	public static final int SND_BLOOD_CONDENSE = 21;
+	public static final int SND_BLOOD_PIERCING_SHOT = 22;
+	public static final int SND_BLOOD_SPLASH = 23;
+	public static final int SND_NOBARA_HAMMER_HIT = 24;
+	public static final int SND_NOBARA_NAIL_FLY = 25;
+	public static final int SND_NOBARA_HAIRPIN_EXPLODE = 26;
+	public static final int SND_NOBARA_RESONANCE = 27;
+	public static final int SND_SHRINE_DISMANTLE = 28;
+	public static final int SND_SHRINE_CLEAVE_MULTI = 29;
+	public static final int SND_SHRINE_FUGA_IGNITE = 30;
+	public static final int SND_SHRINE_FUGA_EXPLOSION = 31;
+	public static final int SND_RATIO_MARK_LOCK = 32;
+	public static final int SND_RATIO_CRIT_SLASH = 33;
+	public static final int SND_CONSTRUCTION_MATERIALIZE = 34;
+	public static final int SND_CONSTRUCTION_GUNSHOT = 35;
+	public static final int SND_CONSTRUCTION_RELOAD = 36;
+	public static final int SND_BOOGIE_CLAP = 37;
+	public static final int SND_BOOGIE_SWAP_WHOOSH = 38;
+	public static final int SND_JOGO_FIRE_BURST = 39;
+	public static final int SND_JOGO_VOLCANO_ERUPT = 40;
+	public static final int SND_JOGO_INSECT_BUZZ = 41;
+	public static final int SND_JOGO_METEOR_FALL = 42;
+	public static final int SND_HANAMI_ROOTS_EMERGE = 43;
+	public static final int SND_HANAMI_BUD_HIT = 44;
+	public static final int SND_HANAMI_POLLEN_CALM = 45;
 
 	public static final int MDL_CURSED_SPEECH_WAVE = 0;
 	public static final int MDL_PROJECTION_FRAME = 1;

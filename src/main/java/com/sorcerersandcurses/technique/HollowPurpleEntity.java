@@ -84,8 +84,7 @@ public final class HollowPurpleEntity extends Entity implements LimitlessOrbs.Ow
 		owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HollowPurpleLogic.CHARGE_TICKS,
 				HollowPurpleLogic.CHARGE_SLOW_AMP, false, false));
 		level.addFreshEntity(e);
-		Sfx.play(level, e.cx(), e.cy(), e.cz(), AssetCatalog.SND_LIMITLESS_BLUE_PULL);
-		Sfx.play(level, e.cx(), e.cy(), e.cz(), AssetCatalog.SND_LIMITLESS_RED_BLAST, 0.6f);
+		Sfx.play(level, e.cx(), e.cy(), e.cz(), AssetCatalog.SND_LIMITLESS_PURPLE_CHARGE, 1.4f);
 		return e;
 	}
 
@@ -214,11 +213,14 @@ public final class HollowPurpleEntity extends Entity implements LimitlessOrbs.Ow
 
 	/**
 	 * Apaga os blocos na casca frontal da esfera (dentro da atual, fora da anterior): setBlock(AIR, 2), sem drop e sem
-	 * partícula vanilla, pulando ar, indestrutíveis e a Escola Jujutsu. Um MutableBlockPos para tudo; para no teto por tick.
+	 * partícula vanilla, pulando ar, indestrutíveis, a Escola Jujutsu e tudo com /gamerule sorcerersBlockBreaking false. Um MutableBlockPos para tudo; para no teto por tick.
 	 * @return blocos apagados
 	 */
 	public static int carve(ServerLevel level, double cx, double cy, double cz, double px, double py, double pz,
 			boolean hasPrev, float radius) {
+		if (!com.sorcerersandcurses.world.SorcererGameRules.blockBreaking(level)) {
+			return 0;
+		}
 		int minX = Mth.floor(cx - radius), maxX = Mth.floor(cx + radius);
 		int minY = Math.max(level.getMinBuildHeight(), Mth.floor(cy - radius));
 		int maxY = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(cy + radius));

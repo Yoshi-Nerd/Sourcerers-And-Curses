@@ -13,18 +13,17 @@ public final class TechVisuals {
 			// Projeção: quadro
 			AssetCatalog.MDL_PROJECTION_FRAME, AssetCatalog.MDL_PROJECTION_FRAME, AssetCatalog.MDL_PROJECTION_FRAME,
 			AssetCatalog.MDL_PROJECTION_FRAME, AssetCatalog.MDL_PROJECTION_FRAME, AssetCatalog.MDL_PROJECTION_FRAME,
-			// Ilimitado: Azul, Mugen, Teleporte, Vermelho, Azul Máximo, Vazio Roxo
-			AssetCatalog.MDL_LIMITLESS_BLUE, N, N, AssetCatalog.MDL_LIMITLESS_RED, AssetCatalog.MDL_LIMITLESS_BLUE,
-			AssetCatalog.MDL_LIMITLESS_PURPLE,
-			// Sangue: Convergência, Perfurante, Escala, Exorcismo Cortante, Rede, Supernova
+			// Ilimitado: Azul, Vermelho, Azul Máximo e Vazio Roxo são entidades com renderer próprio
+			N, N, N, N, N, N,
+			// Sangue: Convergência, Perfurante, Escala, Exorcismo Cortante, Rede, Supernova (entidade própria)
 			AssetCatalog.MDL_BLOOD_ORB, AssetCatalog.MDL_BLOOD_PIERCING_BEAM, N, AssetCatalog.MDL_BLOOD_BLADE,
-			AssetCatalog.MDL_BLOOD_ORB, AssetCatalog.MDL_BLOOD_ORB,
+			AssetCatalog.MDL_BLOOD_ORB, N,
 			// Boneco de Palha: pregos, grampo (martelo), ressonância (boneco)
 			AssetCatalog.MDL_STRAW_DOLL_NAIL, AssetCatalog.MDL_STRAW_DOLL_NAIL, AssetCatalog.MDL_STRAW_DOLL_HAMMER,
 			AssetCatalog.MDL_STRAW_DOLL_NAIL, AssetCatalog.MDL_STRAW_DOLL_PUPPET, AssetCatalog.MDL_STRAW_DOLL_PUPPET,
-			// Santuário: cortes e Fuga
+			// Santuário: cortes; a Fuga é entidade própria
 			AssetCatalog.MDL_SHRINE_SLASH_ARC, AssetCatalog.MDL_SHRINE_SLASH_ARC, AssetCatalog.MDL_SHRINE_SLASH_ARC,
-			AssetCatalog.MDL_SHRINE_SLASH_ARC, AssetCatalog.MDL_SHRINE_SLASH_ARC, AssetCatalog.MDL_FUGA_FLAME_ARROW,
+			AssetCatalog.MDL_SHRINE_SLASH_ARC, AssetCatalog.MDL_SHRINE_SLASH_ARC, N,
 			// Proporção: cutelo e marcador
 			AssetCatalog.MDL_RATIO_CLEAVER, AssetCatalog.MDL_RATIO_LINE_MARKER, AssetCatalog.MDL_RATIO_CLEAVER,
 			AssetCatalog.MDL_RATIO_CLEAVER, AssetCatalog.MDL_RATIO_CLEAVER, AssetCatalog.MDL_RATIO_CLEAVER,
@@ -33,9 +32,9 @@ public final class TechVisuals {
 			N, AssetCatalog.MDL_CONSTRUCTION_BLADE,
 			// Boogie Woogie: troca (a pedra já é entidade própria)
 			N, N, N, N, N, N,
-			// Chamas: insetos, erupção, gêiser, muralha, pira, meteoro
+			// Chamas: insetos, erupção, gêiser, muralha, pira; o meteoro é entidade própria
 			AssetCatalog.MDL_JOGO_EMBER_INSECT, AssetCatalog.MDL_JOGO_VOLCANO_VENT, AssetCatalog.MDL_JOGO_VOLCANO_VENT, N,
-			AssetCatalog.MDL_JOGO_VOLCANO_VENT, AssetCatalog.MDL_JOGO_METEOR,
+			AssetCatalog.MDL_JOGO_VOLCANO_VENT, N,
 			// Plantas: raízes, botões, campo de flores, esfera, muralha, feixe
 			AssetCatalog.MDL_HANAMI_ROOT_SPIKE, AssetCatalog.MDL_HANAMI_CURSED_BUD, AssetCatalog.MDL_HANAMI_FLOWER_FIELD,
 			AssetCatalog.MDL_HANAMI_ROOT_SPIKE, AssetCatalog.MDL_HANAMI_ROOT_SPIKE, N
@@ -54,7 +53,7 @@ public final class TechVisuals {
 	}
 
 	public static int life(int model) {
-		return model == AssetCatalog.MDL_LIMITLESS_PURPLE || model == AssetCatalog.MDL_JOGO_METEOR
+		return model == AssetCatalog.MDL_JOGO_METEOR
 				|| model == AssetCatalog.MDL_HANAMI_FLOWER_FIELD || model == AssetCatalog.MDL_JOGO_VOLCANO_VENT ? LIFE_LONG : LIFE_SHORT;
 	}
 

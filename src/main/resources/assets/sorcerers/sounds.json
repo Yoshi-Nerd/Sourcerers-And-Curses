@@ -285,5 +285,40 @@
         "name": "sorcerers:hanami/hanami_pollen_calm"
       }
     ]
+  },
+  "limitless_blue_charge": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_blue_charge"
+      }
+    ]
+  },
+  "limitless_blue_loop": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_blue_loop"
+      }
+    ]
+  },
+  "limitless_red_charge": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_red_charge"
+      }
+    ]
+  },
+  "limitless_red_impact": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_red_impact"
+      }
+    ]
+  },
+  "limitless_purple_charge": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_purple_charge"
+      }
+    ]
   }
 }

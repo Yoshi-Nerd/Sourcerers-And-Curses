@@ -65,7 +65,6 @@ public final class InnateFx {
 	private static final ParticleOptions[] WTYPE = new ParticleOptions[WARN_CAP];
 	private static final int[] WRGB = new int[WARN_CAP];
 	private static final DustParticleOptions WARN_ORANGE = new DustParticleOptions(new Vector3f(1f, 0.42f, 0.1f), 1.0f);
-	private static final DustParticleOptions WARN_PURPLE = new DustParticleOptions(new Vector3f(0.7f, 0.3f, 1f), 1.2f);
 	private static final DustParticleOptions WARN_GREEN = new DustParticleOptions(new Vector3f(0.4f, 0.9f, 0.3f), 1.0f);
 	private static int warnNext;
 
@@ -85,7 +84,7 @@ public final class InnateFx {
 		WLEFT[i] = ticks;
 		WTOTAL[i] = ticks;
 		WTYPE[i] = type;
-		WRGB[i] = type == WARN_PURPLE ? 0xB34DFF : type == WARN_GREEN ? 0x66E64D : 0xFF6A1A;
+		WRGB[i] = type == WARN_GREEN ? 0x66E64D : 0xFF6A1A;
 	}
 
 	/** Fração restante do aviso {@code i} (0 = inativo). Leitura para o indicador de borda da HUD. */
@@ -166,10 +165,6 @@ public final class InnateFx {
 			case FxPayload.WARN_FUGA -> {
 				addWarning(x, y, z, 5.5f, 15, WARN_ORANGE);
 				sound(level, x, y, z, SoundEvents.BLAZE_SHOOT, 1f, 0.5f);
-			}
-			case FxPayload.WARN_PURPLE -> {
-				addWarning(x, y, z, 5.5f, 20, WARN_PURPLE);
-				sound(level, x, y, z, SoundEvents.BEACON_POWER_SELECT, 1f, 0.6f);
 			}
 			case FxPayload.WARN_ROOTS -> {
 				addWarning(x, y, z, 4.5f, 10, WARN_GREEN);

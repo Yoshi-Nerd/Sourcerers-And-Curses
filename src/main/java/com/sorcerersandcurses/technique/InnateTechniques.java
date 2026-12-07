@@ -256,8 +256,9 @@ public final class InnateTechniques {
 				PlayerTechniques.fx(level, FxPayload.DASH_STRIKE, p.getX(), p.getY(0.5), p.getZ());
 			}
 			case 5 -> {
+				// Fuga física: o arco se forma na mão e a flecha voa até o ponto mirado (FugaArrowEntity).
 				Vec3 at = aimPoint(p, 20 * range);
-				Zones.add(Zones.FUGA, p, at.x, at.y, at.z, 5.5f, dmg * InnateKits.TELEGRAPH_MULT, now + InnateKits.FUGA_DELAY, false);
+				FugaArrowEntity.charge(level, p, at, dmg * InnateKits.TELEGRAPH_MULT);
 				PlayerTechniques.fx(level, FxPayload.WARN_FUGA, at.x, at.y, at.z);
 				return 0;
 			}
@@ -459,7 +460,7 @@ public final class InnateTechniques {
 		p.displayClientMessage(Component.translatable("message.sorcerers.proj_frames", d.projFrames), true);
 	}
 
-	/** Ilimitado: Azul, Vermelho e Roxo são entidades físicas (Blue/Red/HollowPurpleEntity); Azul Máximo é vórtice. */
+	/** Ilimitado: Azul, Azul Máximo, Vermelho e Roxo são entidades físicas (Blue/Red/HollowPurpleEntity). */
 	private static int limitless(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float pulse,
 			float range, long now) {
 		switch (ability) {
@@ -478,10 +479,9 @@ public final class InnateTechniques {
 				return 0;
 			}
 			case 4 -> {
+				// Azul Máximo físico: o Azul em escala maior, esmagando com o dano do pulso e abrindo cratera no fim.
 				Vec3 at = aimPoint(p, 16 * range);
-				Zones.add(Zones.VORTEX, p, at.x, at.y, at.z, 4.5f, pulse, now + InnateKits.MAX_BLUE_TICKS, false);
-				PlayerTechniques.fx(level, FxPayload.VORTEX, at.x, at.y + 0.5, at.z);
-				return 0;
+				return BlueOrbEntity.spawn(level, p, new Vec3(at.x, at.y + 1.5, at.z), pulse, true);
 			}
 			case 5 -> {
 				// Vazio Roxo físico: carga à frente do conjurador e depois voo abrindo túnel (HollowPurpleEntity).
@@ -534,14 +534,9 @@ public final class InnateTechniques {
 			return hits;
 		}
 		if (ability == 5) {
-			List<LivingEntity> list = hostilesAround(SCRATCH, p, p.getX(), p.getY(0.5), p.getZ(), 5 * range);
-			for (int i = 0; i < list.size(); i++) {
-				LivingEntity e = list.get(i);
-				hits += hurt(p, d, e, dmg * mult, true);
-				addBleed(p, d, e, 3, now, tech);
-			}
-			PlayerTechniques.fx(level, FxPayload.IMPACT, p.getX(), p.getY(0.5), p.getZ());
-			return hits;
+			// Supernova física: orbes giram em volta e explodem juntos depois da carga (SupernovaEntity).
+			SupernovaEntity.spawn(level, p, dmg * mult, com.sorcerersandcurses.logic.CataclysmLogic.NOVA_RADIUS * range);
+			return 0;
 		}
 		LivingEntity target = rayTarget(p, 18 * range);
 		if (target != null && hostile(p, target)) {
@@ -558,6 +553,29 @@ public final class InnateTechniques {
 				addBleed(p, d, list.get(i), 1, now, tech);
 			}
 			PlayerTechniques.fx(level, FxPayload.IMPACT, p.getX(), p.getY(0.5), p.getZ());
+		}
+		return hits;
+	}
+
+	/** Explosão da Supernova em (x, y, z): dano em área, 3 de Sangramento e maestria. */
+	static int supernovaBurst(ServerLevel level, ServerPlayer p, double x, double y, double z, float radius, float damage) {
+		SorcererData d = SorcererAttachments.get(p);
+		long now = level.getServer().getTickCount();
+		int tech = Techniques.innateTech(Origins.BLOOD_MANIPULATION, 5);
+		List<LivingEntity> list = hostilesAround(SCRATCH, p, x, y, z, radius);
+		int hits = 0;
+		boolean prevPvp = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = false;
+		for (int i = 0; i < list.size(); i++) {
+			LivingEntity e = list.get(i);
+			hits += hurt(p, d, e, damage, true);
+			addBleed(p, d, e, 3, now, tech);
+		}
+		SCRATCH.clear();
+		boolean pvpHit = lastCastPvpOrSparring;
+		lastCastPvpOrSparring = prevPvp;
+		if (hits > 0) {
+			PlayerTechniques.grantMastery(p, tech, Techniques.xpPerHit(tech), pvpHit);
 		}
 		return hits;
 	}
@@ -747,12 +765,17 @@ public final class InnateTechniques {
 			float scale, float range, long now) {
 		int hits = 0;
 		switch (ability) {
-			case 1, 5 -> {
-				Vec3 at = aimPoint(p, (ability == 5 ? 20 : 16) * range);
-				byte kind = ability == 5 ? Zones.METEOR : Zones.ERUPTION;
-				int delay = ability == 5 ? InnateKits.METEOR_DELAY : InnateKits.ERUPTION_DELAY;
-				Zones.add(kind, p, at.x, at.y, at.z, ability == 5 ? 6f : 4f, dmg * InnateKits.TELEGRAPH_MULT, now + delay, false);
-				PlayerTechniques.fx(level, ability == 5 ? FxPayload.WARN_METEOR : FxPayload.WARN_FIRE, at.x, at.y, at.z);
+			case 1 -> {
+				Vec3 at = aimPoint(p, 16 * range);
+				Zones.add(Zones.ERUPTION, p, at.x, at.y, at.z, 4f, dmg * InnateKits.TELEGRAPH_MULT, now + InnateKits.ERUPTION_DELAY, false);
+				PlayerTechniques.fx(level, FxPayload.WARN_FIRE, at.x, at.y, at.z);
+				return 0;
+			}
+			case 5 -> {
+				// Meteoro físico: cai do céu, inclinado, no tempo do aviso (MeteorEntity).
+				Vec3 at = aimPoint(p, 20 * range);
+				MeteorEntity.spawn(level, p, at, dmg * InnateKits.TELEGRAPH_MULT);
+				PlayerTechniques.fx(level, FxPayload.WARN_METEOR, at.x, at.y, at.z);
 				return 0;
 			}
 			case 2 -> {
@@ -1067,8 +1090,7 @@ public final class InnateTechniques {
 
 	/** Fim de zona: Erupção/Meteoro explodem e Raízes brotam depois do aviso no chão. */
 	static void onZoneEnd(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius, float power) {
-		if (kind != Zones.ERUPTION && kind != Zones.METEOR && kind != Zones.SPROUT && kind != Zones.PURPLE
-				&& kind != Zones.FUGA) {
+		if (kind != Zones.ERUPTION && kind != Zones.METEOR && kind != Zones.SPROUT && kind != Zones.FUGA) {
 			return;
 		}
 		SorcererData d = SorcererAttachments.get(owner);
@@ -1082,8 +1104,6 @@ public final class InnateTechniques {
 			if (kind == Zones.SPROUT) {
 				hits += hurt(owner, d, e, power, false);
 				root(e, Origins.rootTicks(d, 40));
-			} else if (kind == Zones.PURPLE) {
-				hits += hurt(owner, d, e, power, true);
 			} else if (kind == Zones.FUGA) {
 				hits += hurt(owner, d, e, power, true);
 				if (e.isAlive()) {
@@ -1102,11 +1122,9 @@ public final class InnateTechniques {
 		}
 		boolean pvpHit = lastCastPvpOrSparring;
 		lastCastPvpOrSparring = prevPvp;
-		PlayerTechniques.fx(level, kind == Zones.SPROUT ? FxPayload.ROOTS : kind == Zones.PURPLE ? FxPayload.SOUL_BURST : kind == Zones.FUGA ? FxPayload.FLAME_BURST
-				: FxPayload.FLAME_BURST, x, y + 0.5, z);
+		PlayerTechniques.fx(level, kind == Zones.SPROUT ? FxPayload.ROOTS : FxPayload.FLAME_BURST, x, y + 0.5, z);
 		if (hits > 0) {
 			int tech = kind == Zones.FUGA ? Techniques.innateTech(Origins.SHRINE, 5)
-					: kind == Zones.PURPLE ? Techniques.innateTech(Origins.LIMITLESS, 5)
 					: kind == Zones.SPROUT ? Techniques.innateTech(Origins.DISASTER_PLANTS, 0)
 					: Techniques.innateTech(Origins.DISASTER_FLAMES, kind == Zones.METEOR ? 5 : 1);
 			PlayerTechniques.grantMastery(owner, tech, Techniques.xpPerHit(tech), pvpHit);
@@ -1115,8 +1133,7 @@ public final class InnateTechniques {
 
 	static boolean onZonePulse(ServerLevel level, ServerPlayer owner, byte kind, double x, double y, double z, float radius,
 			float power) {
-		if (kind == Zones.ERUPTION || kind == Zones.METEOR || kind == Zones.SPROUT || kind == Zones.PURPLE
-				|| kind == Zones.FUGA) {
+		if (kind == Zones.ERUPTION || kind == Zones.METEOR || kind == Zones.SPROUT || kind == Zones.FUGA) {
 			return false; // o aviso é o círculo do cliente (WARN_*); só age no fim
 		}
 		SorcererData d = SorcererAttachments.get(owner);

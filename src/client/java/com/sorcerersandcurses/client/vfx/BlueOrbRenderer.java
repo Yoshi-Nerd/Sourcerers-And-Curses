@@ -20,7 +20,8 @@ import org.joml.Matrix4f;
  * Azul procedural em camadas: núcleo azul-escuro/preto (alfa normal, "suga a luz"), borda azul profunda, casca
  * externa ciano brilhante girando (aditivo), halo, anéis de sucção que fecham para dentro, raios finos que entram no
  * núcleo e partículas próprias puxadas em espiral de fora para dentro. Nos últimos ticks a casca colapsa (easeInQuad)
- * e um clarão ciano marca a implosão. Coordenadas relativas à câmera; nenhuma alocação por quadro.
+ * e um clarão ciano marca a implosão. O Azul Máximo usa o mesmo desenho em escala ×2,2, com tremor maior e cratera.
+ * Coordenadas relativas à câmera; nenhuma alocação por quadro.
  */
 public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 	private static final float HALF = BlueOrbEntity.SIZE * 0.5f;
@@ -38,7 +39,7 @@ public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 
 	@Override
 	public boolean shouldRender(BlueOrbEntity e, Frustum frustum, double camX, double camY, double camZ) {
-		return e.shouldRender(camX, camY, camZ) && frustum.isVisible(e.getBoundingBox().inflate(8.0));
+		return e.shouldRender(camX, camY, camZ) && frustum.isVisible(e.getBoundingBox().inflate(e.isMax() ? 20.0 : 8.0));
 	}
 
 	@Override
@@ -53,8 +54,11 @@ public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 		pose.translate(-(ex - cam.x), -(ey - cam.y), -(ez - cam.z));
 		Matrix4f m = pose.last().pose();
 		float t = e.age(partial);
-		float sc = LimitlessOrbLogic.blueScale(t);
-		int implodeAt = LimitlessOrbLogic.BLUE_TICKS - LimitlessOrbLogic.IMPLODE_TICKS;
+		boolean max = e.isMax();
+		float sc = LimitlessOrbLogic.blueScale(t, max);
+		float big = max ? LimitlessOrbLogic.MAX_VISUAL_SCALE : 1f;
+		int implodeTicks = LimitlessOrbLogic.implodeTicks(max);
+		int implodeAt = LimitlessOrbLogic.blueTicks(max) - implodeTicks;
 
 		if (sc > 0.001f) {
 			// Núcleo escuro (alfa normal).
@@ -84,12 +88,12 @@ public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 		}
 		// Implosão: clarão ciano/branco que estoura no fim.
 		if (t >= implodeAt) {
-			float u = (t - implodeAt) / LimitlessOrbLogic.IMPLODE_TICKS;
+			float u = (t - implodeAt) / implodeTicks;
 			float flash = Easing.flash(u, 0.6f);
-			VfxRenderer.sphere(vc, m, cx, cy, cz, 0.3f + 2.4f * Easing.outExpo(u), 1f, 0xCFFBFF, Math.round(200f * flash), 0f, 0f);
+			VfxRenderer.sphere(vc, m, cx, cy, cz, (0.3f + 2.4f * Easing.outExpo(u)) * big, 1f, 0xCFFBFF, Math.round(200f * flash), 0f, 0f);
 			VfxRenderer.basis(0f, 1f, 0f);
 			VfxRenderer.ring(vc, m, cx, cy, cz, VfxRenderer.ux, VfxRenderer.uy, VfxRenderer.uz, VfxRenderer.vx, VfxRenderer.vy,
-					VfxRenderer.vz, LimitlessOrbLogic.IMPLODE_RADIUS * Easing.outExpo(u), 0.5f, 0x38E0FF, Math.round(220f * (1f - u)));
+					VfxRenderer.vz, LimitlessOrbLogic.implodeRadius(max) * Easing.outExpo(u), 0.5f * big, 0x38E0FF, Math.round(220f * (1f - u)));
 		}
 		pose.popPose();
 	}
@@ -101,13 +105,16 @@ public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 		}
 		e.clientFxTick = e.tickCount;
 		RandomSource rnd = e.getRandom();
-		int implodeAt = LimitlessOrbLogic.BLUE_TICKS - LimitlessOrbLogic.IMPLODE_TICKS;
+		boolean max = e.isMax();
+		float big = max ? LimitlessOrbLogic.MAX_VISUAL_SCALE : 1f;
+		int implodeAt = LimitlessOrbLogic.blueTicks(max) - LimitlessOrbLogic.implodeTicks(max);
 		if (e.tickCount == implodeAt) {
-			VfxFeel.impact(x, y, z, 2.2f, 32f, 4f, -1, 1f);
-			for (int i = 0; i < 24; i++) {
+			VfxFeel.impact(x, y, z, max ? 4.5f : 2.2f, max ? 56f : 32f, max ? 7f : 4f, -1, 1f);
+			int n = max ? 48 : 24;
+			for (int i = 0; i < n; i++) {
 				float nx = rnd.nextFloat() * 2f - 1f, ny = rnd.nextFloat() * 2f - 1f, nz = rnd.nextFloat() * 2f - 1f;
 				float l = Mth.sqrt(nx * nx + ny * ny + nz * nz) + 1e-4f;
-				VfxRenderer.spawn((float) x, (float) y, (float) z, nx / l * 0.35f, ny / l * 0.35f, nz / l * 0.35f, 0.09f, 0f, 420,
+				VfxRenderer.spawn((float) x, (float) y, (float) z, nx / l * 0.35f * big, ny / l * 0.35f * big, nz / l * 0.35f * big, 0.09f * big, 0f, 420,
 						i % 3 == 0 ? 0xFFFFFF : 0x38E0FF, VfxRenderer.SPARK);
 			}
 			return;
@@ -116,12 +123,20 @@ public final class BlueOrbRenderer extends EntityRenderer<BlueOrbEntity> {
 			return;
 		}
 		if (e.tickCount == 1) {
-			VfxFeel.impact(x, y, z, 1.0f, 24f, 0f, -1, 1f);
+			VfxFeel.impact(x, y, z, max ? 2.2f : 1.0f, max ? 40f : 24f, max ? 3f : 0f, -1, 1f);
+		}
+		if (max && rnd.nextInt(3) == 0) {
+			// Detritos escuros arrastados do chão para o vórtice.
+			float ang = rnd.nextFloat() * Mth.TWO_PI, dist = 6f + rnd.nextFloat() * 6f;
+			float ox = Mth.cos(ang) * dist, oz = Mth.sin(ang) * dist;
+			VfxRenderer.spawn((float) x + ox, (float) y - 2.5f, (float) z + oz, -ox * 0.03f, 0.12f, -oz * 0.03f, 0.25f, -0.3f, 900,
+					0x2A2A30, VfxRenderer.SMOKE);
 		}
 		// Espiral: nasce a 5-9 blocos, velocidade para o centro + componente tangente no plano horizontal.
-		for (int i = 0; i < 4; i++) {
+		int motes = max ? 7 : 4;
+		for (int i = 0; i < motes; i++) {
 			float ang = rnd.nextFloat() * Mth.TWO_PI;
-			float dist = 5f + rnd.nextFloat() * 4f;
+			float dist = (5f + rnd.nextFloat() * 4f) * (max ? 1.5f : 1f);
 			float ox = Mth.cos(ang) * dist, oz = Mth.sin(ang) * dist, oy = (rnd.nextFloat() - 0.5f) * 3f;
 			float l = Mth.sqrt(ox * ox + oy * oy + oz * oz);
 			float in = 0.32f / l, tan = 0.14f / l;

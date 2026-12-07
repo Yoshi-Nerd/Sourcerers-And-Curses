@@ -22,6 +22,7 @@ public final class SorcerersMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		SorcererAttachments.init();
+		com.sorcerersandcurses.world.SorcererGameRules.init();
 		com.sorcerersandcurses.world.SorcererBlocks.init();
 		com.sorcerersandcurses.audio.ModSounds.init();
 		SorcererEntities.init();

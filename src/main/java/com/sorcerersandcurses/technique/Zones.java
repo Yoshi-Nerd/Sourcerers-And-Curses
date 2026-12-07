@@ -33,7 +33,7 @@ public final class Zones {
 	public static final byte ERUPTION = 15;
 	public static final byte METEOR = 16;
 	public static final byte SPROUT = 17;
-	/** Fase 6A Etapa 4: Roxo (Ilimitado) cai depois do aviso. */
+	/** Reservado (era o Roxo com aviso; hoje é a HollowPurpleEntity). Não reaproveitar o id. */
 	public static final byte PURPLE = 18;
 	/** Fase 6A Etapa 5: Fuga (Santuário) cai depois do aviso; Estrepes (Construção) pulsam. */
 	public static final byte FUGA = 19;

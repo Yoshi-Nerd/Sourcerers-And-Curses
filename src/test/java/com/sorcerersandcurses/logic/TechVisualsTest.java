@@ -20,8 +20,13 @@ class TechVisualsTest {
 				}
 			}
 		}
-		assertTrue(withModel >= 50, "a maioria das habilidades usa modelo GeckoLib");
-		assertEquals(AssetCatalog.MDL_LIMITLESS_PURPLE, TechVisuals.model(Origins.LIMITLESS, 5));
+		assertTrue(withModel >= 45, "a maioria das habilidades usa modelo GeckoLib");
+		assertEquals(-1, TechVisuals.model(Origins.LIMITLESS, 5)); // Vazio Roxo é entidade própria
+		// Meteoro, Fuga, Supernova e Azul Máximo também viraram entidades próprias.
+		assertEquals(-1, TechVisuals.model(Origins.DISASTER_FLAMES, 5));
+		assertEquals(-1, TechVisuals.model(Origins.SHRINE, 5));
+		assertEquals(-1, TechVisuals.model(Origins.BLOOD_MANIPULATION, 5));
+		assertEquals(-1, TechVisuals.model(Origins.LIMITLESS, 4));
 		assertEquals(-1, TechVisuals.model(-1, 0));
 		assertEquals(-1, TechVisuals.model(0, 6));
 	}

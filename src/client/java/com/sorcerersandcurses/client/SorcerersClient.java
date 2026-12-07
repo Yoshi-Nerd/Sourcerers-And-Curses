@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import com.sorcerersandcurses.net.SheetPayload;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -98,6 +99,8 @@ public final class SorcerersClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register(new RpgBannerHud());
 		// Lock-on: a mira acompanha o alvo a cada quadro, com interpolação.
 		WorldRenderEvents.START.register(context -> LockOn.onFrame());
+		// Laços de som presos a entidades (Azul): um SoundInstance por entidade criada.
+		ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> com.sorcerersandcurses.client.vfx.EntityLoopSound.onEntityLoad(entity));
 		WorldRenderEvents.AFTER_ENTITIES.register(DamageNumbers::render);
 		WorldRenderEvents.AFTER_ENTITIES.register(TechMarkers::render);
 		WorldRenderEvents.AFTER_ENTITIES.register(MobHealthOverlay::render);
@@ -123,6 +126,9 @@ public final class SorcerersClient implements ClientModInitializer {
 		EntityRendererRegistry.register(SorcererEntities.HOLLOW_PURPLE, com.sorcerersandcurses.client.vfx.HollowPurpleRenderer::new);
 		EntityRendererRegistry.register(SorcererEntities.BLUE_ORB, com.sorcerersandcurses.client.vfx.BlueOrbRenderer::new);
 		EntityRendererRegistry.register(SorcererEntities.RED_ORB, com.sorcerersandcurses.client.vfx.RedOrbRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.METEOR, com.sorcerersandcurses.client.vfx.MeteorRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.FUGA_ARROW, com.sorcerersandcurses.client.vfx.FugaArrowRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.SUPERNOVA, com.sorcerersandcurses.client.vfx.SupernovaRenderer::new);
 		// Espíritos Amaldiçoados próprios (Errante, Elite, Portador de Dedo).
 		EntityRendererRegistry.register(SorcererEntities.CURSED_SPIRIT, CursedSpiritRenderer::new);
 		// Parceiros de Sparring não-letal na Escola Jujutsu.

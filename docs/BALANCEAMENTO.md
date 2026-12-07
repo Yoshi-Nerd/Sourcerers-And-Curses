@@ -881,7 +881,7 @@ Cada escolha vale uma vez por personagem. A conclusão da missão ainda soma o `
 | Família | Recurso | Regras |
 |---|---|---|
 | Projeção | **Quadros** (conjurador, máx. 3, 5 s / 8 s Passiva I) | +1 por avanço que acerta; avanço que erra: raiz própria 0,5 s. Congelar: `15 + 10 × Quadros` ticks (÷2 em jogador com Reforço). Ricochete +15%/Quadro; Mach +25%/Quadro (gasta). |
-| Ilimitado | Infinito (4 s) | Dano direto ×0,5; custo `1,5 EA × vida bloqueada` (×0,75 Passiva I); sem EA o Infinito cai. Azul marca 3 s; Vermelho ×1,4 em marcado. Azul Máximo 3 s, puxão 0,35. Roxo: aviso 1 s, ×1,25. |
+| Ilimitado | Infinito (4 s) | Dano direto ×0,5; custo `1,5 EA × vida bloqueada` (×0,75 Passiva I); sem EA o Infinito cai. Azul marca 3 s; Vermelho ×1,4 em marcado. Azul, Vermelho e Roxo físicos: ver seção "Ilimitado físico"; Azul Máximo: ver "Técnicas máximas físicas". |
 | Manipulação de Sangue | **Sangramento** (marca, máx. 5) | Tique 1 s: `0,6 × acúmulos × escala`, −1 acúmulo por tique (total máx. 15 × 0,6 × escala). Convergência −2 vida, Escala −3 vida; sangue comprimido ×1,35 por 5 s. Passiva I: cura 20% do dano do sangramento. |
 
 ## Fase 6A (Etapa 5) — Sem clã e Receptáculo (`logic/InnateKits`)
@@ -906,6 +906,20 @@ Cada escolha vale uma vez por personagem. A conclusão da missão ainda soma o `
 | Grande (Black Flash) | 2,0 (32) | 0,04 |
 
 Se o pitch sortear quase o mesmo valor da reprodução anterior do mesmo som (menos de 30% da variação), o desvio é espelhado, evitando repetição audível em combos rápidos.
+
+### SFX sintetizados do Ilimitado e do Kokusen (`tools/sfx_producer`)
+
+| Som | Tipo | Duração | Onde toca | Multiplicador de volume |
+|---|---|---|---|---|
+| `limitless_blue_charge` | Conjuração | 0,9 s | Azul nasce (×1,2; Máximo ×2,0) e implode (×1,6; Máximo ×2,4) | ver coluna anterior |
+| `limitless_blue_loop` | Ambiente | laço 2,0 s | enquanto o Azul existe (entrada em 5 ticks); Máximo ×1,6 e pitch ×0,84 | 1,0 |
+| `limitless_red_charge` | Conjuração | 0,8 s | início da carga do Vermelho (15 ticks) | 1,0 |
+| `limitless_red_impact` | Explosão | 1,7 s | impacto do Vermelho | 2,0 |
+| `limitless_purple_charge` | Conjuração | 1,5 s | carga do Roxo Oco (30 ticks) | 1,4 |
+| `limitless_purple_fire` | Explosão | 2,6 s | disparo do Roxo Oco | 2,0 |
+| `black_flash` | Grande | 1,3 s | Kokusen (cliente, `VfxFeel.impact`, + camada grave) | 1,0 |
+
+Todos: Vorbis mono 44100 Hz, pico -1 dBFS, ≥3 camadas, sem silêncio no início.
 
 ## Treino guiado no Boneco (Fase 6B)
 
@@ -957,7 +971,7 @@ Se o pitch sortear quase o mesmo valor da reprodução anterior do mesmo som (me
 | Câmera do Domínio | 1,4 s, raio 4,6 → 3,4 blocos, giro de 60° |
 | Intensidade dos efeitos | baixa 45% · média 75% · alta 100% (tremor, FOV, partículas próprias, camadas extras) |
 | Vanilla nas técnicas antigas | ~40% da contagem anterior |
-| Modelo GeckoLib por conjuração | 1, por 14 ticks (30 no Vazio Roxo, Meteoro, Gêiser/Pira e Campo de Flores) |
+| Modelo GeckoLib por conjuração | 1, por 14 ticks (30 no Gêiser/Pira e Campo de Flores); Azul, Azul Máximo, Vermelho, Roxo, Meteoro, Fuga e Supernova usam renderer próprio |
 
 ## Ilimitado físico: Vazio Roxo (`logic/HollowPurpleLogic`, `HollowPurpleEntity`)
 
@@ -983,3 +997,20 @@ Se o pitch sortear quase o mesmo valor da reprodução anterior do mesmo som (me
 | Vermelho: explosão | 1 × dano (×1,4 se consumir a marca do Azul) em raio 5; empurrão 2,2 na origem (metade na borda) + 0,45 para cima; blocos em raio 4 (`setBlock(AIR, 2)`, sem drop) |
 | Vermelho: parede | até 12 ticks depois do empurrão, bater numa parede dá 0,6 × dano (uma vez por alvo) |
 | Visual (cliente) | Azul: tremor 2,2 na implosão; Vermelho: FOV kick 2,5 na carga e 5 no disparo, tremor 5 no impacto (alcance 44) e 3 anéis de choque escalonados em 2 ticks |
+
+## Técnicas máximas físicas (`logic/CataclysmLogic`, `LimitlessOrbLogic`, entidades em `technique/`)
+
+| Item | Valor |
+|---|---|
+| Azul Máximo (`BlueOrbEntity`, Máximo) | ponto da mira (16 × alcance), 1,5 acima; 60 ticks; atração em raio 14 (puxão 0,06 → 0,7); núcleo 4,5 esmaga a cada 10 ticks com 1,0 × o dano do pulso; implosão no tick 54: 2,0 × pulso em raio 6 e cratera de raio 3; visual ×2,2 |
+| Meteoro (`MeteorEntity`) | nasce 28 blocos acima e 10 atrás do ponto mirado; cai em 30 ticks (easeInQuad); explosão igual à antiga (raio 6, ×1,25, +2 Calor) e cratera de raio 3,5 |
+| Fuga (`FugaArrowEntity`) | carga de 15 ticks na mão; flecha a 2,5 blocos/tick até o ponto mirado (teto 24 ticks), colisão a cada 0,5 bloco (folga 0,5); explosão igual à antiga (raio 5,5, ×1,25, fogo 5 s); não quebra blocos |
+| Supernova (`SupernovaEntity`) | 6 orbes giram em volta do conjurador por 10 ticks e explodem onde ele estiver: dano × (1,35 se comprimido) em raio 5 × alcance, 3 de Sangramento |
+| Visual (cliente) | Meteoro: tremor crescendo nos últimos 10 ticks, tremor 6 e FOV 9 no impacto (alcance 56); Fuga: FOV 2 na carga, 5 no disparo, tremor 4,5 no impacto; Supernova: tremor 3,2; Azul Máximo: tremor 4,5 e FOV 7 na implosão |
+
+## Regra de servidor e desempenho
+
+| Item | Valor |
+|---|---|
+| `/gamerule sorcerersBlockBreaking` | padrão `true`; `false` desliga toda quebra de blocos das técnicas (túnel do Roxo, crateras do Vermelho, Meteoro e Azul Máximo) |
+| Orçamento da arena (GameTest) | 4 Gojos com Azul + Vermelho + Roxo e 40 zumbis: média de tick < 50 ms (medido: 10 a 17 ms com os outros testes rodando juntos) |

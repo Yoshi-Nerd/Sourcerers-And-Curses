@@ -10,7 +10,7 @@
   "entrypoints": {
     "main": ["com.sorcerersandcurses.SorcerersMod"],
     "client": ["com.sorcerersandcurses.client.SorcerersClient"],
-    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests", "com.sorcerersandcurses.gametest.BoardGameTests", "com.sorcerersandcurses.gametest.WorldSitesGameTests", "com.sorcerersandcurses.gametest.AssetPipelineGameTests", "com.sorcerersandcurses.gametest.LimitlessGameTests"]
+    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests", "com.sorcerersandcurses.gametest.BoardGameTests", "com.sorcerersandcurses.gametest.WorldSitesGameTests", "com.sorcerersandcurses.gametest.AssetPipelineGameTests", "com.sorcerersandcurses.gametest.LimitlessGameTests", "com.sorcerersandcurses.gametest.PvpGameTests", "com.sorcerersandcurses.gametest.CataclysmGameTests"]
   },
   "mixins": [
     "sorcerers.mixins.json",

@@ -197,8 +197,6 @@ public final class InnateKits {
 	/** Azul Máximo: vórtice de 3 s que puxa a cada pulso. */
 	public static final int MAX_BLUE_TICKS = 60;
 	public static final double MAX_BLUE_PULL = 0.35;
-	/** Roxo: aviso de 1 s antes do impacto. */
-	public static final int PURPLE_DELAY = 20;
 
 	/** EA (centésimos) que o Infinito gasta para bloquear {@code blockedHp} de vida. */
 	public static int infinityDrain(float blockedHp, boolean passive) {

@@ -407,3 +407,12 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 
 - Vazio Roxo mais forte: cada pulso (a cada 4 ticks) passa de 0,6 para 1,0 × dano da técnica.
 - Proteção da Escola Jujutsu: Vazio Roxo e Vermelho não quebram blocos dentro dos muros da Escola nem na Pista de Corrida (a mesma zona segura já usada contra explosões e spawns).
+
+## Técnicas máximas físicas, PvP e regra de servidor (07/12/2026)
+
+- Azul Máximo agora é o próprio Azul físico em escala maior: puxa de até 14 blocos, esmaga quem está no núcleo e implode no fim abrindo uma cratera.
+- Meteoro cai de verdade do céu, inclinado e acelerando, com rastro de fogo; a explosão continua igual e agora deixa uma cratera.
+- Fuga: o arco de chamas se forma na mão e a flecha voa até o ponto mirado; explode antes se acertar um bloco ou inimigo no caminho.
+- Supernova: orbes de sangue giram em volta de você por meio segundo e explodem juntos em estilhaços.
+- Nova regra `/gamerule sorcerersBlockBreaking false` para servidores e mapas prontos: nenhuma técnica quebra blocos.
+- Testes novos: duelo com dois jogadores reais (com e sem PvP), arena cheia medindo o tick do servidor e as quatro técnicas acima.

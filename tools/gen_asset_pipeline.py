@@ -50,6 +50,11 @@ SOUNDS = [
     ("limitless_blue_pull", "limitless", CAST, "Gojo: Azul (Ao), atração", ["Gojo Blue Cursed Technique Lapse SFX", "術式順転 蒼 効果音"]),
     ("limitless_red_blast", "limitless", EXPLOSION, "Gojo: Vermelho (Aka), repulsão", ["Gojo Red Cursed Technique Reversal SFX", "術式反転 赫 効果音"]),
     ("limitless_purple_fire", "limitless", EXPLOSION, "Gojo: Roxo Oco (Murasaki)", ["Hollow Purple sound effect", "虚式 茈 効果音"]),
+    ("limitless_blue_charge", "limitless", CAST, "Gojo: carga/implosão do Azul (sintetizado)", ["Gojo Blue charge SFX", "蒼 溜め 効果音"]),
+    ("limitless_blue_loop", "limitless", AMBIENT, "Gojo: laço do Azul ativo (sintetizado)", ["Gojo Blue loop hum SFX", "蒼 持続 効果音"]),
+    ("limitless_red_charge", "limitless", CAST, "Gojo: carga do Vermelho (sintetizado)", ["Gojo Red charge SFX", "赫 溜め 効果音"]),
+    ("limitless_red_impact", "limitless", EXPLOSION, "Gojo: impacto do Vermelho (sintetizado)", ["Gojo Red impact SFX", "赫 着弾 効果音"]),
+    ("limitless_purple_charge", "limitless", CAST, "Gojo: fusão do Roxo Oco (sintetizado)", ["Hollow Purple charge SFX", "茈 溜め 効果音"]),
     ("blood_condense", "blood", CAST, "Kamo: Convergência (sangue se condensa)", ["Choso Blood Manipulation SFX", "脹相 赤血操術 効果音"]),
     ("blood_piercing_shot", "blood", CAST, "Kamo: disparo do Sangue Perfurante", ["Piercing Blood SFX", "穿血 効果音"]),
     ("blood_splash", "blood", LIGHT, "Kamo: impacto líquido denso", ["blood splash SFX", "血 飛沫 効果音"]),
@@ -207,10 +212,15 @@ public final class AssetCatalog {{
 
 
 def gen_sounds_json():
+    """Funde com o sounds.json existente: acrescenta os eventos da tabela, nunca apaga entradas feitas à mão."""
+    path = os.path.join(ASSETS, "sounds.json")
     data = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
     for sid, group, _kind, _desc, _terms in SOUNDS:
-        data[sid] = {"sounds": [{"name": "sorcerers:%s/%s" % (group, sid)}]}
-    write_text(os.path.join(ASSETS, "sounds.json"), json.dumps(data, indent=2) + "\n")
+        data.setdefault(sid, {"sounds": [{"name": "sorcerers:%s/%s" % (group, sid)}]})
+    write_text(path, json.dumps(data, indent=2) + "\n")
 
 
 def gen_placeholder_ogg(path):

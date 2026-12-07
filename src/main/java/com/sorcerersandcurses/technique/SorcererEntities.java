@@ -89,6 +89,39 @@ public final class SorcererEntities {
 					.updateInterval(1)
 					.build("hollow_purple"));
 
+	/** Meteoro (Chamas): queda inclinada do céu, explosão e cratera; não salvo no mundo. */
+	public static final EntityType<MeteorEntity> METEOR = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("meteor"),
+			EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)
+					.sized(1.0f, 1.0f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build("meteor"));
+
+	/** Fuga (Santuário): arco de chamas na mão, flecha e explosão em chamas; não salvo no mundo. */
+	public static final EntityType<FugaArrowEntity> FUGA_ARROW = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("fuga_arrow"),
+			EntityType.Builder.<FugaArrowEntity>of(FugaArrowEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build("fuga_arrow"));
+
+	/** Supernova (Sangue): orbes em volta do conjurador que explodem juntos; não salvo no mundo. */
+	public static final EntityType<SupernovaEntity> SUPERNOVA = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("supernova"),
+			EntityType.Builder.<SupernovaEntity>of(SupernovaEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(8)
+					.updateInterval(1)
+					.build("supernova"));
+
 	/** NPC de missão (Fase 4): mentor, diretor. Salvo no mundo. */
 	public static final EntityType<com.sorcerersandcurses.quest.QuestNpcEntity> QUEST_NPC = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE, SorcerersMod.id("quest_npc"),

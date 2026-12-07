@@ -44,6 +44,31 @@ class AssetCatalogTest {
 		}
 	}
 
+	/** Regra de áudio: todo .ogg é Vorbis MONO 44100 Hz (estéreo não é posicional no Minecraft). */
+	@Test
+	void cadaSomEhVorbisMono44100() throws Exception {
+		for (int i = 0; i < AssetCatalog.SOUNDS.length; i++) {
+			String path = "/assets/sorcerers/sounds/" + AssetCatalog.SOUND_GROUP[i] + "/" + AssetCatalog.SOUNDS[i] + ".ogg";
+			byte[] head;
+			try (InputStream in = AssetCatalogTest.class.getResourceAsStream(path)) {
+				assertNotNull(in, "falta " + path);
+				head = in.readNBytes(128);
+			}
+			int at = -1;
+			for (int k = 0; k + 15 < head.length && at < 0; k++) {
+				if (head[k] == 1 && head[k + 1] == 'v' && head[k + 2] == 'o' && head[k + 3] == 'r' && head[k + 4] == 'b'
+						&& head[k + 5] == 'i' && head[k + 6] == 's') {
+					at = k + 7;
+				}
+			}
+			assertTrue(at > 0, "não é Ogg Vorbis: " + path);
+			int channels = head[at + 4] & 0xFF;
+			int rate = (head[at + 5] & 0xFF) | (head[at + 6] & 0xFF) << 8 | (head[at + 7] & 0xFF) << 16 | (head[at + 8] & 0xFF) << 24;
+			assertEquals(1, channels, "não é mono: " + path);
+			assertEquals(44100, rate, "não é 44100 Hz: " + path);
+		}
+	}
+
 	@Test
 	void cadaModeloTemArquivos() {
 		for (String id : AssetCatalog.MODELS) {

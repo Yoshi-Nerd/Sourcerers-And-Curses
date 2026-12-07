@@ -95,6 +95,7 @@ public record FxPayload(byte kind, float x, float y, float z) implements CustomP
 	public static final byte WARN_FIRE = 76;
 	public static final byte WARN_METEOR = 77;
 	public static final byte WARN_ROOTS = 78;
+	/** Reservado (aviso do Roxo antigo; hoje o Roxo é entidade). Não reaproveitar o id. */
 	public static final byte WARN_PURPLE = 79;
 	public static final byte WARN_FUGA = 80;
 

@@ -37,6 +37,21 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - História, arcos, NPCs, 4 clãs canônicos (`Inumaki`, `Zenin`, `Gojo`, `Kamo`), 2 origens de Receptáculo (`Maldição Especial`, `Sukuna`) e 11 famílias inatas canônicas (6 ativas + 3 passivas na Árvore da Técnica) seguem Jujutsu Kaisen (skins 64×64 via `tools/gen_npc_skins.py`).
 - Trabalho paralelo (Antigravity + Claude Code): leia `docs/PARALELO.md` antes de editar; trabalhe em worktree/branch própria e não altere arquivos travados pelo outro agente (`FORMAT_VERSION`, `PROTOCOL_VERSION` e `docs/ESTADO_ATUAL.md` só na integração). Ao atualizar este bloco, rode `.\tools\sync_agents.ps1`.
 - Não criar PR nem commit sem o usuário pedir.
+
+## VFX e animações (obrigatório em toda técnica nova ou refeita)
+- Partícula vanilla só como detalhe (fumaça, detritos); o efeito principal é o VFX próprio do cliente, disparado por pacote S2C dedicado.
+- Mínimo 3 camadas: núcleo brilhante em `VfxRenderTypes.ADDITIVE` (mistura aditiva, cull desligado, sem escrita de profundidade); aura/energia com rotação procedural ou malha 3D (esfera, cilindro, feixe, cone); impacto com anel de choque, raios com jitter por tick e partículas próprias com fade. Fumaça/tinta escura em `VfxRenderTypes.SOFT`.
+- Nada de interpolação linear: escala, alfa e velocidade sempre com `logic/Easing` (outExpo, inOutQuad, outBack).
+- Alto impacto: tremor de câmera pela distância, FOV dinâmico e hitstop (`VfxFeel.impact`, `ClientFx.shake`, `ClientImpact`).
+- Animação do jogador via PAL; GeckoLib para entidades/efeitos 3D complexos. O VFX sai no tick exato do impacto da animação.
+- Renderers sem alocação por quadro (buffers e matrizes reaproveitados) e com culling por frustum com folga.
+- Quebra de blocos: `setBlock(AIR, 2)` sem drop nem partícula vanilla, um `MutableBlockPos` reaproveitado, teto por tick (ex.: `HollowPurpleLogic.MAX_CARVE_PER_TICK`), nunca força carregar chunk, respeita a Escola Jujutsu e `/gamerule sorcerersBlockBreaking`.
+
+## Áudio (SFX)
+- Formato: `.ogg` Vorbis **MONO** 44100 Hz, pico a -1 dBFS, sem silêncio no início (o `AssetCatalogTest` confere mono/44100 de todos).
+- Todo SFX tem no mínimo 3 camadas; impacto sempre com camada grave (sub com queda de pitch e saturação). Carga termina no auge; laço fecha sem emenda.
+- Sons sintetizados: `tools/sfx_producer/` (presets em `presets_jjk.py`; `python tools/sfx_producer/export_minecraft.py [nome] [--wav pasta]`). O export grava o `.ogg`, garante a linha em `tools/gen_asset_pipeline.py` (fonte única de `AssetCatalog.SND_*` e do registro em `ModSounds`) e funde o `sounds.json` sem apagar entradas.
+- Tocar sempre pelos índices `AssetCatalog.SND_*`: `Sfx.play` no servidor (pitch variado por tipo e anti-repetição via `SfxLogic`), `VfxFeel.impact` no cliente (já soma o grave), `EntityLoopSound` para laço preso a entidade. Nunca `new SoundEvent` nem string de som no tick.
 <!-- SHARED:END -->
 
 ## Regras de trabalho (economia de tokens)

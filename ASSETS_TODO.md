@@ -21,7 +21,7 @@ Pasta base: `src/main/resources/assets/sorcerers/sounds/<grupo>/<id>.ogg`. Termo
 - [ ] `sound:ce_activate` `src/main/resources/assets/sorcerers/sounds/general/ce_activate.ogg` (CAST) Ativação da aura de Energia Amaldiçoada. Buscar: "JJK cursed energy activate SFX" · "呪力 発動 効果音"
 - [ ] `sound:ce_hit_light` `src/main/resources/assets/sorcerers/sounds/general/ce_hit_light.ogg` (LIGHT) Impacto físico leve com energia. Buscar: "JJK punch impact SFX" · "呪術廻戦 打撃音 効果音"
 - [ ] `sound:ce_hit_heavy` `src/main/resources/assets/sorcerers/sounds/general/ce_hit_heavy.ogg` (HEAVY) Impacto físico pesado com energia. Buscar: "JJK heavy hit cursed energy impact SFX" · "呪術廻戦 重い打撃 効果音"
-- [ ] `sound:black_flash` `src/main/resources/assets/sorcerers/sounds/general/black_flash.ogg` (BIG) Black Flash (Kokusen), o som icônico. Buscar: "JJK Black Flash SFX" · "黒閃 効果音"
+- [x] `sound:black_flash` `src/main/resources/assets/sorcerers/sounds/general/black_flash.ogg` (BIG) Black Flash (Kokusen), o som icônico. Buscar: "JJK Black Flash SFX" · "黒閃 効果音"
 - [ ] `sound:ui_unlock_node` `src/main/resources/assets/sorcerers/sounds/general/ui_unlock_node.ogg` (UI) Desbloqueio de nó na Árvore de Técnicas. Buscar: "RPG skill unlock chime SFX" · "スキル解放 効果音"
 - [ ] `sound:ui_select_skill` `src/main/resources/assets/sorcerers/sounds/general/ui_select_skill.ogg` (UI) Troca de slot na HUD. Buscar: "UI select click soft SFX" · "セレクト 決定音 効果音"
 
@@ -42,7 +42,12 @@ Pasta base: `src/main/resources/assets/sorcerers/sounds/<grupo>/<id>.ogg`. Termo
 - [ ] `sound:limitless_infinity_hum` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_infinity_hum.ogg` (AMBIENT) Gojo: zumbido sutil do Infinito. Buscar: "Gojo Infinity SFX" · "無下限呪術 効果音"
 - [ ] `sound:limitless_blue_pull` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_blue_pull.ogg` (CAST) Gojo: Azul (Ao), atração. Buscar: "Gojo Blue Cursed Technique Lapse SFX" · "術式順転 蒼 効果音"
 - [ ] `sound:limitless_red_blast` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_red_blast.ogg` (EXPLOSION) Gojo: Vermelho (Aka), repulsão. Buscar: "Gojo Red Cursed Technique Reversal SFX" · "術式反転 赫 効果音"
-- [ ] `sound:limitless_purple_fire` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_purple_fire.ogg` (EXPLOSION) Gojo: Roxo Oco (Murasaki). Buscar: "Hollow Purple sound effect" · "虚式 茈 効果音"
+- [x] `sound:limitless_purple_fire` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_purple_fire.ogg` (EXPLOSION) Gojo: Roxo Oco (Murasaki). Buscar: "Hollow Purple sound effect" · "虚式 茈 効果音"
+- [x] `sound:limitless_blue_charge` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_blue_charge.ogg` (CAST) Gojo: carga/implosão do Azul (sintetizado). Buscar: "Gojo Blue charge SFX" · "蒼 溜め 効果音"
+- [x] `sound:limitless_blue_loop` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_blue_loop.ogg` (AMBIENT) Gojo: laço do Azul ativo (sintetizado). Buscar: "Gojo Blue loop hum SFX" · "蒼 持続 効果音"
+- [x] `sound:limitless_red_charge` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_red_charge.ogg` (CAST) Gojo: carga do Vermelho (sintetizado). Buscar: "Gojo Red charge SFX" · "赫 溜め 効果音"
+- [x] `sound:limitless_red_impact` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_red_impact.ogg` (EXPLOSION) Gojo: impacto do Vermelho (sintetizado). Buscar: "Gojo Red impact SFX" · "赫 着弾 効果音"
+- [x] `sound:limitless_purple_charge` `src/main/resources/assets/sorcerers/sounds/limitless/limitless_purple_charge.ogg` (CAST) Gojo: fusão do Roxo Oco (sintetizado). Buscar: "Hollow Purple charge SFX" · "茈 溜め 効果音"
 
 ### blood
 
