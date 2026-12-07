@@ -102,6 +102,9 @@ public final class OriginScreen extends Screen {
 	private int hoverRace = -1;
 	private int hoverAttr = -1;
 	private int builtRace = -1;
+	/** Rolagem da descrição (em linhas) e quantas cabem no painel. */
+	private int descScroll;
+	private static final int DESC_ROWS = 11;
 	private int builtClan = -1;
 	private int left;
 	private int top;
@@ -197,8 +200,9 @@ public final class OriginScreen extends Screen {
 		}
 		builtRace = race;
 		builtClan = shownClan;
+		descScroll = 0;
 		lines.clear();
-		int w = descWidth() - 12;
+		int w = descWidth() - 18;
 		add(Component.translatable("race.sorcerers." + Origins.RACE_KEYS[race]).withColor(RACE_COLORS[race]), w);
 		add(Component.translatable("race.sorcerers." + Origins.RACE_KEYS[race] + ".desc"), w);
 		add(Component.translatable("screen.sorcerers.origin.start", startLine(race)).withColor(Ui.GOLD), w);
@@ -321,9 +325,31 @@ public final class OriginScreen extends Screen {
 		int x = descX();
 		int y = top + HEADER_H + 12;
 		Ui.panel(g, x - 6, y - 2, descWidth() + 2, 128, Ui.BG_SOFT, Ui.BORDER, RACE_COLORS[race]);
+		// Fase 6B: emblema do clã escolhido no canto do cabeçalho.
+		if (Origins.canHaveClan(race) && ClanScreen.emblem(clan) != null) {
+			g.blit(ClanScreen.emblem(clan), left + W - 32, top + 1, 26, 26, 0f, 0f, 32, 32, 32, 32);
+		}
 		y += 6;
-		for (int i = 0; i < lines.size() && y < top + HEADER_H + 132; i++, y += 10) {
+		int maxScroll = Math.max(0, lines.size() - DESC_ROWS);
+		descScroll = Math.min(descScroll, maxScroll);
+		for (int i = descScroll; i < lines.size() && i < descScroll + DESC_ROWS; i++, y += 10) {
 			g.drawString(font, lines.get(i), x, y, Ui.TEXT, false);
+		}
+		if (maxScroll > 0) {
+			// Barra de rolagem à direita do painel + setas de "tem mais".
+			int trackX = x + descWidth() - 9;
+			int trackY = top + HEADER_H + 16;
+			int trackH = DESC_ROWS * 10 - 2;
+			g.fill(trackX, trackY, trackX + 3, trackY + trackH, 0x60FFFFFF);
+			int thumbH = Math.max(10, trackH * DESC_ROWS / lines.size());
+			int thumbY = trackY + (trackH - thumbH) * descScroll / maxScroll;
+			g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, RACE_COLORS[race]);
+			if (descScroll < maxScroll) {
+				g.drawCenteredString(font, "▼", trackX - 6, trackY + trackH - 8, Ui.GOLD);
+			}
+			if (descScroll > 0) {
+				g.drawCenteredString(font, "▲", trackX - 6, trackY, Ui.GOLD);
+			}
 		}
 		drawChart(g, left + 12, top + 176, W - 24, mouseX, mouseY);
 		if (ClientSorcererState.originChosen()) {
@@ -334,6 +360,16 @@ public final class OriginScreen extends Screen {
 	}
 
 	/** Gráfico de barras: 6 grupos (atributos) × 4 barras (raças). */
+	/** Clã mostrado no gráfico: o do botão sob o mouse (prévia), senão o escolhido. */
+	private int chartClan() {
+		for (int k = 0; k < clanButtons.length; k++) {
+			if (clanButtons[k] != null && clanButtons[k].visible && clanButtons[k].isHovered()) {
+				return k;
+			}
+		}
+		return clan;
+	}
+
 	private void drawChart(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
 		int h = CHART_H + 40;
 		Ui.panel(g, x, y, w, h, Ui.BG_SOFT, Ui.BORDER, Ui.CRIMSON);
@@ -357,7 +393,7 @@ public final class OriginScreen extends Screen {
 			for (int r = 0; r < Origins.RACE_COUNT; r++) {
 				int bx = gx + r * (BAR_W + BAR_GAP);
 				float value = r == Origins.AWAKENED_CURSE ? CURSE_VALUE[origin][a]
-						: r == Origins.VESSEL ? VESSEL_VALUE[vesselOrigin][a] : VALUE[clan][r][a];
+						: r == Origins.VESSEL ? VESSEL_VALUE[vesselOrigin][a] : VALUE[chartClan()][r][a];
 				int bh = Math.max(1, Math.round(value / maxValue * CHART_H));
 				int color;
 				if (r == race) {
@@ -404,6 +440,18 @@ public final class OriginScreen extends Screen {
 						: hoverRace == Origins.VESSEL ? Origins.VESSEL_ORIGIN_START[vesselOrigin][hoverAttr]
 						: hoverRace == Origins.AWAKENED_CURSE ? Origins.CURSE_TYPE_START[origin][hoverAttr] : 0), MULT_TEXT[hoverRace][hoverAttr]), mouseX, mouseY);
 		}
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		int x = descX() - 6;
+		int y = top + HEADER_H + 10;
+		if (mouseX >= x && mouseX < x + descWidth() + 2 && mouseY >= y && mouseY < y + 128) {
+			int max = Math.max(0, lines.size() - DESC_ROWS);
+			descScroll = Math.max(0, Math.min(max, descScroll - (int) Math.signum(scrollY) * 2));
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	@Override

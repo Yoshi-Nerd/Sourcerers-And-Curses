@@ -75,6 +75,10 @@ public final class ClientDomainState {
 						: (Origins.hasInnate(fam) ? DOMAIN_NAMES[fam] : Component.translatable("technique.sorcerers.domain_expansion"));
 				bannerColor = DomainLogic.color(fam);
 				bannerUntilMs = now + 2600L;
+				net.minecraft.client.player.LocalPlayer self = net.minecraft.client.Minecraft.getInstance().player;
+				if (self != null && ownerId[newest] == self.getId()) {
+					CombatExtras.startDomainCinematic(bannerTitle, bannerColor);
+				}
 			}
 		} else if (n == 0) {
 			lastBannerOwner = Integer.MIN_VALUE;

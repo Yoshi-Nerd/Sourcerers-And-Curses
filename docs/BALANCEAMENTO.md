@@ -892,3 +892,94 @@ Cada escolha vale uma vez por personagem. A conclusão da missão ainda soma o `
 | Santuário | — | Clivar `+6% vida máx. (teto +12)`; Investida ×1,3 abaixo de 30% de vida; Fuga aviso 15 ticks ×1,25; Malha 60 ticks (raio 3,5); Sukuna ×1,15. |
 | Proporção | **Ponto 7:3** (marca, 1) | 100 ticks (160 Passiva I); técnica/golpe no marcado = crítico ×1,5 e consome. |
 | Construção | — | Bala Oculta ×1,5 em flanco; Barricada 80 ticks (120 Passiva I); Estrepes 100 ticks (raio 3, lentidão I); Perfurador 24 blocos. |
+
+## Áudio (Fase 6B): perfil por tipo de som (`SfxLogic`)
+
+| Tipo | Volume (alcance = 16 × volume, em blocos) | Variação de pitch (±) |
+|---|---|---|
+| UI | 1,0 (16) | 0,02 |
+| Leve | 0,9 (14) | 0,12 |
+| Pesado | 1,2 (19) | 0,07 |
+| Conjuração | 1,0 (16) | 0,06 |
+| Ambiente | 0,6 (10) | 0,03 |
+| Explosão | 1,8 (29) | 0,08 |
+| Grande (Black Flash) | 2,0 (32) | 0,04 |
+
+Se o pitch sortear quase o mesmo valor da reprodução anterior do mesmo som (menos de 30% da variação), o desvio é espelhado, evitando repetição audível em combos rápidos.
+
+## Treino guiado no Boneco (Fase 6B)
+
+| Desafio | Meta | Tempo limite | S / A / B (s) | TP (1ª vez) |
+|---|---|---|---|---|
+| 1 Ritmo | 15 golpes | 40 s | 10 / 14 / 20 | 10 |
+| 2 Força | 4 golpes pesados/críticos | 45 s | 10 / 16 / 24 | 15 |
+| 3 Kokusen | 1 Raio Negro | 90 s | 15 / 30 / 50 | 25 |
+
+## Animações e auras (Fase 6B, Etapa 3)
+
+| Item | Valor |
+|---|---|
+| Intervalo mínimo entre animações de corpo | 5 ticks (Domínio ignora) |
+| Duração: conjurar / selo / carga / Domínio | 0,5 s / 0,6 s / 0,7 s / 1,6 s |
+| Duração: recuo (frente, esquerda, direita) / esquiva / vitória | 0,4 s / 0,4 s / 1,2 s |
+| Duração: jab / gancho / pesado / finalizador | 0,3 s / 0,4 s / 0,45 s / 0,6 s |
+| Frame de impacto (VFX dispara nele) | conjurar e selos 2 t · carga 10 t · Domínio 4 t · vitória 6 t · jab 2 t · gancho 3 t · pesado 4 t · finalizador 5 t |
+| Transição entre animações | 3 ticks |
+| Força da aura pela EA | 45% (vazia) a 100% (cheia), em quartos |
+| Pulso ao ligar o reforço | +90% decaindo em 450 ms |
+
+### VFX em camadas (padrão do projeto)
+
+| Efeito | Duração | Tremor (0 bloco) | Alcance do tremor/FOV | FOV no pico | Som |
+|---|---|---|---|---|---|
+| Selo / conjurar | 500 / 380 ms | — | — | — | — |
+| Golpe pesado (crítico ×0,7) | 420 ms | 1,1 | 18 blocos | +4° | CE pesado + grave |
+| Kokusen | 700 ms | 2,2 | 28 blocos | +7° | Kokusen + grave |
+| Punho Divergente | 650 ms (2º impacto a 30%) | 0,5 → 1,0 | 12 → 16 blocos | +3° | CE leve → CE pesado |
+| Expansão de Domínio | 1500 ms | 2,4 | 40 blocos | +10° | ativação + grave |
+| Esquiva | 320 ms | — | — | — | — |
+| Vitória | 1200 ms | — | 16 blocos | +2° | desbloqueio |
+| Fim de combo | 450 ms | 0,7 | 14 blocos | +3° | CE leve + grave |
+
+- Queda pela distância: `1 - easeInQuad(dist/alcance)`. FOV abre em 20% do tempo (easeOutBack) e volta em easeOutExpo (520 ms); desligado com reduzir movimento.
+- Limites: 48 efeitos e 384 partículas próprias ao mesmo tempo; envio só a até 64 blocos; partículas contínuas de aura a até 32 blocos, escaladas pela opção de partículas.
+
+### Polimentos de impacto e técnicas no VFX novo (Etapa 4)
+
+| Item | Valor |
+|---|---|
+| Hitstop pelo VFX (a até 16–24 blocos) | pesado 60 ms · Divergente 60 ms · fim de combo 70 ms · Kokusen 140 ms |
+| Quadro negativo do Kokusen | 35 ms branco + 55 ms preto/vermelho (a até 16 blocos) |
+| Recuo lateral | golpe a mais de ~53° da frente ou das costas |
+| Rachaduras no chão | 3,2 s; brilho nos primeiros 0,9 s; procura chão até 3 blocos abaixo; 12 ao mesmo tempo |
+| Rastro do soco | some 220 ms depois do impacto |
+| Linhas de velocidade | 220 ms |
+| Câmera do Domínio | 1,4 s, raio 4,6 → 3,4 blocos, giro de 60° |
+| Intensidade dos efeitos | baixa 45% · média 75% · alta 100% (tremor, FOV, partículas próprias, camadas extras) |
+| Vanilla nas técnicas antigas | ~40% da contagem anterior |
+| Modelo GeckoLib por conjuração | 1, por 14 ticks (30 no Vazio Roxo, Meteoro, Gêiser/Pira e Campo de Flores) |
+
+## Ilimitado físico: Vazio Roxo (`logic/HollowPurpleLogic`, `HollowPurpleEntity`)
+
+| Item | Valor |
+|---|---|
+| Carga | 30 ticks a 3 blocos dos olhos, seguindo a mira; Lentidão II leve (amplificador 1, −30%) no conjurador |
+| Voo | 100 ticks a 0,9 bloco/tick (90 blocos), linha reta na mira do fim da carga |
+| Hitbox | 5×5×5 (raio 2,5 a partir do centro) |
+| Dano | pulso a cada 4 ticks: 1,0 × dano da técnica (área), em quem estiver na hitbox (era 0,6) |
+| Túnel | esfera de raio 3; só a casca frontal (dentro da esfera atual e fora da anterior); `setBlock(AIR, 2)`, sem drop; pula ar e indestrutíveis; teto 256 blocos/tick; some se a frente entrar em chunk não carregado; nunca quebra dentro da Escola Jujutsu nem da Pista (vale também para o Vermelho) |
+| Visual (cliente) | raio 2,6 com easeOutBack ao nascer e easeInQuad nos 10 ticks finais; tremor 3,5 no disparo e 1,1 a cada 2 ticks de voo, zerando a 48 blocos |
+
+## Ilimitado físico: Azul e Vermelho (`logic/LimitlessOrbLogic`, `BlueOrbEntity`, `RedOrbEntity`)
+
+| Item | Valor |
+|---|---|
+| Azul: posição e duração | ponto da mira (16 blocos × alcance), 1 bloco acima; 80 ticks |
+| Azul: atração | hostis num raio de 10; puxão 0,06 → 0,55 bloco/tick com (1 − d/10)², nunca passa do centro; 55% da velocidade antiga fica |
+| Azul: esmagamento | núcleo de raio 1,8; a cada 5 ticks 0,2 × dano (área) e marca do Azul (3 s); o tick da conjuração já esmaga |
+| Azul: implosão | tick 75: 0,8 × dano em raio 4 e puxão de 0,9 bloco/tick |
+| Vermelho: carga | 15 ticks presa à frente da mão (1,1 à frente, 0,35 à direita) |
+| Vermelho: voo | 2,4 blocos/tick, até 40 ticks; colisão amostrada a cada 0,5 bloco (blocos sólidos e hostis, folga 0,6) |
+| Vermelho: explosão | 1 × dano (×1,4 se consumir a marca do Azul) em raio 5; empurrão 2,2 na origem (metade na borda) + 0,45 para cima; blocos em raio 4 (`setBlock(AIR, 2)`, sem drop) |
+| Vermelho: parede | até 12 ticks depois do empurrão, bater numa parede dá 0,6 × dano (uma vez por alvo) |
+| Visual (cliente) | Azul: tremor 2,2 na implosão; Vermelho: FOV kick 2,5 na carga e 5 no disparo, tremor 5 no impacto (alcance 44) e 3 anéis de choque escalonados em 2 ticks |

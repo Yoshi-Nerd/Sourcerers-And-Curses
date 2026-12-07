@@ -11,6 +11,10 @@ base {
 
 repositories {
 	mavenCentral()
+	// GeckoLib 4 (modelos .geo.json animados)
+	maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+	// Player Animation Library (animações do jogador, Fase 6B Etapa 3)
+	maven { url = 'https://repo.redlance.org/public' }
 }
 
 loom {
@@ -54,6 +58,8 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modImplementation "software.bernie.geckolib:geckolib-fabric-1.21.1:${project.geckolib_version}"
+	modImplementation "com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.pal_version}"
 
 	testImplementation platform('org.junit:junit-bom:5.10.2')
 	testImplementation 'org.junit.jupiter:junit-jupiter'

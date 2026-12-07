@@ -61,6 +61,7 @@ public final class ClientFx {
 		double x = p.x();
 		double y = p.y();
 		double z = p.z();
+		com.sorcerersandcurses.client.vfx.VfxRenderer.fromFx(p.kind(), x, y, z);
 		switch (p.kind()) {
 			case FxPayload.PULSE_CAST -> sound(level, x, y, z, SoundEvents.ILLUSIONER_CAST_SPELL, 0.5f, 1.7f);
 			case FxPayload.PULSE_HIT -> {
@@ -376,22 +377,59 @@ public final class ClientFx {
 	}
 
 	// ---------- Tremor de câmera ----------
-	private static long shakeStart;
-	private static float shakeIntensity;
-	private static final long SHAKE_MS = 260L;
+	// Fase 6B: até 4 tremores somados (pool fixo), duração cresce com a intensidade e tudo é
+	// multiplicado pela opção de Tremor do cliente (0% desliga).
+	private static final int SHAKES = 4;
+	private static final long[] shakeStart = new long[SHAKES];
+	private static final float[] shakeIntensity = new float[SHAKES];
+	private static final long[] shakeMs = new long[SHAKES];
+
+	/** Tremor disparado pelo próprio cliente (tabela de {@link ClientImpact}). */
+	public static void shake(double intensity) {
+		startShake(intensity);
+	}
 
 	private static void startShake(double intensity) {
-		shakeStart = Util.getMillis();
-		shakeIntensity = (float) intensity;
+		float k = (float) intensity * ClientConfig.shake / 100f;
+		if (k <= 0f) {
+			return;
+		}
+		long now = Util.getMillis();
+		// Ocupa a vaga livre ou a mais fraca.
+		int slot = 0;
+		float weakest = Float.MAX_VALUE;
+		for (int i = 0; i < SHAKES; i++) {
+			float left = remaining(i, now);
+			if (left < weakest) {
+				weakest = left;
+				slot = i;
+			}
+		}
+		shakeStart[slot] = now;
+		shakeIntensity[slot] = k;
+		shakeMs[slot] = Math.min(520L, 200L + (long) (intensity * 70.0));
+	}
+
+	private static float remaining(int i, long now) {
+		long dt = now - shakeStart[i];
+		if (shakeIntensity[i] <= 0f || dt >= shakeMs[i]) {
+			return 0f;
+		}
+		float t = dt / (float) shakeMs[i];
+		return shakeIntensity[i] * (1f - t) * (1f - t);
 	}
 
 	public static boolean shaking() {
-		return shakeIntensity > 0f && Util.getMillis() - shakeStart < SHAKE_MS;
+		return shakeAmount() > 0f;
 	}
 
 	private static float shakeAmount() {
-		float t = (Util.getMillis() - shakeStart) / (float) SHAKE_MS;
-		return shakeIntensity * (1f - t) * (1f - t);
+		long now = Util.getMillis();
+		float sum = 0f;
+		for (int i = 0; i < SHAKES; i++) {
+			sum += remaining(i, now);
+		}
+		return Math.min(sum, 6f);
 	}
 
 	public static float shakeYaw() {
@@ -404,6 +442,7 @@ public final class ClientFx {
 
 	/** Anel que se expande na horizontal (onda de choque). */
 	private static void shockRing(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double speed) {
+		count = ClientConfig.particleCount(count, 4);
 		for (int i = 0; i < count; i++) {
 			double a = i * (Math.PI * 2 / count);
 			level.addParticle(particle, x, y, z, Math.cos(a) * speed, 0.01, Math.sin(a) * speed);
@@ -421,6 +460,7 @@ public final class ClientFx {
 	}
 
 	private static void ring(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double radius) {
+		count = ClientConfig.particleCount(count, 4);
 		for (int i = 0; i < count; i++) {
 			double a = i * (Math.PI * 2 / count);
 			double cx = Math.cos(a);
@@ -430,6 +470,7 @@ public final class ClientFx {
 	}
 
 	private static void burst(ClientLevel level, ParticleOptions particle, double x, double y, double z, int count, double spread) {
+		count = ClientConfig.particleCount(count, 1);
 		RandomSource r = level.random;
 		for (int i = 0; i < count; i++) {
 			level.addParticle(particle, x + (r.nextDouble() - 0.5) * spread, y + (r.nextDouble() - 0.5) * spread,

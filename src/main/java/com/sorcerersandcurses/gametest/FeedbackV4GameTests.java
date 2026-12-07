@@ -215,4 +215,94 @@ public final class FeedbackV4GameTests implements FabricGameTest {
 		remove(p);
 		helper.succeed();
 	}
+
+	// Fase 6B: Treino guiado só paga TP perto de um Boneco que acabou de levar golpe, e só na primeira vez.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void trainingRewardNeedsDummyAndPaysOnce(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
+		SorcererData d = SorcererAttachments.get(p);
+		int tp0 = d.trainingPoints;
+		com.sorcerersandcurses.player.CombatSync.handleAction(p, d, com.sorcerersandcurses.net.ActionPayload.TRAINING_DONE, (byte) 0, 1);
+		check(d.trainingPoints == tp0, "sem Boneco golpeado não paga");
+		TrainingDummyEntity dummy = dummy(helper);
+		dummy.record(5f);
+		com.sorcerersandcurses.player.CombatSync.handleAction(p, d, com.sorcerersandcurses.net.ActionPayload.TRAINING_DONE, (byte) 0, 1);
+		check(d.trainingPoints == tp0 + com.sorcerersandcurses.logic.TrainingRewards.REWARD_TP[0], "primeira conclusão paga TP");
+		com.sorcerersandcurses.player.CombatSync.handleAction(p, d, com.sorcerersandcurses.net.ActionPayload.TRAINING_DONE, (byte) 0, 0);
+		check(d.trainingPoints == tp0 + com.sorcerersandcurses.logic.TrainingRewards.REWARD_TP[0], "segunda vez não paga");
+		dummy.discard();
+		remove(p);
+		helper.succeed();
+	}
+
+	// Fase 6B Etapa 3: animação de corpo limitada a 1 a cada 5 ticks (Domínio passa) e aura sincronizada no flush.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void bodyAnimRateLimitAndAuraSync(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
+		SorcererData d = SorcererAttachments.get(p);
+		long now = PlayerSorcerer.now(p);
+		com.sorcerersandcurses.player.PlayerAnims.play(p, d, com.sorcerersandcurses.net.AnimPayload.CAST, now);
+		check(d.lastAnimTick == now, "primeira animação registrada");
+		com.sorcerersandcurses.player.PlayerAnims.play(p, d, com.sorcerersandcurses.net.AnimPayload.SEAL, now + 2);
+		check(d.lastAnimTick == now, "segunda dentro de 5 ticks é ignorada");
+		com.sorcerersandcurses.player.PlayerAnims.play(p, d, com.sorcerersandcurses.net.AnimPayload.DOMAIN, now + 3);
+		check(d.lastAnimTick == now + 3, "Domínio sempre passa");
+		check(d.lastAuraKey >= 0, "aura enviada no flush");
+		d.energy = d.maxEnergy;
+		PlayerSorcerer.flush(p, d, now + 4);
+		int before = d.lastAuraKey;
+		d.energy = 0;
+		PlayerSorcerer.flush(p, d, now + 5);
+		check(d.lastAuraKey != before, "aura reenviada quando a EA muda de faixa");
+		remove(p);
+		helper.succeed();
+	}
+
+	// Padrão de VFX: a esquiva toca animação e manda o VfxPayload; concentração e Reversa viram flags visuais.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void dodgeSendsVfxAndStateFlags(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
+		SorcererData d = SorcererAttachments.get(p);
+		long now = PlayerSorcerer.now(p) + 20;
+		d.stamina = d.maxStamina;
+		d.lastAnimTick = Long.MIN_VALUE / 2;
+		int before = com.sorcerersandcurses.player.Vfx.sent;
+		com.sorcerersandcurses.technique.PlayerTechniques.dodge(p, d, now);
+		check(com.sorcerersandcurses.player.Vfx.sent > before, "esquiva envia VfxPayload");
+		check(d.lastAnimTick == now, "esquiva toca a animação");
+		d.concentrating = true;
+		d.rctChanneling = true;
+		int f = PlayerSorcerer.entityFlags(d, now);
+		check((f & com.sorcerersandcurses.net.EntityFlagsPayload.CONCENTRATE) != 0, "flag de concentração");
+		check((f & (com.sorcerersandcurses.net.EntityFlagsPayload.RCT & 0xFF)) != 0, "flag da Técnica Reversa");
+		check(com.sorcerersandcurses.logic.AnimTiming.valid(com.sorcerersandcurses.logic.AnimTiming.sealFor(d.innate)), "selo da família existe");
+		d.concentrating = false;
+		d.rctChanneling = false;
+		remove(p);
+		helper.succeed();
+	}
+
+	// Etapa 4: técnica inata manda o golpe em camadas da família (TECH_HIT) e traz o modelo GeckoLib da habilidade.
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void innateTechniqueSendsFamilyVfxAndModel(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.GOJO);
+		SorcererData d = SorcererAttachments.get(p);
+		d.energy = d.maxEnergy;
+		long now = PlayerSorcerer.now(p);
+		int sent = com.sorcerersandcurses.player.Vfx.sent;
+		int models = com.sorcerersandcurses.player.Vfx.modelsSpawned;
+		// O Ilimitado virou entidades físicas com visual próprio; o caminho genérico segue no Santuário.
+		d.innate = Origins.SHRINE;
+		int blue = com.sorcerersandcurses.logic.Techniques.innateTech(Origins.SHRINE, 0);
+		check(com.sorcerersandcurses.technique.InnateTechniques.use(p, d, blue, now), "Corte conjurado");
+		check(com.sorcerersandcurses.player.Vfx.sent > sent, "VFX da família enviado");
+		check(com.sorcerersandcurses.player.Vfx.modelsSpawned == models + 1, "um modelo GeckoLib por conjuração");
+		// Fora de técnica inata, um FxPayload genérico não vira TECH_HIT.
+		int sent2 = com.sorcerersandcurses.player.Vfx.sent;
+		com.sorcerersandcurses.technique.PlayerTechniques.fx(helper.getLevel(), com.sorcerersandcurses.net.FxPayload.IMPACT,
+				p.getX(), p.getY(), p.getZ());
+		check(com.sorcerersandcurses.player.Vfx.sent == sent2, "sem contexto, sem VFX extra");
+		remove(p);
+		helper.succeed();
+	}
 }

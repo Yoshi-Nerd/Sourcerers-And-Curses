@@ -281,6 +281,7 @@ public final class ElementGameTests implements FabricGameTest {
 		check(weak != null && weak.getAmplifier() >= 5, "Projeção atordoa");
 		// Raízes (Etapa 3): brotam depois do aviso no chão. Zonas e marcas pendentes do laço acima não podem matar o alvo.
 		com.sorcerersandcurses.technique.Zones.clearOwner(p);
+		com.sorcerersandcurses.technique.LimitlessOrbs.discardOwnedBy(p);
 		Marks.clearOwner(p);
 		d.innate = Origins.DISASTER_PLANTS;
 		zombie.removeAllEffects();

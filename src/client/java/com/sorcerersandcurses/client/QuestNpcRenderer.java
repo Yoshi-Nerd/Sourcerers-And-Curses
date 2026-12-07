@@ -7,6 +7,7 @@ import com.sorcerersandcurses.quest.QuestNpcEntity;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -22,40 +23,23 @@ import net.minecraft.util.Mth;
 public final class QuestNpcRenderer extends HumanoidMobRenderer<QuestNpcEntity, HumanoidModel<QuestNpcEntity>> {
 	/** Oculta nameplate e "!" ao renderizar o retrato 3D dentro da tela de diálogo. */
 	public static boolean hideLabelsInGui;
-	private static final ResourceLocation[] TEXTURES = {
-			SorcerersMod.id("textures/entity/npc_mentor.png"),
-			SorcerersMod.id("textures/entity/npc_principal.png"),
-			SorcerersMod.id("textures/entity/npc_barrier_master.png"),
-			SorcerersMod.id("textures/entity/npc_rct_master.png"),
-			SorcerersMod.id("textures/entity/npc_domain_master.png"),
-			SorcerersMod.id("textures/entity/npc_megumi.png"),
-			SorcerersMod.id("textures/entity/npc_nobara.png"),
-			SorcerersMod.id("textures/entity/npc_yuji.png"),
-			SorcerersMod.id("textures/entity/npc_maki.png"),
-			SorcerersMod.id("textures/entity/npc_toge.png"),
-			SorcerersMod.id("textures/entity/npc_panda.png"),
-			SorcerersMod.id("textures/entity/npc_nanami.png"),
-			SorcerersMod.id("textures/entity/npc_ijichi.png"),
-			SorcerersMod.id("textures/entity/npc_junpei.png"),
-			SorcerersMod.id("textures/entity/npc_kurogane.png"),
-			SorcerersMod.id("textures/entity/npc_nezumi.png"),
-			SorcerersMod.id("textures/entity/npc_todo.png"),
-			SorcerersMod.id("textures/entity/npc_mai.png"),
-			SorcerersMod.id("textures/entity/npc_kamo.png"),
-			SorcerersMod.id("textures/entity/npc_miwa.png")
-	};
 	private static final Component QUEST_MARK = Component.literal("!");
 	private static final int MAIN_MARK_COLOR = 0xFFFFD43B; // Dourado = Missão Principal
 	private static final int SIDE_MARK_COLOR = 0xFF4CC9FF; // Azul = Missão Secundária / Side-Quest
 	private static final int RENEGADE_MARK_COLOR = 0xFFB04CFF; // Roxo = trabalho da Facção Renegada (Karma baixo)
 
+	private final HumanoidModel<QuestNpcEntity> wideModel;
+	private final HumanoidModel<QuestNpcEntity> slimModel;
+
 	public QuestNpcRenderer(EntityRendererProvider.Context context) {
-		super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
+		super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
+		this.wideModel = this.model;
+		this.slimModel = new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
 	}
 
 	@Override
 	public ResourceLocation getTextureLocation(QuestNpcEntity entity) {
-		return TEXTURES[Math.min(entity.role(), TEXTURES.length - 1)];
+		return NpcSkins.texture(entity.role());
 	}
 
 	@Override
@@ -66,6 +50,7 @@ public final class QuestNpcRenderer extends HumanoidMobRenderer<QuestNpcEntity, 
 	@Override
 	public void render(QuestNpcEntity entity, float yaw, float partialTick, PoseStack poseStack,
 			MultiBufferSource buffer, int packedLight) {
+		this.model = NpcSkins.slim(entity.role()) ? slimModel : wideModel;
 		super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);
 		if (hideLabelsInGui) {
 			return;

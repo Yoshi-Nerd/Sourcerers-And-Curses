@@ -1,0 +1,289 @@
+{
+  "ce_activate": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/ce_activate"
+      }
+    ]
+  },
+  "ce_hit_light": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/ce_hit_light"
+      }
+    ]
+  },
+  "ce_hit_heavy": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/ce_hit_heavy"
+      }
+    ]
+  },
+  "black_flash": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/black_flash"
+      }
+    ]
+  },
+  "ui_unlock_node": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/ui_unlock_node"
+      }
+    ]
+  },
+  "ui_select_skill": {
+    "sounds": [
+      {
+        "name": "sorcerers:general/ui_select_skill"
+      }
+    ]
+  },
+  "speech_cast_echo": {
+    "sounds": [
+      {
+        "name": "sorcerers:speech/speech_cast_echo"
+      }
+    ]
+  },
+  "speech_impact_stun": {
+    "sounds": [
+      {
+        "name": "sorcerers:speech/speech_impact_stun"
+      }
+    ]
+  },
+  "speech_throat_recoil": {
+    "sounds": [
+      {
+        "name": "sorcerers:speech/speech_throat_recoil"
+      }
+    ]
+  },
+  "projection_dash": {
+    "sounds": [
+      {
+        "name": "sorcerers:projection/projection_dash"
+      }
+    ]
+  },
+  "projection_freeze_glass": {
+    "sounds": [
+      {
+        "name": "sorcerers:projection/projection_freeze_glass"
+      }
+    ]
+  },
+  "projection_shatter": {
+    "sounds": [
+      {
+        "name": "sorcerers:projection/projection_shatter"
+      }
+    ]
+  },
+  "limitless_infinity_hum": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_infinity_hum"
+      }
+    ]
+  },
+  "limitless_blue_pull": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_blue_pull"
+      }
+    ]
+  },
+  "limitless_red_blast": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_red_blast"
+      }
+    ]
+  },
+  "limitless_purple_fire": {
+    "sounds": [
+      {
+        "name": "sorcerers:limitless/limitless_purple_fire"
+      }
+    ]
+  },
+  "blood_condense": {
+    "sounds": [
+      {
+        "name": "sorcerers:blood/blood_condense"
+      }
+    ]
+  },
+  "blood_piercing_shot": {
+    "sounds": [
+      {
+        "name": "sorcerers:blood/blood_piercing_shot"
+      }
+    ]
+  },
+  "blood_splash": {
+    "sounds": [
+      {
+        "name": "sorcerers:blood/blood_splash"
+      }
+    ]
+  },
+  "nobara_hammer_hit": {
+    "sounds": [
+      {
+        "name": "sorcerers:nobara/nobara_hammer_hit"
+      }
+    ]
+  },
+  "nobara_nail_fly": {
+    "sounds": [
+      {
+        "name": "sorcerers:nobara/nobara_nail_fly"
+      }
+    ]
+  },
+  "nobara_hairpin_explode": {
+    "sounds": [
+      {
+        "name": "sorcerers:nobara/nobara_hairpin_explode"
+      }
+    ]
+  },
+  "nobara_resonance": {
+    "sounds": [
+      {
+        "name": "sorcerers:nobara/nobara_resonance"
+      }
+    ]
+  },
+  "shrine_dismantle": {
+    "sounds": [
+      {
+        "name": "sorcerers:shrine/shrine_dismantle"
+      }
+    ]
+  },
+  "shrine_cleave_multi": {
+    "sounds": [
+      {
+        "name": "sorcerers:shrine/shrine_cleave_multi"
+      }
+    ]
+  },
+  "shrine_fuga_ignite": {
+    "sounds": [
+      {
+        "name": "sorcerers:shrine/shrine_fuga_ignite"
+      }
+    ]
+  },
+  "shrine_fuga_explosion": {
+    "sounds": [
+      {
+        "name": "sorcerers:shrine/shrine_fuga_explosion"
+      }
+    ]
+  },
+  "ratio_mark_lock": {
+    "sounds": [
+      {
+        "name": "sorcerers:ratio/ratio_mark_lock"
+      }
+    ]
+  },
+  "ratio_crit_slash": {
+    "sounds": [
+      {
+        "name": "sorcerers:ratio/ratio_crit_slash"
+      }
+    ]
+  },
+  "construction_materialize": {
+    "sounds": [
+      {
+        "name": "sorcerers:construction/construction_materialize"
+      }
+    ]
+  },
+  "construction_gunshot": {
+    "sounds": [
+      {
+        "name": "sorcerers:construction/construction_gunshot"
+      }
+    ]
+  },
+  "construction_reload": {
+    "sounds": [
+      {
+        "name": "sorcerers:construction/construction_reload"
+      }
+    ]
+  },
+  "boogie_clap": {
+    "sounds": [
+      {
+        "name": "sorcerers:boogie/boogie_clap"
+      }
+    ]
+  },
+  "boogie_swap_whoosh": {
+    "sounds": [
+      {
+        "name": "sorcerers:boogie/boogie_swap_whoosh"
+      }
+    ]
+  },
+  "jogo_fire_burst": {
+    "sounds": [
+      {
+        "name": "sorcerers:jogo/jogo_fire_burst"
+      }
+    ]
+  },
+  "jogo_volcano_erupt": {
+    "sounds": [
+      {
+        "name": "sorcerers:jogo/jogo_volcano_erupt"
+      }
+    ]
+  },
+  "jogo_insect_buzz": {
+    "sounds": [
+      {
+        "name": "sorcerers:jogo/jogo_insect_buzz"
+      }
+    ]
+  },
+  "jogo_meteor_fall": {
+    "sounds": [
+      {
+        "name": "sorcerers:jogo/jogo_meteor_fall"
+      }
+    ]
+  },
+  "hanami_roots_emerge": {
+    "sounds": [
+      {
+        "name": "sorcerers:hanami/hanami_roots_emerge"
+      }
+    ]
+  },
+  "hanami_bud_hit": {
+    "sounds": [
+      {
+        "name": "sorcerers:hanami/hanami_bud_hit"
+      }
+    ]
+  },
+  "hanami_pollen_calm": {
+    "sounds": [
+      {
+        "name": "sorcerers:hanami/hanami_pollen_calm"
+      }
+    ]
+  }
+}

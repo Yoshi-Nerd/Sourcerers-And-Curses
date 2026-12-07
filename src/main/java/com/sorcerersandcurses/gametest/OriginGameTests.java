@@ -249,6 +249,7 @@ public final class OriginGameTests implements FabricGameTest {
 		// Ilimitado
 		d.innate = Origins.LIMITLESS;
 		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 0), zombie) > 0, "Azul fere");
+		com.sorcerersandcurses.technique.LimitlessOrbs.discardOwnedBy(p);
 		use(p, d, Techniques.innateTech(Origins.LIMITLESS, 1), zombie);
 		check(d.reflectUntil > now, "Mugen ligado");
 
@@ -388,17 +389,13 @@ public final class OriginGameTests implements FabricGameTest {
 		p.moveTo(home.x, home.y, home.z, 0f, 0f);
 		zombie.teleportTo(front.x, front.y, front.z);
 
-		// Ilimitado: Azul marca, Vermelho amplifica e consome; Infinito reduz dano e cai sem EA.
+		// Ilimitado: Azul marca (o Vermelho físico que consome a marca está em LimitlessGameTests); Infinito reduz dano e
+		// cai sem EA.
 		d.innate = Origins.LIMITLESS;
 		zombie.removeAllEffects();
 		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 0), zombie) > 0 && Marks.has(Marks.LINK, zombie, p), "Azul fere e marca");
+		com.sorcerersandcurses.technique.LimitlessOrbs.discardOwnedBy(p);
 		zombie.teleportTo(front.x, front.y, front.z);
-		float plainRed = 0f;
-		float markedRed = use(p, d, Techniques.innateTech(Origins.LIMITLESS, 3), zombie);
-		check(!Marks.has(Marks.LINK, zombie, p), "Vermelho consome a marca");
-		zombie.teleportTo(front.x, front.y, front.z);
-		plainRed = use(p, d, Techniques.innateTech(Origins.LIMITLESS, 3), zombie);
-		check(markedRed > plainRed * 1.2f, "Vermelho em alvo marcado causa mais: " + markedRed + " vs " + plainRed);
 		d.reflectUntil = now + 200;
 		d.energy = 0;
 		float taken = OriginRules.damageTakenMultiplier(p, d, p.damageSources().mobAttack(zombie), 10f, now);
@@ -548,7 +545,8 @@ public final class OriginGameTests implements FabricGameTest {
 
 		d.innate = Origins.LIMITLESS;
 		d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
-		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 5), zombie) == 0f, "Roxo só cai depois do aviso");
+		check(use(p, d, Techniques.innateTech(Origins.LIMITLESS, 5), zombie) == 0f, "Roxo só fere depois da carga");
+		com.sorcerersandcurses.technique.LimitlessOrbs.discardOwnedBy(p); // não abre túnel pelos outros testes
 		d.innate = Origins.SHRINE;
 		check(use(p, d, Techniques.innateTech(Origins.SHRINE, 5), zombie) == 0f, "Fuga só cai depois do aviso");
 		d.innate = Origins.DISASTER_FLAMES;

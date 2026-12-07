@@ -152,7 +152,7 @@ public final class QuestHud implements HudRenderCallback {
 			}
 			int extra = (showDist ? 10 : 0) + (isLast ? 10 : 0);
 			int bottom = y + 22 + extra;
-			g.fill(right - width - 4, y - 3, right + 3, bottom, BG);
+			HudStyle.box(g, right - width - 4, y - 3, right + 3, bottom, BG, TITLE_COLOR);
 			g.drawString(font, title, right - titleWidth, y, TITLE_COLOR);
 			g.drawString(font, line, right - lineWidth, y + 11, TEXT_COLOR);
 			int ny = y + 22;
@@ -192,7 +192,7 @@ public final class QuestHud implements HudRenderCallback {
 			}
 			int extra = (showDist ? 10 : 0) + (isLast ? 10 : 0);
 			int bottom = y + 22 + extra;
-			g.fill(right - width - 4, y - 3, right + 3, bottom, BG);
+			HudStyle.box(g, right - width - 4, y - 3, right + 3, bottom, BG, 0xFF9FE3FF);
 			g.drawString(font, boardTitle, right - boardTitleWidth, y, 0xFF9FE3FF);
 			g.drawString(font, boardLine, right - boardLineWidth, y + 11, TEXT_COLOR);
 			int ny = y + 22;
@@ -309,7 +309,7 @@ public final class QuestHud implements HudRenderCallback {
 		}
 		int extra = (sideShowBar ? 6 : 0) + (showDist ? 10 : 0) + 10;
 		int bottom = y + 22 + extra;
-		g.fill(right - width - 4, y - 3, right + 3, bottom, BG);
+		HudStyle.box(g, right - width - 4, y - 3, right + 3, bottom, BG, sideTitleColor);
 		g.drawString(font, sideTitle, right - sideTitleWidth, y, sideTitleColor);
 		g.drawString(font, sideLine, right - sideLineWidth, y + 11, TEXT_COLOR);
 		int ny = y + 22;

@@ -10,7 +10,7 @@
   "entrypoints": {
     "main": ["com.sorcerersandcurses.SorcerersMod"],
     "client": ["com.sorcerersandcurses.client.SorcerersClient"],
-    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests", "com.sorcerersandcurses.gametest.BoardGameTests", "com.sorcerersandcurses.gametest.WorldSitesGameTests"]
+    "fabric-gametest": ["com.sorcerersandcurses.gametest.SorcererGameTests", "com.sorcerersandcurses.gametest.OriginGameTests", "com.sorcerersandcurses.gametest.ElementGameTests", "com.sorcerersandcurses.gametest.FeedbackV4GameTests", "com.sorcerersandcurses.gametest.PersistenceGameTests", "com.sorcerersandcurses.gametest.QuestGameTests", "com.sorcerersandcurses.gametest.BoardGameTests", "com.sorcerersandcurses.gametest.WorldSitesGameTests", "com.sorcerersandcurses.gametest.AssetPipelineGameTests", "com.sorcerersandcurses.gametest.LimitlessGameTests"]
   },
   "mixins": [
     "sorcerers.mixins.json",
@@ -20,6 +20,8 @@
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",
     "java": ">=21",
-    "fabric-api": "*"
+    "fabric-api": "*",
+    "geckolib": ">=4.8",
+    "player_animation_library": ">=1.1.6"
   }
 }

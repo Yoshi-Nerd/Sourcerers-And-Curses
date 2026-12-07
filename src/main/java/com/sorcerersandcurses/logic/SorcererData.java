@@ -181,6 +181,15 @@ public final class SorcererData {
 	/** Estilo do último golpe (para o número de dano) e o tick em que foi decidido. */
 	public byte hitStyle;
 	public long hitStyleTick = -1;
+	/** Fase 6B: alvo do lock-on informado pelo cliente (-1 = nenhum) e assinatura das recargas já enviadas. */
+	public int lockTargetId = -1;
+	public long lockSentSig = Long.MIN_VALUE;
+	/** Fase 6B Etapa 3: tick da última animação de corpo enviada (limite de 1 a cada 5 ticks). */
+	public long lastAnimTick = Long.MIN_VALUE / 2;
+	/** Última chave de aura enviada (AuraPayload.key); -1 = nunca. */
+	public int lastAuraKey = -1;
+	/** Tick em que um combo fechou (o VFX do combo substitui o do golpe pesado nesse tick). */
+	public long comboFxTick = Long.MIN_VALUE;
 	// Origens, classes e técnicas inatas (Fase 3)
 	/** Silenciado (Sino Fúnebre): sem técnicas até este tick. */
 	public long silencedUntil;

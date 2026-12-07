@@ -19,6 +19,10 @@ public record EntityFlagsPayload(int entityId, byte flags) implements CustomPack
 	public static final byte PURPLE_AURA = 1 << 4;
 	/** Forma Mutável: o braço virou lâmina (todos veem). */
 	public static final byte BLADE = 1 << 5;
+	/** Fase 6B Etapa 3: concentrando (pose de meditação + coluna de energia). */
+	public static final byte CONCENTRATE = 1 << 6;
+	/** Fase 6B Etapa 3: canalizando a Técnica Reversa. Bit do sinal: leia sempre com {@code & 0xFF}. */
+	public static final byte RCT = (byte) 0x80;
 
 	public static final Type<EntityFlagsPayload> TYPE = new Type<>(SorcerersMod.id("entity_flags"));
 	public static final StreamCodec<FriendlyByteBuf, EntityFlagsPayload> CODEC = StreamCodec.of(

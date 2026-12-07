@@ -76,6 +76,10 @@ public record ActionPayload(byte action, byte arg, int amount) implements Custom
 	public static final byte SWITCH_BAR = 35;
 	/** Fase 6A: redistribui pontos da Árvore da Técnica (100 TP no Survival). */
 	public static final byte RESPEC_TECH_TREE = 36;
+	/** Fase 6B: alvo do lock-on (amount = id da entidade, -1 = solto) para receber as recargas dele. */
+	public static final byte LOCK_TARGET = 37;
+	/** Fase 6B: desafio do Treino guiado concluído (arg = desafio 0..2, amount = nota 0=S..3=C). */
+	public static final byte TRAINING_DONE = 38;
 
 	/** Quantidades dos botões da Ficha. 0 = máximo possível. */
 	public static final int[] BULK_AMOUNTS = {1, 10, 100, 0};

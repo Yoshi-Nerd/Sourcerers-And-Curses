@@ -375,3 +375,35 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 3. **Marcas no alvo travado:** chips no topo da tela com o recurso e os acúmulos (`xN`) das marcas que você pôs no alvo do lock-on (`TechMarkers.drawLockMarks`, pool de 12, texto montado só quando muda). A duração e o "limpar" viajam nos bits do campo `ticks` do `TechHitPayload` (formato do pacote igual).
 4. **Contador de recurso nos selos do HUD:** Ritmo e Quadros mostram o número de acúmulos no selo (`TechIndicators.self(..., stacks)`).
 5. **Árvore da Técnica:** detalhes e tooltips das técnicas e passivas mostram a linha de recurso da família (`resource.sorcerers.<família>.line`, 11 famílias, pt/en).
+
+### Fase 6B — Etapa 3: polimento visual (padrão de VFX)
+- Cada família inata tem seu próprio selo de mão; levar Kokusen ou golpe pesado faz o corpo recuar; a esquiva inclina o corpo; os socos do combo alternam jab, gancho, pesado e finalizador.
+- Novos efeitos em camadas (núcleo brilhante, aura 3D e onda de choque) para selos, golpes pesados, Kokusen, Punho Divergente (dois impactos), Domínio, esquiva, fim de combo e vitória, com tremor, FOV e som em camadas.
+- Pose de vitória ao vencer chefes e Sparring; pose de meditação na concentração e de Técnica Reversa ao curar.
+- Aura com partículas da sua técnica; com a EA zerada, só fumaça. Selos e conjurações aparecem também em primeira pessoa.
+
+### Fase 6B — Etapa 4: técnicas com efeitos novos e mais impacto
+- Todas as técnicas inatas agora usam os efeitos em camadas da sua família (o Azul implode, o Santuário corta em arco, o Sangue espirra gotas, as Chamas soltam brasas) e mostram o modelo 3D da habilidade.
+- Golpes fortes congelam a cena por um instante para todos por perto; o Kokusen pisca em negativo; quem apanha recua para o lado de onde veio o golpe.
+- Socos deixam rastro; o soco carregado brilha e puxa energia antes de soltar; golpes pesados racham o chão.
+- Expandir o Domínio gira a câmera em volta de você enquanto a barreira se fecha.
+- Nova opção "Intensidade dos efeitos" e comandos de teste `/scvfx` e `/scanim`.
+
+## Ilimitado físico: Vazio Roxo como entidade (07/12/2026)
+
+- Vazio Roxo agora é a `HollowPurpleEntity`: 30 ticks de carga à frente do conjurador (Lentidão leve) com Azul e Vermelho orbitando e convergindo; depois voa 90 blocos em linha reta na mira abrindo um túnel esférico (raio 3) e ferindo em pulsos quem estiver na hitbox 5×5×5. Substitui o aviso no chão (`Zones.PURPLE`).
+- Destruição sem drop e sem partícula vanilla (`setBlock(AIR, 2)`), só na casca frontal da esfera, com um `MutableBlockPos` reaproveitado, pulando ar e indestrutíveis, teto de 256 blocos/tick e parada em chunk não carregado.
+- Visual procedural em camadas (`client/vfx/HollowPurpleRenderer`): núcleo branco-roxo, casca roxa girando com anéis, aura translúcida, rastro, raios 3D novos a cada 2 ticks, anéis de pressão no caminho, faíscas/fumaça próprias e tremor proporcional à distância (soco + FOV no disparo).
+- Onde: `logic/HollowPurpleLogic` (+ JUnit), `technique/HollowPurpleEntity`, `gametest/HollowPurpleGameTests`. Azul e Vermelho físicos ficam para a próxima etapa.
+
+## Ilimitado físico: Azul e Vermelho como entidades (07/12/2026)
+
+- Azul (`BlueOrbEntity`): surge no ponto da mira e dura 4 s; puxa todos os hostis num raio de 10 com força crescente perto do núcleo, esmaga quem está no núcleo a cada 5 ticks (e marca para o Vermelho) e implode nos últimos ticks. Visual: núcleo azul-escuro que "suga a luz", casca ciano girando, anéis de sucção fechando, raios finos e partículas em espiral.
+- Vermelho (`RedOrbEntity`): carga de 15 ticks na mão com FOV kick leve, disparo a 2,4 blocos/tick e explosão de repulsão no primeiro bloco ou alvo: empurrão extremo, blocos quebrados num raio de 4 (sem drop) e dano extra em quem bater numa parede logo depois. Consome a marca do Azul (×1,4). Visual: núcleo branco incandescente, aura vermelha, rastro, clarão e 3 anéis de choque em easeOutExpo com tremor forte.
+- Base comum `technique/LimitlessOrbs` (dono, limpeza). O teste genérico de VFX por família passou a usar o Santuário, já que o Ilimitado tem visual próprio.
+- Onde: `logic/LimitlessOrbLogic` (+ JUnit), `client/vfx/BlueOrbRenderer` e `RedOrbRenderer`, `gametest/LimitlessGameTests` (substitui `HollowPurpleGameTests`).
+
+## Ilimitado físico: ajustes (07/12/2026)
+
+- Vazio Roxo mais forte: cada pulso (a cada 4 ticks) passa de 0,6 para 1,0 × dano da técnica.
+- Proteção da Escola Jujutsu: Vazio Roxo e Vermelho não quebram blocos dentro dos muros da Escola nem na Pista de Corrida (a mesma zona segura já usada contra explosões e spawns).

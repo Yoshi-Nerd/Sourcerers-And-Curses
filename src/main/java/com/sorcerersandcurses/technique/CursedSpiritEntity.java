@@ -76,6 +76,20 @@ public final class CursedSpiritEntity extends Monster {
 		builder.define(VARIANT, VARIANT_LESSER);
 	}
 
+	/** Recargas para o lock-on (Fase 6B): ticks restantes do golpe especial e do Domínio. */
+	public int specialCooldownLeft() {
+		return specialCooldown;
+	}
+
+	public int domainCooldownLeft() {
+		return domainCooldown;
+	}
+
+	public boolean hasDomain() {
+		int v = variant();
+		return v == VARIANT_MAHITO || v == VARIANT_HANAMI;
+	}
+
 	public int variant() {
 		return entityData.get(VARIANT);
 	}

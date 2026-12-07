@@ -23,11 +23,16 @@ public final class StoryFlags {
 	public static final long JUNPEI_REDEEMED = 1L << 10;
 	public static final long JUNPEI_FALLEN = 1L << 11;
 	public static final long CHAPTER_3_COMPLETED = 1L << 12;
+	/** Treino guiado no Boneco: primeira conclusão de cada desafio (TP pago uma vez). */
+	public static final long TRAINING_1_DONE = 1L << 13;
+	public static final long TRAINING_2_DONE = 1L << 14;
+	public static final long TRAINING_3_DONE = 1L << 15;
 
 	/** Nomes na mesma ordem dos bits, usados pelo comando /sc flag. */
 	public static final String[] NAMES = {"ce_unlocked", "sukuna_vessel", "chapter_1_completed", "origin_chosen",
 			"initial_spawn_done", "simple_domain_learned", "rct_learned", "domain_learned", "chapter_2_completed",
-			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen", "chapter_3_completed"};
+			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen", "chapter_3_completed",
+			"training_1_done", "training_2_done", "training_3_done"};
 
 	private StoryFlags() {}
 

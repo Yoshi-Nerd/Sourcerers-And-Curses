@@ -351,7 +351,7 @@ public final class TechMarkers {
 	/** Flash nas bordas da tela ao ativar um efeito em si mesmo. */
 	public static void drawFlash(GuiGraphics g) {
 		long dt = Util.getMillis() - flashStart;
-		if (dt >= FLASH_MS) {
+		if (dt >= FLASH_MS || !ClientConfig.screenFlash) {
 			return;
 		}
 		float k = 1f - dt / (float) FLASH_MS;

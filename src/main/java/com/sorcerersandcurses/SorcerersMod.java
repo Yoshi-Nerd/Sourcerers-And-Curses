@@ -23,6 +23,7 @@ public final class SorcerersMod implements ModInitializer {
 	public void onInitialize() {
 		SorcererAttachments.init();
 		com.sorcerersandcurses.world.SorcererBlocks.init();
+		com.sorcerersandcurses.audio.ModSounds.init();
 		SorcererEntities.init();
 		SorcererItems.init();
 		ModNetworking.init();

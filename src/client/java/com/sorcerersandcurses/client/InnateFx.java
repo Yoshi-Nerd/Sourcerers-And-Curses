@@ -14,7 +14,8 @@ import org.joml.Vector3f;
 
 /**
  * Partículas e sons das técnicas inatas, classes e ferramentas (Fase 3), montados no cliente a partir
- * de um pacote por efeito. Partículas vanilla; contagens pequenas e fixas.
+ * de um pacote por efeito. Padrão de VFX (Etapa 4): o efeito principal é a camada do {@code VfxRenderer};
+ * as partículas vanilla daqui ficaram como detalhe secundário (contagem reduzida).
  */
 public final class InnateFx {
 	private static final DustParticleOptions THREAD = new DustParticleOptions(new Vector3f(0.78f, 0.8f, 0.85f), 0.8f);
@@ -54,7 +55,7 @@ public final class InnateFx {
 	private static final DustParticleOptions VOW_RED = new DustParticleOptions(new Vector3f(0.90f, 0.12f, 0.28f), 1.3f);
 
 	// Círculos de aviso que se fecham (Erupção, Meteoro, Raízes): pool fixo, sem alocar por tick.
-	private static final int WARN_CAP = 8;
+	public static final int WARN_CAP = 8;
 	private static final double[] WX = new double[WARN_CAP];
 	private static final double[] WY = new double[WARN_CAP];
 	private static final double[] WZ = new double[WARN_CAP];
@@ -62,6 +63,7 @@ public final class InnateFx {
 	private static final int[] WLEFT = new int[WARN_CAP];
 	private static final int[] WTOTAL = new int[WARN_CAP];
 	private static final ParticleOptions[] WTYPE = new ParticleOptions[WARN_CAP];
+	private static final int[] WRGB = new int[WARN_CAP];
 	private static final DustParticleOptions WARN_ORANGE = new DustParticleOptions(new Vector3f(1f, 0.42f, 0.1f), 1.0f);
 	private static final DustParticleOptions WARN_PURPLE = new DustParticleOptions(new Vector3f(0.7f, 0.3f, 1f), 1.2f);
 	private static final DustParticleOptions WARN_GREEN = new DustParticleOptions(new Vector3f(0.4f, 0.9f, 0.3f), 1.0f);
@@ -83,6 +85,45 @@ public final class InnateFx {
 		WLEFT[i] = ticks;
 		WTOTAL[i] = ticks;
 		WTYPE[i] = type;
+		WRGB[i] = type == WARN_PURPLE ? 0xB34DFF : type == WARN_GREEN ? 0x66E64D : 0xFF6A1A;
+	}
+
+	/** Fração restante do aviso {@code i} (0 = inativo). Leitura para o indicador de borda da HUD. */
+	public static float warnFraction(int i) {
+		return WLEFT[i] <= 0 ? 0f : WLEFT[i] / (float) WTOTAL[i];
+	}
+
+	public static double warnX(int i) {
+		return WX[i];
+	}
+
+	public static double warnZ(int i) {
+		return WZ[i];
+	}
+
+	public static float warnRadius(int i) {
+		return WR[i];
+	}
+
+	public static double warnY(int i) {
+		return WY[i];
+	}
+
+	public static int warnTicksLeft(int i) {
+		return WLEFT[i];
+	}
+
+	public static int warnTicksTotal(int i) {
+		return WTOTAL[i];
+	}
+
+	public static int warnRgb(int i) {
+		return WRGB[i];
+	}
+
+	/** Vanilla só como detalhe: ~40% da contagem original, escalada pela opção de partículas. */
+	private static int secondary(int count) {
+		return Math.max(1, ClientConfig.particleCount(count * 2 / 5, 1));
 	}
 
 	/** Borda externa fixa (a cada 2 ticks) e anel interno que encolhe até o centro quando o golpe cai. */
@@ -96,11 +137,10 @@ public final class InnateFx {
 				continue;
 			}
 			WLEFT[i]--;
-			float k = WLEFT[i] / (float) WTOTAL[i];
-			if ((WLEFT[i] & 1) == 0) {
-				ring(level, WTYPE[i], WX[i], WY[i], WZ[i], WR[i], 14);
+			// Os anéis principais (borda e o que se fecha) são desenhados pelo VfxRenderer; aqui só faíscas na borda.
+			if ((WLEFT[i] & 3) == 0) {
+				ring(level, WTYPE[i], WX[i], WY[i], WZ[i], WR[i], 20);
 			}
-			ring(level, WTYPE[i], WX[i], WY[i], WZ[i], WR[i] * k, 8);
 		}
 	}
 
@@ -113,6 +153,7 @@ public final class InnateFx {
 		double y = p.y();
 		double z = p.z();
 		RandomSource r = level.random;
+		com.sorcerersandcurses.client.vfx.VfxRenderer.fromFx(p.kind(), x, y, z);
 		switch (p.kind()) {
 			case FxPayload.WARN_FIRE -> {
 				addWarning(x, y, z, 4.0f, 15, WARN_ORANGE);
@@ -431,6 +472,7 @@ public final class InnateFx {
 
 	private static void burst(ClientLevel level, RandomSource r, ParticleOptions type, double x, double y, double z, int count,
 			double spread) {
+		count = secondary(count);
 		for (int i = 0; i < count; i++) {
 			level.addParticle(type, x + (r.nextDouble() - 0.5) * spread, y + (r.nextDouble() - 0.5) * spread,
 					z + (r.nextDouble() - 0.5) * spread, (r.nextDouble() - 0.5) * 0.1, r.nextDouble() * 0.08,
@@ -441,6 +483,7 @@ public final class InnateFx {
 	/** Partículas que sobem (velocidade vertical fixa e leve espalhamento). */
 	private static void rise(ClientLevel level, RandomSource r, ParticleOptions type, double x, double y, double z, int count,
 			double spread, double up) {
+		count = secondary(count);
 		for (int i = 0; i < count; i++) {
 			level.addParticle(type, x + (r.nextDouble() - 0.5) * spread, y + r.nextDouble() * spread,
 					z + (r.nextDouble() - 0.5) * spread, (r.nextDouble() - 0.5) * 0.02, up * (0.6 + r.nextDouble() * 0.8),
@@ -449,6 +492,7 @@ public final class InnateFx {
 	}
 
 	private static void ring(ClientLevel level, ParticleOptions type, double x, double y, double z, double radius, int count) {
+		count = secondary(count);
 		for (int i = 0; i < count; i++) {
 			double a = i * (Math.PI * 2 / count);
 			level.addParticle(type, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, 0, 0.02, 0);

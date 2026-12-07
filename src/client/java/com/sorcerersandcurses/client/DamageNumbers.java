@@ -55,6 +55,8 @@ public final class DamageNumbers {
 		STYLE[i] = p.style();
 		START[i] = Util.getMillis();
 		alive = CAPACITY;
+		ClientImpact.onHit(p.style());
+		CombatExtras.onDamage(p);
 	}
 
 	private static int color(byte style) {

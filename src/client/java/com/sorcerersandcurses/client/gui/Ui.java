@@ -156,6 +156,17 @@ public final class Ui {
 		// Talismã preso no canto superior direito.
 		ofuda(g, x + w - 2, y + 40, 11, 34, SEAL_RED, false);
 		cracks(g, x + w - 4, y + h - 5, 0x705C2C3A, 14);
+		if (com.sorcerersandcurses.client.ClientConfig.anime()) {
+			// Estilo novo: contorno branco de mangá por dentro e respingos de tinta nos cantos (ruído fixo).
+			border(g, x + 3, y + 3, w - 6, h - 6, 0x46F4F0E8);
+			for (int i = 0; i < 10; i++) {
+				int n = noise(i * 5 + 1);
+				int sx = (i & 1) == 0 ? x + 6 + i * 2 : x + w - 8 - i * 2;
+				int sy = (i & 2) == 0 ? y + h - 6 - n * 2 : y + 2 + n;
+				g.fill(sx, sy, sx + 1 + (n & 1), sy + 1 + (n >> 1), 0xC0000000);
+			}
+			g.fill(x + 10, y + h - 3, x + w / 3, y + h - 2, 0x80C8102E);
+		}
 	}
 
 	/**

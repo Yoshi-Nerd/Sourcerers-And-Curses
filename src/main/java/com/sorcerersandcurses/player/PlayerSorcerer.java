@@ -225,6 +225,18 @@ public final class PlayerSorcerer {
 			d.lastEntityFlags = flags;
 			sendEntityFlags(player, (byte) flags);
 		}
+		byte tier = com.sorcerersandcurses.net.AuraPayload.tier(d.energy, d.maxEnergy);
+		int auraKey = com.sorcerersandcurses.net.AuraPayload.key(d.innate, d.clan, tier);
+		if (auraKey != d.lastAuraKey) {
+			d.lastAuraKey = auraKey;
+			com.sorcerersandcurses.net.AuraPayload aura = new com.sorcerersandcurses.net.AuraPayload(player.getId(), d.innate, d.clan, tier);
+			ServerPlayNetworking.send(player, aura);
+			for (ServerPlayer watcher : PlayerLookup.tracking(player)) {
+				if (watcher != player) {
+					ServerPlayNetworking.send(watcher, aura);
+				}
+			}
+		}
 	}
 
 	/** Estado visual que os outros jogadores precisam ver (aura, braços cruzados, punho preparado). */
@@ -235,6 +247,8 @@ public final class PlayerSorcerer {
 		if (now < d.fistPrimedUntil) f |= EntityFlagsPayload.FIST;
 		if (d.grade == Grade.GRADE_4) f |= EntityFlagsPayload.RED_AURA;
 		if (d.race == com.sorcerersandcurses.logic.Origins.AWAKENED_CURSE) f |= EntityFlagsPayload.PURPLE_AURA;
+		if (d.concentrating) f |= EntityFlagsPayload.CONCENTRATE;
+		if (d.rctChanneling) f |= EntityFlagsPayload.RCT & 0xFF;
 		return f;
 	}
 
@@ -254,6 +268,10 @@ public final class PlayerSorcerer {
 		SorcererData d = tracked.getAttached(SorcererAttachments.SORCERER_DATA);
 		if (d != null && d.lastEntityFlags > 0) {
 			ServerPlayNetworking.send(watcher, new EntityFlagsPayload(tracked.getId(), (byte) d.lastEntityFlags));
+		}
+		if (d != null && d.lastAuraKey >= 0) {
+			ServerPlayNetworking.send(watcher, new com.sorcerersandcurses.net.AuraPayload(tracked.getId(), d.innate, d.clan,
+					com.sorcerersandcurses.net.AuraPayload.tier(d.energy, d.maxEnergy)));
 		}
 	}
 
@@ -495,7 +513,13 @@ public final class PlayerSorcerer {
 			case ActionPayload.RCT_STOP -> com.sorcerersandcurses.technique.ApexTechniques.setRctChanneling(player, d, false);
 			case ActionPayload.RCT_PULSE -> com.sorcerersandcurses.technique.ApexTechniques.pulseRct(player, d, now(player));
 			case ActionPayload.TOGGLE_VOW -> com.sorcerersandcurses.technique.ApexTechniques.toggleVow(player, d, arg, now(player));
-			case ActionPayload.EXPAND_DOMAIN -> com.sorcerersandcurses.technique.ActiveDomains.expandPlayer(player, d, now(player));
+			case ActionPayload.EXPAND_DOMAIN -> {
+				if (com.sorcerersandcurses.technique.ActiveDomains.expandPlayer(player, d, now(player))) {
+					PlayerAnims.play(player, d, com.sorcerersandcurses.logic.AnimTiming.DOMAIN, now(player));
+					Vfx.onBody(player, com.sorcerersandcurses.net.VfxPayload.DOMAIN, d.innate,
+							com.sorcerersandcurses.logic.AnimTiming.IMPACT[com.sorcerersandcurses.logic.AnimTiming.DOMAIN], 1f);
+				}
+			}
 			case ActionPayload.NPC_SIDE_QUEST -> com.sorcerersandcurses.quest.QuestEvents.handleNpcSideQuest(player, d, arg);
 			case ActionPayload.TRACK_SIDE_QUEST -> com.sorcerersandcurses.quest.QuestEvents.handleTrackSideQuest(player, d, arg);
 			case ActionPayload.BUY_ARSENAL -> com.sorcerersandcurses.item.ArsenalEvents.buy(player, d, arg);

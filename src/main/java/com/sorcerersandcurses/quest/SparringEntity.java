@@ -38,6 +38,11 @@ public final class SparringEntity extends Monster {
 	private UUID opponentUuid;
 	private int lifeTicks = 2400; // 2 minutos no máximo
 	private int sigCooldown = 70;
+
+	/** Recarga do golpe assinatura, para o lock-on (Fase 6B). */
+	public int signatureCooldownLeft() {
+		return sigCooldown;
+	}
 	private int telegraphTicks = 0;
 	private boolean gojoPullToggle = false;
 

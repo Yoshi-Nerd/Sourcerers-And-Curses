@@ -127,6 +127,11 @@ public final class ServerEvents {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (source.getEntity() instanceof ServerPlayer player && player != entity) {
 				OriginRules.onKill(player, entity);
+				// Fase 6B Etapa 3: pose de vitória ao derrubar um chefe (Portador de Dedo, Mahito, Hanami).
+				if (entity instanceof com.sorcerersandcurses.technique.CursedSpiritEntity boss
+						&& boss.variant() >= com.sorcerersandcurses.technique.CursedSpiritEntity.VARIANT_FINGER_BEARER) {
+					PlayerAnims.victory(player);
+				}
 			}
 			// Mob hostil eliminado: XP de personagem e fumaça do exorcismo.
 			KillRewards.onDeath(entity, source);
@@ -175,6 +180,19 @@ public final class ServerEvents {
 				byte style = d.hitStyleTick == PlayerSorcerer.now(player) ? d.hitStyle : DamageNumberPayload.NORMAL;
 				ServerPlayNetworking.send(player, new DamageNumberPayload((float) entity.getX(),
 						(float) (entity.getY() + entity.getBbHeight() + 0.25), (float) entity.getZ(), taken, style));
+				// Fase 6B Etapa 3: VFX de impacto em camadas e recuo de quem leva golpe forte.
+				boolean comboFx = d.comboFxTick == PlayerSorcerer.now(player);
+				if (style == DamageNumberPayload.IMPACT) {
+					Vfx.onTarget(player, entity, com.sorcerersandcurses.net.VfxPayload.KOKUSEN, -1, 1f);
+				} else if (!comboFx && (style == DamageNumberPayload.HEAVY || style == DamageNumberPayload.CRIT)) {
+					Vfx.onTarget(player, entity, com.sorcerersandcurses.net.VfxPayload.HEAVY_HIT, -1,
+							style == DamageNumberPayload.CRIT ? 0.7f : 1f);
+				}
+				if ((style == DamageNumberPayload.IMPACT || style == DamageNumberPayload.HEAVY) && entity instanceof ServerPlayer victim) {
+					PlayerAnims.play(victim, SorcererAttachments.get(victim),
+							com.sorcerersandcurses.logic.AnimTiming.hitFrom(victim.getYRot(), player.getX() - victim.getX(),
+									player.getZ() - victim.getZ()), PlayerSorcerer.now(victim));
+				}
 			}
 		});
 

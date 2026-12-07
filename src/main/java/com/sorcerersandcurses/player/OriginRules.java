@@ -126,6 +126,7 @@ public final class OriginRules {
 				d.activeBar = arg == 1 ? 0 : arg == 2 ? 1 : (byte) ((d.activeBar + 1) & 1);
 				d.techDirty = true;
 			}
+			case ActionPayload.LOCK_TARGET, ActionPayload.TRAINING_DONE -> CombatSync.handleAction(p, d, action, arg, amount);
 			case ActionPayload.RESPEC_TECH_TREE -> {
 				if (com.sorcerersandcurses.logic.TechniqueTree.respec(d, p.isCreative())) {
 					p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
@@ -144,6 +145,7 @@ public final class OriginRules {
 	// =====================================================================================
 
 	public static void update(ServerPlayer p, SorcererData d, long now) {
+		CombatSync.update(p, d, now);
 		if (d.race == Origins.AWAKENED_CURSE) {
 			curseStep(p, d, now);
 		}

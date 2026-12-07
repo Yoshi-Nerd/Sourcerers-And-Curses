@@ -303,8 +303,40 @@ public final class ClientSorcererState {
 	/** Entrada e saída da pose de guarda: ~3 ticks. */
 	public static final float GUARD_MS = 150f;
 
+	/** id da entidade → aura (família+1 | clã<<8 | faixa de EA<<16), de AuraPayload. */
+	private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap AURA = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+	/** id da entidade → instante (ms) em que o reforço ligou, para o pulso de entrada da aura. */
+	private static final Int2LongOpenHashMap REINFORCE_START = new Int2LongOpenHashMap();
+
+	public static void applyAura(com.sorcerersandcurses.net.AuraPayload p) {
+		AURA.put(p.entityId(), com.sorcerersandcurses.net.AuraPayload.key(p.family(), p.clan(), p.tier()));
+	}
+
+	/** Família inata do jogador (-1 = nenhuma ou desconhecida). */
+	public static int auraFamily(int entityId) {
+		int k = AURA.getOrDefault(entityId, 0);
+		return (k & 0xFF) - 1;
+	}
+
+	public static int auraClan(int entityId) {
+		return (AURA.getOrDefault(entityId, 0) >> 8) & 0xFF;
+	}
+
+	/** Faixa de EA 0..4 (4 se ainda não chegou pacote). */
+	public static int auraTier(int entityId) {
+		int k = AURA.getOrDefault(entityId, -1);
+		return k < 0 ? 4 : (k >> 16) & 0xFF;
+	}
+
+	public static long reinforceStart(int entityId) {
+		return REINFORCE_START.getOrDefault(entityId, Long.MIN_VALUE);
+	}
+
 	public static void applyEntityFlags(EntityFlagsPayload p) {
 		int old = ENTITY_FLAGS.get(p.entityId());
+		if ((p.flags() & ~old & EntityFlagsPayload.REINFORCE) != 0) {
+			REINFORCE_START.put(p.entityId(), net.minecraft.Util.getMillis());
+		}
 		if (((old ^ p.flags()) & EntityFlagsPayload.BLOCK) != 0) {
 			GUARD_CHANGE.put(p.entityId(), net.minecraft.Util.getMillis());
 		}
@@ -316,7 +348,7 @@ public final class ClientSorcererState {
 	}
 
 	public static int entityFlags(int entityId) {
-		return ENTITY_FLAGS.get(entityId);
+		return ENTITY_FLAGS.get(entityId) & 0xFF;
 	}
 
 	/** 0 = pose normal, 1 = guarda completa; suavizado na entrada e na saída. */
@@ -414,6 +446,8 @@ public final class ClientSorcererState {
 		protocolMismatch = false;
 		ENTITY_FLAGS.clear();
 		GUARD_CHANGE.clear();
+		AURA.clear();
+		REINFORCE_START.clear();
 		MOB_GRADES.clear();
 		stamina = maxStamina = 10000;
 		displayStamina = 10000;

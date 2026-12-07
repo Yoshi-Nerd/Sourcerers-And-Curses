@@ -135,8 +135,21 @@ public final class MobHealthOverlay {
 			float top = 0f;
 			float bot = 4f;
 			VertexConsumer vc = buffers.getBuffer(RenderType.gui());
-			quad(vc, mat, -halfW - 1f, top - 1f, halfW + 1f, bot + 1f, withAlpha(0x100C16, Math.round(alpha * 0.72f)));
-			quad(vc, mat, -halfW, top, halfW, bot, withAlpha(0x2A1A20, Math.round(alpha * 0.82f)));
+			if (ClientConfig.anime()) {
+				// Estilo novo: pincelada de tinta com bordas irregulares (ruído fixo) e cauda afinando.
+				int ink = withAlpha(0x070508, Math.round(alpha * 0.86f));
+				for (int i = -4; i < 52; i += 4) {
+					float taper = i > 44 ? (i - 44) * 0.25f : i < 0 ? -i * 0.25f : 0f;
+					float t0 = top - 2f + (com.sorcerersandcurses.client.gui.Ui.noise(i + 3) & 1) + taper;
+					float b0 = bot + 2f - (com.sorcerersandcurses.client.gui.Ui.noise(i * 3 + 1) & 1) - taper;
+					quad(vc, mat, -halfW - 2f + i, t0, -halfW + 2f + i, b0, ink);
+				}
+				quad(vc, mat, -halfW, top, halfW, bot, withAlpha(0x1C161C, Math.round(alpha * 0.9f)));
+				quad(vc, mat, -halfW, top - 2f, halfW - 6f, top - 1.5f, withAlpha(0xF4F0E8, Math.round(alpha * 0.7f)));
+			} else {
+				quad(vc, mat, -halfW - 1f, top - 1f, halfW + 1f, bot + 1f, withAlpha(0x100C16, Math.round(alpha * 0.72f)));
+				quad(vc, mat, -halfW, top, halfW, bot, withAlpha(0x2A1A20, Math.round(alpha * 0.82f)));
+			}
 			float fillRight = -halfW + (halfW * 2f) * frac;
 			if (fillRight > -halfW) {
 				quad(vc, mat, -halfW, top, fillRight, bot, withAlpha(barColor(frac), alpha));

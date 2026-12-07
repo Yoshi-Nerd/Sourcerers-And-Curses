@@ -187,6 +187,7 @@ public final class SparringEvents {
 		QuestBossBars.untrack(spar);
 		PlayerTechniques.fx(player.serverLevel(), FxPayload.COMBO_FINISH, spar.getX(), spar.getY(0.6), spar.getZ());
 		spar.discard();
+		com.sorcerersandcurses.player.PlayerAnims.victory(player);
 		player.setHealth(Math.max(player.getHealth(), player.getMaxHealth() * 0.75f));
 
 		long now = PlayerSorcerer.now(player);

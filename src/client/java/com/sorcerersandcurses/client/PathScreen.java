@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.Util;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -77,6 +78,11 @@ public final class PathScreen extends SorcererTabs {
 	private static final int TT_NODE_SIZE = 24;
 	private static final int[] TT_NODE_X = {240, 188, 292, 188, 292, 240, 388, 388, 388};
 	private static final int[] TT_NODE_Y = {42, 84, 84, 128, 128, 172, 84, 128, 172};
+	/** Nós liberados por cada nó (as ligações de drawTechTree), para o tooltip mostrar o que vem depois. */
+	private static final int[][] TT_CHILDREN = {{1, 2, 6}, {3}, {4}, {5}, {5}, {}, {7}, {8}, {}};
+	/** Respec da Árvore da Técnica pede um segundo clique em até 3 s. */
+	private long respecArmedUntil;
+	private FlatButton respecButton;
 	private static final String[] TT_NODE_CODES = {"A1", "A2", "A3", "A4", "A5", "A6", "P1", "P2", "P3"};
 	@SuppressWarnings("unchecked")
 	private final List<Component>[] techTreeTips = new List[TechniqueTree.NODES];
@@ -183,10 +189,21 @@ public final class PathScreen extends SorcererTabs {
 			boolean canRespec = (ClientSorcererState.techniqueTreeMask & ~1) != 0
 					&& (ClientSorcererState.trainingPoints >= TechniqueTree.RESPEC_TP_COST
 					|| (minecraft != null && minecraft.player != null && minecraft.player.isCreative()));
+			boolean armed = Util.getMillis() < respecArmedUntil;
 			FlatButton respec = addRenderableWidget(new FlatButton(left + 16, top + STRIP_Y - 26, 124, 16,
-					Component.translatable("screen.sorcerers.path.tech_respec", TechniqueTree.RESPEC_TP_COST),
-					Ui.CRIMSON, () -> send(ActionPayload.RESPEC_TECH_TREE, 0)));
+					Component.translatable(armed ? "screen.sorcerers.path.tech_respec_confirm" : "screen.sorcerers.path.tech_respec",
+							TechniqueTree.RESPEC_TP_COST),
+					Ui.CRIMSON, () -> {
+						if (Util.getMillis() < respecArmedUntil) {
+							respecArmedUntil = 0L;
+							send(ActionPayload.RESPEC_TECH_TREE, 0);
+						} else {
+							respecArmedUntil = Util.getMillis() + 3000L;
+							rebuildWidgets();
+						}
+					}));
 			respec.active = canRespec;
+			respecButton = respec;
 			return;
 		}
 		listedCount = 0;
@@ -465,6 +482,10 @@ public final class PathScreen extends SorcererTabs {
 
 	@Override
 	public void tick() {
+		if (respecButton != null && respecArmedUntil != 0L && Util.getMillis() >= respecArmedUntil) {
+			respecArmedUntil = 0L;
+			rebuildWidgets();
+		}
 		if (signature() != builtSignature) {
 			rebuildWidgets();
 		}
@@ -935,9 +956,10 @@ public final class PathScreen extends SorcererTabs {
 			if (has && selectedTech == Techniques.innateTech(innate, n) && !isPass) {
 				Ui.border(g, x - 2, y - 2, TT_NODE_SIZE + 4, TT_NODE_SIZE + 4, 0xFFFFFFFF);
 			} else if (has) {
+				Ui.border(g, x - 2, y - 2, TT_NODE_SIZE + 4, TT_NODE_SIZE + 4, Ui.alpha(accent, 0x50));
 				Ui.border(g, x - 1, y - 1, TT_NODE_SIZE + 2, TT_NODE_SIZE + 2, accent);
 			} else if (can) {
-				Ui.border(g, x - 2, y - 2, TT_NODE_SIZE + 4, TT_NODE_SIZE + 4, Ui.alpha(Ui.GREEN, 0x60 + Math.round(pulse * 0x9F)));
+				Ui.border(g, x - 2, y - 2, TT_NODE_SIZE + 4, TT_NODE_SIZE + 4, Ui.alpha(canColor(), 0x60 + Math.round(pulse * 0x9F)));
 			} else {
 				Ui.border(g, x, y, TT_NODE_SIZE, TT_NODE_SIZE, 0xFF3A2C36);
 			}
@@ -955,29 +977,130 @@ public final class PathScreen extends SorcererTabs {
 					TechIcons.drawDim(g, tech, x + 4, y + 4, 16, can ? 0.65f : 0.25f);
 				}
 			}
+			if (!has && !can) {
+				// Cadeado: arco + corpo, no canto inferior direito.
+				int lx = x + TT_NODE_SIZE - 7;
+				int ly = y + TT_NODE_SIZE - 7;
+				g.fill(lx + 1, ly, lx + 4, ly + 1, 0xFF9A93A8);
+				g.fill(lx + 1, ly, lx + 2, ly + 3, 0xFF9A93A8);
+				g.fill(lx + 3, ly, lx + 4, ly + 3, 0xFF9A93A8);
+				g.fill(lx, ly + 2, lx + 5, ly + 6, 0xFF9A93A8);
+			} else if (!has) {
+				int lx = x + TT_NODE_SIZE - 6;
+				int ly = y + 1;
+				g.fill(lx + 2, ly, lx + 3, ly + 5, canColor());
+				g.fill(lx, ly + 2, lx + 5, ly + 3, canColor());
+			}
 			String tag = has ? TT_NODE_CODES[n] + " ✓" : TT_NODE_CODES[n] + " · " + TechniqueTree.NODE_COST[n] + "P";
 			Ui.scaledText(g, font, tag, x + (TT_NODE_SIZE - font.width(tag) * 0.58f) / 2f, y + TT_NODE_SIZE + 2, 0.58f,
-					has ? Ui.GOLD : can ? Ui.GREEN : 0xFF6A6072, true);
+					has ? Ui.GOLD : can ? canColor() : 0xFF6A6072, true);
 			if (inside(mx, my, TT_NODE_X[n], TT_NODE_Y[n], TT_NODE_SIZE, TT_NODE_SIZE)) {
 				tooltip = techTreeNodeTip(m, n);
 			}
 		}
 	}
 
+	/**
+	 * Ligação entre dois nós (Fase 6B): três estados. Liberada (os dois nós aprendidos) = linha cheia na
+	 * cor da família com núcleo claro e uma faísca correndo do pai para o filho; disponível (pai aprendido,
+	 * filho liberável) = tracejado pulsando que anda em direção ao filho; bloqueada = tracejado apagado.
+	 * Caminho em até 3 trechos retos, sem alocação.
+	 */
 	private void drawTreeLink(GuiGraphics g, SorcererData m, int from, int to, int activeColor) {
-		boolean lit = TechniqueTree.hasNode(m, from) && (TechniqueTree.hasNode(m, to) || TechniqueTree.parentSatisfied(m.techniqueTreeMask, to));
-		int color = lit ? activeColor : 0xFF3A2C36;
+		boolean fromHas = TechniqueTree.hasNode(m, from);
+		boolean toHas = TechniqueTree.hasNode(m, to);
+		boolean open = fromHas && !toHas && TechniqueTree.parentSatisfied(m.techniqueTreeMask, to);
 		int x0 = left + TT_NODE_X[from] + TT_NODE_SIZE / 2;
 		int y0 = top + TT_NODE_Y[from] + TT_NODE_SIZE;
 		int x1 = left + TT_NODE_X[to] + TT_NODE_SIZE / 2;
 		int y1 = top + TT_NODE_Y[to];
-		if (x0 == x1) {
-			g.fill(x0 - 1, y0, x0 + 1, y1, color);
+		int mid = (y0 + y1) / 2;
+		long now = Util.getMillis();
+		if (fromHas && toHas) {
+			linkPath(g, x0, y0, x1, y1, mid, 2, Ui.alpha(activeColor, 0x50), 0, 0);
+			linkPath(g, x0, y0, x1, y1, mid, 1, activeColor, 0, 0);
+			// Faísca correndo pelo caminho.
+			int s1 = Math.abs(mid - y0);
+			int s2 = s1 + Math.abs(x1 - x0);
+			int total = x0 == x1 ? Math.abs(y1 - y0) : s2 + Math.abs(y1 - mid);
+			if (total > 0 && !ClientConfig.reduceMotion) {
+				int pos = (int) ((now / 12L + from * 37L + to * 11L) % (total + 40));
+				if (pos < total) {
+					int px;
+					int py;
+					if (x0 == x1) {
+						px = x0;
+						py = y0 + pos;
+					} else if (pos < s1) {
+						px = x0;
+						py = y0 + pos;
+					} else if (pos < s2) {
+						px = x0 + (x1 > x0 ? 1 : -1) * (pos - s1);
+						py = mid;
+					} else {
+						px = x1;
+						py = mid + (pos - s2);
+					}
+					g.fill(px - 2, py - 2, px + 2, py + 2, Ui.alpha(activeColor, 0x70));
+					g.fill(px - 1, py - 1, px + 1, py + 1, 0xFFFFFFFF);
+				}
+			}
+		} else if (open) {
+			float pulse = 0.5f + 0.5f * Mth.sin(now / 200f);
+			if (ClientConfig.reduceMotion) {
+				pulse = 0.7f;
+			}
+			int color = Ui.alpha(Ui.lerpColor(activeColor, canColor(), 0.5f), 0x70 + Math.round(pulse * 0x8F));
+			linkPath(g, x0, y0, x1, y1, mid, 1, color, 4, ClientConfig.reduceMotion ? 0 : (int) (now / 90L));
 		} else {
-			int mid = (y0 + y1) / 2;
-			g.fill(x0 - 1, y0, x0 + 1, mid, color);
-			g.fill(Math.min(x0, x1) - 1, mid - 1, Math.max(x0, x1) + 1, mid + 1, color);
-			g.fill(x1 - 1, mid, x1 + 1, y1, color);
+			linkPath(g, x0, y0, x1, y1, mid, 1, 0xFF3A2C36, 3, 0);
+		}
+	}
+
+	/** Caminho reto ou em Z (desce, cruza, desce) com meia-espessura {@code half}; tracejado se {@code dash > 0}. */
+	private static void linkPath(GuiGraphics g, int x0, int y0, int x1, int y1, int mid, int half, int color, int dash, int phase) {
+		if (x0 == x1) {
+			linkSeg(g, x0, y0, y1, true, half, color, dash, phase);
+			return;
+		}
+		linkSeg(g, x0, y0, mid, true, half, color, dash, phase);
+		int run = Math.abs(mid - y0);
+		linkSeg(g, mid, x0, x1, false, half, color, dash, phase - run);
+		linkSeg(g, x1, mid, y1, true, half, color, dash, phase - run - Math.abs(x1 - x0));
+	}
+
+	/**
+	 * Trecho reto: vertical (fixo = x, de a até b em y) ou horizontal (fixo = y, de a até b em x). O
+	 * tracejado começa no início do trecho e anda com {@code phase}, para o fluxo seguir pai → filho.
+	 */
+	private static void linkSeg(GuiGraphics g, int fixed, int a, int b, boolean vertical, int half, int color, int dash, int phase) {
+		int dir = b >= a ? 1 : -1;
+		int len = Math.abs(b - a);
+		if (dash <= 0) {
+			int lo = Math.min(a, b) - (vertical ? 0 : half);
+			int hi = Math.max(a, b) + (vertical ? 0 : half);
+			if (vertical) {
+				g.fill(fixed - half, lo, fixed + half, hi, color);
+			} else {
+				g.fill(lo, fixed - half, hi, fixed + half, color);
+			}
+			return;
+		}
+		int period = dash * 2;
+		int off = Math.floorMod(phase, period);
+		for (int t = off - period; t < len; t += period) {
+			int t0 = Math.max(0, t);
+			int t1 = Math.min(len, t + dash);
+			if (t1 <= t0) {
+				continue;
+			}
+			int p0 = a + dir * t0;
+			int p1 = a + dir * t1;
+			if (vertical) {
+				g.fill(fixed - half, Math.min(p0, p1), fixed + half, Math.max(p0, p1), color);
+			} else {
+				g.fill(Math.min(p0, p1), fixed - half, Math.max(p0, p1), fixed + half, color);
+			}
 		}
 	}
 
@@ -989,23 +1112,43 @@ public final class PathScreen extends SorcererTabs {
 			if (node < TechniqueTree.ACTIVES) {
 				int tech = Techniques.innateTech(innate, node);
 				tip.add(name(tech).copy().withColor(Ui.GOLD));
+				tip.add(Component.translatable("screen.sorcerers.path.node_active", TT_NODE_CODES[node])
+						.withColor(TechMarkers.color(tech)));
 				tip.add(costText(tech));
 				tip.add(damageText(tech));
+				String effectKey = "technique.sorcerers." + Techniques.KEYS[tech] + ".effect";
+				if (TechniqueDamage.average(m, tech, attackDamage()) > 0f && I18n.exists(effectKey)) {
+					tip.add(Component.translatable("screen.sorcerers.path.tip_effect", Component.translatable(effectKey))
+							.withColor(0xFFB8E0A0));
+				}
 				tip.add(Component.translatable("technique.sorcerers." + Techniques.KEYS[tech] + ".desc").withColor(Ui.TEXT_DIM));
 				tip.add(Component.translatable("resource.sorcerers." + innate + ".line").withColor(Ui.GOLD));
 			} else if (node == TechniqueTree.PASSIVE_BASE) {
 				String key = "passive.sorcerers." + Origins.innateKey(innate);
 				tip.add(Component.translatable(key).withColor(Ui.GOLD));
+				tip.add(Component.translatable("screen.sorcerers.path.node_passive", TT_NODE_CODES[node]).withColor(Ui.TEXT_DIM));
 				tip.add(Component.translatable(key + ".desc").withColor(Ui.TEXT_DIM));
 				tip.add(Component.translatable("resource.sorcerers." + innate + ".line").withColor(Ui.GOLD));
 			} else {
 				int idx = node - TechniqueTree.PASSIVE_BASE + 1; // 2 or 3
 				String key = "technique_tree.sorcerers.passive_" + idx;
 				tip.add(Component.translatable(key).withColor(Ui.GOLD));
+				tip.add(Component.translatable("screen.sorcerers.path.node_passive", TT_NODE_CODES[node]).withColor(Ui.TEXT_DIM));
 				tip.add(Component.translatable(key + ".desc").withColor(Ui.TEXT_DIM));
 			}
 			if (node > 0) {
 				tip.add(Component.translatable("screen.sorcerers.path.tech_cost_pt", TechniqueTree.NODE_COST[node]).withColor(0xFF8FC8FF));
+			}
+			int[] kids = TT_CHILDREN[node];
+			if (kids.length > 0) {
+				net.minecraft.network.chat.MutableComponent next = Component.empty();
+				for (int k = 0; k < kids.length; k++) {
+					if (k > 0) {
+						next.append(", ");
+					}
+					next.append(treeNodeName(innate, kids[k]));
+				}
+				tip.add(Component.translatable("screen.sorcerers.path.tip_unlocks", next).withColor(0xFFB0A8C0));
 			}
 			if (TechniqueTree.hasNode(m, node)) {
 				tip.add(Component.translatable("screen.sorcerers.path.tech_unlocked").withColor(Ui.GOLD));
@@ -1021,6 +1164,12 @@ public final class PathScreen extends SorcererTabs {
 			techTreeTips[node] = tip;
 		}
 		return tip;
+	}
+
+	private static Component treeNodeName(int innate, int node) {
+		return node < TechniqueTree.ACTIVES ? name(Techniques.innateTech(innate, node))
+				: node == TechniqueTree.PASSIVE_BASE ? passiveName(innate)
+						: Component.translatable("technique_tree.sorcerers.passive_" + (node - TechniqueTree.PASSIVE_BASE + 1));
 	}
 
 	private static Component passiveName(int innate) {
@@ -1068,11 +1217,41 @@ public final class PathScreen extends SorcererTabs {
 		} else {
 			g.drawString(font, "—", x + 40, y + 9, 0xFF5A5262, false);
 		}
+		if (hover && target && Techniques.valid(tech) && tech != selectedTech) {
+			tooltip = compareTip(selectedTech, tech);
+		}
 		if (hover && target) {
 			// Mostra o que vai entrar no slot.
 			float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 160f);
 			Ui.border(g, x + 19, y + 4, 18, 18, Ui.alpha(Ui.GOLD, 0x60 + Math.round(pulse * 0x9F)));
 		}
+	}
+
+	private int compareNew = -1;
+	private int compareOld = -1;
+	private List<Component> compareTipCache;
+
+	/** Comparação lado a lado ao trocar a técnica de um slot (em cache por par). */
+	private List<Component> compareTip(int newTech, int oldTech) {
+		if (compareTipCache == null || compareNew != newTech || compareOld != oldTech) {
+			compareNew = newTech;
+			compareOld = oldTech;
+			List<Component> tip = new ArrayList<>(7);
+			tip.add(Component.translatable("screen.sorcerers.path.compare", name(oldTech), name(newTech)).withColor(Ui.GOLD));
+			tip.add(Component.translatable("screen.sorcerers.path.compare_now").withColor(Ui.TEXT_DIM));
+			tip.add(costText(oldTech));
+			tip.add(damageText(oldTech));
+			tip.add(Component.translatable("screen.sorcerers.path.compare_new").withColor(Ui.GREEN));
+			tip.add(costText(newTech));
+			tip.add(damageText(newTech));
+			compareTipCache = tip;
+		}
+		return compareTipCache;
+	}
+
+	/** Cor de "liberável": verde, ou laranja (Okabe-Ito) no modo daltônico. */
+	private static int canColor() {
+		return ClientConfig.colorblind ? 0xFFE69F00 : Ui.GREEN;
 	}
 
 	private void drawTree(GuiGraphics g, int mx, int my) {

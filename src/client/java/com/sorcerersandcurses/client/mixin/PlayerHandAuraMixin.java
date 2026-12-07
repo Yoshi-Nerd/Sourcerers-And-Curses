@@ -31,12 +31,12 @@ public abstract class PlayerHandAuraMixin {
 		}
 		float age = player.tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
 		VertexConsumer vc = buffers.getBuffer(AuraRender.swirl(age));
-		sleeve.render(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(flags, age, 1f));
+		sleeve.render(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(player.getId(), flags, age, 1f));
 		pose.pushPose();
 		pose.translate(sleeve.x / 16f, sleeve.y / 16f, sleeve.z / 16f);
 		pose.scale(1.18f, 1.06f, 1.18f);
 		pose.translate(-sleeve.x / 16f, -sleeve.y / 16f, -sleeve.z / 16f);
-		sleeve.render(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(flags, age + 7f, 0.55f));
+		sleeve.render(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(player.getId(), flags, age + 7f, 0.55f));
 		pose.popPose();
 	}
 }

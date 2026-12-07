@@ -121,12 +121,9 @@ public final class RpgBannerHud implements HudRenderCallback {
 		int x0 = cx - boxW / 2;
 		int y0 = 20 - Math.round((1f - Math.min(1f, elapsed / (float) FADE_IN_MS)) * 6f);
 
-		int bg = (Math.round(alpha * 0xCC) << 24) | 0x120E19;
 		int border = (a << 24) | (accent & 0x00FFFFFF);
 		int textCol = (a << 24) | 0xF3EFE6;
-		g.fill(x0, y0, x0 + boxW, y0 + boxH, bg);
-		g.fill(x0, y0, x0 + boxW, y0 + 2, border);
-		g.fill(x0, y0 + boxH - 1, x0 + boxW, y0 + boxH, border);
+		HudStyle.banner(g, x0, y0, boxW, boxH, a, accent);
 		g.drawString(font, title, cx - titleW / 2, y0 + 6, border, true);
 		g.drawString(font, subtitle, cx - subW / 2, y0 + 18, textCol, true);
 	}

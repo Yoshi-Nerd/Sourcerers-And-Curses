@@ -33,6 +33,14 @@ public final class SorcerersClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ComboPayload.TYPE, (payload, context) -> ClientSorcererState.applyCombo(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.VfxPayload.TYPE,
+				(payload, context) -> com.sorcerersandcurses.client.vfx.VfxRenderer.onPayload(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.AnimPayload.TYPE,
+				(payload, context) -> SorcererAnimations.onPayload(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.AuraPayload.TYPE,
+				(payload, context) -> ClientSorcererState.applyAura(payload));
+		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.TargetCooldownPayload.TYPE,
+				(payload, context) -> CombatExtras.applyTargetCooldowns(payload));
 		ClientPlayNetworking.registerGlobalReceiver(DamageNumberPayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(com.sorcerersandcurses.net.TechHitPayload.TYPE,
 				(payload, context) -> TechMarkers.handle(payload));
@@ -75,7 +83,17 @@ public final class SorcerersClient implements ClientModInitializer {
 				mc.setScreen(new MissionBoardScreen(true));
 			}
 		};
+		ClientConfig.load();
+		net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
+				(dispatcher, registryAccess) -> {
+					ClientSettingsScreen.registerCommand(dispatcher);
+					CombatExtras.registerCommand(dispatcher);
+				});
+		CombatExtras.init();
+		SorcererAnimations.init();
+		com.sorcerersandcurses.client.vfx.VfxRenderer.init();
 		HudRenderCallback.EVENT.register(new SorcererHud());
+		HudRenderCallback.EVENT.register(new CombatExtras());
 		HudRenderCallback.EVENT.register(new QuestHud());
 		HudRenderCallback.EVENT.register(new RpgBannerHud());
 		// Lock-on: a mira acompanha o alvo a cada quadro, com interpolação.
@@ -101,6 +119,10 @@ public final class SorcerersClient implements ClientModInitializer {
 		EntityRendererRegistry.register(SorcererEntities.TRAINING_DUMMY, TrainingDummyRenderer::new);
 		// NPCs de missão (Fase 4).
 		EntityRendererRegistry.register(SorcererEntities.QUEST_NPC, QuestNpcRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.GEO_FX, GeoFxRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.HOLLOW_PURPLE, com.sorcerersandcurses.client.vfx.HollowPurpleRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.BLUE_ORB, com.sorcerersandcurses.client.vfx.BlueOrbRenderer::new);
+		EntityRendererRegistry.register(SorcererEntities.RED_ORB, com.sorcerersandcurses.client.vfx.RedOrbRenderer::new);
 		// Espíritos Amaldiçoados próprios (Errante, Elite, Portador de Dedo).
 		EntityRendererRegistry.register(SorcererEntities.CURSED_SPIRIT, CursedSpiritRenderer::new);
 		// Parceiros de Sparring não-letal na Escola Jujutsu.

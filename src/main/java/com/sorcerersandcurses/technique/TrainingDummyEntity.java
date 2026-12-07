@@ -66,6 +66,11 @@ public final class TrainingDummyEntity extends Mob {
 		builder.define(DPS, 0f);
 	}
 
+	/** Tick de jogo do último golpe que entrou (servidor). */
+	public long lastHitTick() {
+		return lastHitTick;
+	}
+
 	public float lastHit() {
 		return entityData.get(LAST);
 	}

@@ -12,6 +12,7 @@ import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 import com.sorcerersandcurses.SorcerersMod;
 import com.sorcerersandcurses.net.EntityFlagsPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -136,6 +137,90 @@ public final class SorcererHud implements HudRenderCallback {
 		}
 	}
 	private int lastHudBar = -1;
+	// ---- Polimento 2 (Fase 6B): lote do bloco esquerdo, fade fora de combate e rastros ----
+	private final Runnable leftBlockTask = this::drawLeftBlock;
+	private GuiGraphics lbG;
+	private Font lbFont;
+	private LocalPlayer lbPlayer;
+	private float lbDt;
+	private float hudAlpha = 1f;
+	private long lastCombatMs;
+	private float ceTrail = -1f;
+	private long ceTrailHold;
+	private float stTrail = -1f;
+	private long stTrailHold;
+	// ---- Fase 6B: estilo novo (tinta / anime), escala e alertas ----
+	/** Posição e largura da barra sendo desenhada (o estilo novo desloca as barras para a direita do hanko). */
+	private int curX = X;
+	private int curW = BAR_W;
+	private static final String[] KANJI = {"体", "呪", "気", "経"};
+	private static final int KANJI_HP = 0;
+	private static final int KANJI_CE = 1;
+	private static final int KANJI_ST = 2;
+	private static final int[] KANJI_COLORS = {0xFFFF4A5E, 0xFF6CCBFF, 0xFFFFD976, 0xFFFFD976};
+	private static final int ANIME_CE_TOP = 0xFF8FDBFF;
+	private static final int ANIME_CE_BOTTOM = 0xFF2A1A92;
+	private static final int INK = 0xEC070508;
+	// Paleta para daltonismo (Okabe-Ito): vida azul-céu, EA roxo-avermelhado, estamina amarela, rastro laranja escuro.
+	private static final int CB_HP_TOP = 0xFF8CD3FF;
+	private static final int CB_HP_BOTTOM = 0xFF2F7FB8;
+	private static final int CB_TRAIL = 0xFF8A4A00;
+	private static final int CB_CE_TOP = 0xFFE7A6CC;
+	private static final int CB_CE_BOTTOM = 0xFF8E3F6E;
+	private static final int CB_ST_TOP = 0xFFF5EC6A;
+	private static final int CB_ST_BOTTOM = 0xFFB8A800;
+	private int cachedHankoLevel = -1;
+	private String hankoLevel = "";
+	private int cachedHankoGrade = -1;
+	private Component hankoGrade = Component.empty();
+	/** Slot pronto: brilho curto quando a recarga termina (ms de fim por caixa) e recarga do quadro anterior. */
+	private final long[] readyUntilMs = new long[BOXES];
+	private final boolean[] wasCooling = new boolean[BOXES];
+	// Fase 6B: barra de Maestria (nível da técnica inata) e gasto de EA.
+	/**
+	 * Rastro genérico (EA e estamina): ao cair, espera 120 ms e desce a pelo menos 8% do máximo por tick;
+	 * ao subir, acompanha na hora. {@code ce} escolhe qual temporizador de espera usar.
+	 */
+	private float trail(float trail, int value, int max, float dt, long now, boolean ce) {
+		if (trail < 0f || value >= trail) {
+			return value;
+		}
+		long hold = ce ? ceTrailHold : stTrailHold;
+		if (hold == 0L) {
+			hold = now + TRAIL_HOLD_MS;
+			if (ce) {
+				ceTrailHold = hold;
+			} else {
+				stTrailHold = hold;
+			}
+		}
+		if (now < hold) {
+			return trail;
+		}
+		float next = trail - Math.max((trail - value) * Math.min(1f, dt * 0.5f), max * 0.08f * dt);
+		if (next <= value) {
+			if (ce) {
+				ceTrailHold = 0L;
+			} else {
+				stTrailHold = 0L;
+			}
+			return value;
+		}
+		return next;
+	}
+
+	/** Rótulo curto da tecla por caixa (ex.: "Left Alt" → "LAlt"), refeito só quando o atalho muda. */
+	private final String[] keyLabelSrc = new String[BOXES + 2];
+	private final String[] keyLabel = new String[BOXES + 2];
+	private int cachedMasteryLevel = -1;
+	private int cachedMasteryInnate = -2;
+	private Component masteryText = Component.empty();
+	private long masteryFlashUntilMs;
+	private int lastEnergyRaw = -1;
+	private long spendFlashUntilMs;
+	/** Texto dos segundos de recarga por slot (refeito só quando o décimo/segundo mostrado muda). */
+	private final int[] cachedCdShown = new int[BOXES];
+	private final String[] cdText = new String[BOXES];
 	private long barFlashUntilMs;
 	private final int[] cachedCost = new int[BOXES];
 	private final String[] costText = new String[BOXES];
@@ -144,6 +229,8 @@ public final class SorcererHud implements HudRenderCallback {
 	private float shownHealth = -1f;
 	private float trailHealth = -1f;
 	private long trailHoldUntil;
+	private float lastHealth = -1f;
+	private static final long TRAIL_HOLD_MS = 120L;
 
 	// Textos em cache
 	private int cachedHp = Integer.MIN_VALUE;
@@ -204,31 +291,22 @@ public final class SorcererHud implements HudRenderCallback {
 		Font font = mc.font;
 		float dt = Math.min(delta.getRealtimeDeltaTicks(), 5f);
 		int selfFlags = ClientSorcererState.entityFlags(player.getId());
-		if ((selfFlags & EntityFlagsPayload.REINFORCE) != 0 && mc.options.getCameraType().isFirstPerson()) {
+		if (ClientConfig.vignette && (selfFlags & EntityFlagsPayload.REINFORCE) != 0 && mc.options.getCameraType().isFirstPerson()) {
 			drawAuraVignette(g, selfFlags, player.tickCount + delta.getGameTimeDeltaPartialTick(false));
 		}
 
 		TechMarkers.drawFlash(g);
-		boolean hurtable = mc.gameMode != null && mc.gameMode.canHurtPlayer();
-		int blockH = 10 + (hurtable ? HP_H + GAP + ST_H + GAP : 0) + (ClientSorcererState.ceUnlocked() ? CE_H + GAP : 0);
-		drawBackdrop(g, blockH);
-		int y = Y;
-		drawLevel(g, font, y);
-		y += 10;
-
-		if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) {
-			drawHealth(g, font, player, y, dt);
-			y += HP_H + GAP;
-		}
-		if (ClientSorcererState.ceUnlocked()) {
-			drawEnergy(g, font, y, dt);
-			y += CE_H + GAP;
-		}
-		if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) {
-			drawStamina(g, font, y, dt);
-			y += ST_H + GAP;
-		}
-		drawTags(g, font, y);
+		// Bloco esquerdo (nível, barras, tags) desenhado em lote (um flush) e com alfa global fora de combate.
+		updateHudAlpha(player, dt);
+		lbG = g;
+		lbFont = font;
+		lbPlayer = player;
+		lbDt = dt;
+		g.setColor(1f, 1f, 1f, hudAlpha);
+		g.drawManaged(leftBlockTask);
+		g.setColor(1f, 1f, 1f, 1f);
+		lbG = null;
+		lbPlayer = null;
 		if (ClientSorcererState.ceUnlocked()) {
 			drawMomentumRing(g, g.guiWidth(), g.guiHeight());
 			if (ClientSorcererState.has(EnergyLogic.STATE_FIST_PRIMED)) {
@@ -242,9 +320,99 @@ public final class SorcererHud implements HudRenderCallback {
 			drawImpactWindow(g, font, g.guiWidth(), g.guiHeight());
 		}
 		drawLockOn(g, font, g.guiWidth(), g.guiHeight());
+		ClientImpact.drawMarker(g, g.guiWidth(), g.guiHeight());
+		ClientImpact.drawKokusen(g, font, g.guiWidth(), g.guiHeight());
 		drawDomainOverlay(g, font, player, g.guiWidth(), g.guiHeight());
 		drawXpBar(g, font, g.guiWidth(), g.guiHeight(), dt);
-		drawSlots(g, font, g.guiWidth(), g.guiHeight(), delta.getGameTimeDeltaPartialTick(false));
+		int gw = g.guiWidth();
+		int gh = g.guiHeight();
+		float hs = ClientConfig.hudScaleF();
+		boolean scaled = hs != 1f;
+		if (scaled) {
+			// Slots escalados a partir do canto inferior direito, que fica parado.
+			g.pose().pushPose();
+			g.pose().translate(gw, gh, 0f);
+			g.pose().scale(hs, hs, 1f);
+			g.pose().translate(-gw, -gh, 0f);
+		}
+		drawSlots(g, font, gw, gh, delta.getGameTimeDeltaPartialTick(false));
+		if (scaled) {
+			g.pose().popPose();
+		}
+		TechMarkers.drawLockMarks(g, font, gw / 2, 26);
+	}
+
+	private void drawLeftBlock() {
+		GuiGraphics g = lbG;
+		Font font = lbFont;
+		LocalPlayer player = lbPlayer;
+		float dt = lbDt;
+		Minecraft mc = Minecraft.getInstance();
+		boolean anime = ClientConfig.anime();
+		float hs = ClientConfig.hudScaleF();
+		boolean scaled = hs != 1f;
+		if (scaled) {
+			g.pose().pushPose();
+			g.pose().scale(hs, hs, 1f);
+		}
+		boolean hurtable = mc.gameMode != null && mc.gameMode.canHurtPlayer();
+		int y;
+		if (anime) {
+			// Estilo novo (tinta / anime): carimbo hanko com o nível e barras de pincel à direita.
+			drawHanko(g, font);
+			curX = X + 34;
+			y = Y + 2;
+		} else {
+			int blockH = 10 + (hurtable ? HP_H + GAP + ST_H + GAP : 0) + (ClientSorcererState.ceUnlocked() ? CE_H + GAP : 0);
+			drawBackdrop(g, blockH);
+			y = Y;
+			drawLevel(g, font, y);
+			y += 10;
+			curX = X;
+		}
+
+		if (hurtable) {
+			curW = BAR_W;
+			drawHealth(g, font, player, y, dt);
+			y += HP_H + GAP;
+		}
+		if (ClientSorcererState.ceUnlocked()) {
+			curW = anime ? BAR_W - 10 : BAR_W;
+			drawEnergy(g, font, y, dt);
+			y += CE_H + GAP;
+		}
+		if (hurtable) {
+			curW = anime ? BAR_W - 26 : BAR_W;
+			drawStamina(g, font, y, dt);
+			y += ST_H + GAP;
+		}
+		if (anime) {
+			y = Math.max(y + 2, Y + 38);
+		}
+		drawTags(g, font, y);
+		if (scaled) {
+			g.pose().popPose();
+		}
+	}
+
+	/**
+	 * HUD some fora de combate: com vida, EA e estamina cheias, sem alvo travado, sem Reforço e sem dano por
+	 * 3 s, o bloco esquerdo vai a 35% de opacidade. Qualquer mudança volta a 100% rapidamente.
+	 */
+	private void updateHudAlpha(LocalPlayer player, float dt) {
+		long now = Util.getMillis();
+		boolean calm = player.getHealth() >= player.getMaxHealth()
+				&& ClientSorcererState.energy >= ClientSorcererState.maxEnergy
+				&& ClientSorcererState.stamina >= ClientSorcererState.maxStamina
+				&& LockOn.target() == null
+				&& !ClientSorcererState.has(EnergyLogic.STATE_REINFORCING)
+				&& player.hurtTime == 0;
+		if (!calm || !ClientConfig.autoHide || Minecraft.getInstance().screen instanceof ClientSettingsScreen) {
+			lastCombatMs = now;
+		}
+		float target = now - lastCombatMs > 3000L ? 0.35f : 1f;
+		float rate = target > hudAlpha ? 0.5f : 0.04f;
+		hudAlpha += (target - hudAlpha) * Math.min(1f, dt * rate);
 	}
 
 	/** Slots de técnica com recarga em varredura radial, custo e maestria. */
@@ -308,6 +476,7 @@ public final class SorcererHud implements HudRenderCallback {
 				}
 				g.fill(dotBaseX + s * 5, barY + 3, dotBaseX + s * 5 + 3, barY + 6, dc);
 			}
+			drawMasteryBar(g, font, x, barY - 11, total, nowMs);
 		}
 		// Talismãs dedicados à esquerda de R: Técnica Reversa (F) e Expansão de Domínio (B), somente após aprender.
 		int leftSlotX = x - SLOT - SLOT_SEPARATOR;
@@ -320,7 +489,45 @@ public final class SorcererHud implements HudRenderCallback {
 		}
 		// Efeitos ativos em si mesmo, acima dos talismãs.
 		TechMarkers.drawSelf(g, font, w - 6, y - 10);
-		TechMarkers.drawLockMarks(g, font, w / 2, 26);
+	}
+
+	/**
+	 * Barra de Maestria (Fase 6B): nível da técnica inata (1..16) e progresso até o próximo, na cor da
+	 * família. Texto refeito só quando o nível muda; ao subir de nível a moldura pisca.
+	 */
+	private void drawMasteryBar(GuiGraphics g, Font font, int x, int y, int mw, long nowMs) {
+		int innate = ClientSorcererState.innate;
+		if (!Origins.hasInnate(innate)) {
+			return;
+		}
+		int xp = ClientSorcererState.masteryXp[Techniques.innateTech(innate, 0)];
+		int lvl = com.sorcerersandcurses.logic.TechniqueTree.level(xp);
+		boolean maxed = lvl >= com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL;
+		if (lvl != cachedMasteryLevel || innate != cachedMasteryInnate) {
+			if (innate == cachedMasteryInnate && lvl > cachedMasteryLevel) {
+				masteryFlashUntilMs = nowMs + 700L;
+			}
+			cachedMasteryLevel = lvl;
+			cachedMasteryInnate = innate;
+			masteryText = maxed ? Component.translatable("hud.sorcerers.mastery_max")
+					: Component.translatable("hud.sorcerers.mastery", TECH_LEVEL_LABELS[lvl]);
+		}
+		int family = TechMarkers.familyColor(innate);
+		boolean flash = nowMs < masteryFlashUntilMs;
+		g.fill(x, y, x + mw, y + 9, flash ? 0xE0262030 : 0xC00B0B10);
+		Ui.border(g, x, y, mw, 9, flash ? 0xFFFFFFFF : Ui.alpha(family, 0xC0));
+		Ui.scaledText(g, font, masteryText, x + 3, y + 2, 0.55f, maxed ? Ui.GOLD : 0xFFEAE4DC, false);
+		int bx = x + 50;
+		int bw = mw - 53;
+		g.fill(bx, y + 3, bx + bw, y + 6, 0xFF1A141E);
+		float prog = maxed ? 1f : com.sorcerersandcurses.logic.TechniqueTree.progress(xp);
+		int fw = Math.round(bw * prog);
+		if (fw > 0) {
+			g.fillGradient(bx, y + 3, bx + fw, y + 6, Ui.lerpColor(family, 0xFFFFFFFF, 0.35f), family);
+			if (!maxed) {
+				shine(g, bx - 1, y + 2, 5, fw, nowMs, 3600L, 900L);
+			}
+		}
 	}
 
 	/** Talismã dedicado da Técnica Reversa (F): pulsa verde-dourado ao canalizar, mostra maestria e recarga do Pulso. */
@@ -336,19 +543,15 @@ public final class SorcererHud implements HudRenderCallback {
 			Ui.border(g, x - 2, y - 2, SLOT + 4, SLOT_H + 4, glow);
 			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, Ui.alpha(glow, 0xFF));
 		}
-		g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? Ui.PAPER : 0xFF9C9080);
-		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		g.fill(x, y, x + SLOT, y + 3, seal);
-		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+		slotFace(g, x, y, affordable, seal);
 		if (affordable) {
 			TechIcons.draw(g, Techniques.REVERSE_TECHNIQUE, x + (SLOT - 16) / 2, y + 7, 16);
 		} else {
 			TechIcons.drawDim(g, Techniques.REVERSE_TECHNIQUE, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
 		}
-		Ui.scaledText(g, font, SorcererKeys.REVERSE.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
+		Ui.scaledText(g, font, keyLabel(font, BOXES, SorcererKeys.REVERSE), x + 1.5f, y + 4.5f, 0.5f, keyInk(), false);
 		String roman = Techniques.ROMAN[ClientSorcererState.masteryLevel(Techniques.REVERSE_TECHNIQUE) - 1];
-		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
+		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, romanInk(), false);
 		float cd = ClientSorcererState.cooldownFraction(Techniques.REVERSE_TECHNIQUE, partial);
 		if (cd > 0f) {
 			int sq = SLOT - 2;
@@ -374,19 +577,15 @@ public final class SorcererHud implements HudRenderCallback {
 			Ui.border(g, x - 2, y - 2, SLOT + 4, SLOT_H + 4, glow);
 			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, Ui.alpha(glow, 0xFF));
 		}
-		g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? Ui.PAPER : 0xFF9C9080);
-		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		g.fill(x, y, x + SLOT, y + 3, seal);
-		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+		slotFace(g, x, y, affordable, seal);
 		if (affordable) {
 			TechIcons.draw(g, Techniques.DOMAIN_EXPANSION, x + (SLOT - 16) / 2, y + 7, 16);
 		} else {
 			TechIcons.drawDim(g, Techniques.DOMAIN_EXPANSION, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
 		}
-		Ui.scaledText(g, font, SorcererKeys.DOMAIN.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
+		Ui.scaledText(g, font, keyLabel(font, BOXES + 1, SorcererKeys.DOMAIN), x + 1.5f, y + 4.5f, 0.5f, keyInk(), false);
 		String roman = Techniques.ROMAN[ClientSorcererState.masteryLevel(Techniques.DOMAIN_EXPANSION) - 1];
-		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
+		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, romanInk(), false);
 		float cd = ClientSorcererState.cooldownFraction(Techniques.DOMAIN_EXPANSION, partial);
 		if (cd > 0f) {
 			int sq = SLOT - 2;
@@ -431,9 +630,13 @@ public final class SorcererHud implements HudRenderCallback {
 			int a = Mth.clamp(Math.round(alpha * 255f), 16, 255);
 			int cy = h / 3 - 10;
 			int col = Ui.alpha(ClientDomainState.bannerColor, a);
-			g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy + 26, (Math.round(alpha * 165f) << 24) | 0x0B0712);
-			g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy - 3, col);
-			g.fill(w / 2 - 110, cy + 25, w / 2 + 110, cy + 26, col);
+			if (ClientConfig.anime()) {
+				HudStyle.banner(g, w / 2 - 110, cy - 4, 220, 30, a, ClientDomainState.bannerColor);
+			} else {
+				g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy + 26, (Math.round(alpha * 165f) << 24) | 0x0B0712);
+				g.fill(w / 2 - 110, cy - 4, w / 2 + 110, cy - 3, col);
+				g.fill(w / 2 - 110, cy + 25, w / 2 + 110, cy + 26, col);
+			}
 			float sw = font.width(TXT_DOMAIN_SUB) * SMALL;
 			Ui.scaledText(g, font, TXT_DOMAIN_SUB, w / 2f - sw / 2f, cy, SMALL, Ui.alpha(0xDDD4E6, a), false);
 			g.drawCenteredString(font, ClientDomainState.bannerTitle, w / 2, cy + 10, col);
@@ -462,6 +665,10 @@ public final class SorcererHud implements HudRenderCallback {
 		int seal = TechMarkers.color(tech);
 		long now = Util.getMillis();
 
+		if (key.isDown() && !active) {
+			// Seleção: a tecla do slot está pressionada.
+			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, 0xFFFFFFFF);
+		}
 		if (active) {
 			// Aura em volta do talismã, pulsando.
 			float pulse = (Mth.sin(now / 140f) + 1f) * 0.5f;
@@ -469,13 +676,7 @@ public final class SorcererHud implements HudRenderCallback {
 			Ui.border(g, x - 2, y - 2, SLOT + 4, SLOT_H + 4, glow);
 			Ui.border(g, x - 1, y - 1, SLOT + 2, SLOT_H + 2, Ui.alpha(glow, 0xFF));
 		}
-		int paper = affordable ? Ui.PAPER : 0xFF9C9080;
-		g.fill(x, y, x + SLOT, y + SLOT_H, paper);
-		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
-		// Faixa do selo no topo e marca vermelha.
-		g.fill(x, y, x + SLOT, y + 3, seal);
-		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+		slotFace(g, x, y, affordable, seal);
 
 		// Ícone da técnica no centro do talismã (apagado sem energia).
 		if (affordable) {
@@ -483,19 +684,40 @@ public final class SorcererHud implements HudRenderCallback {
 		} else {
 			TechIcons.drawDim(g, tech, x + (SLOT - 16) / 2, y + 7, 16, 0.45f);
 		}
-		Ui.scaledText(g, font, key.getTranslatedKeyMessage(), x + 1.5f, y + 4.5f, 0.5f, 0xFF5A4A40, false);
+		Ui.scaledText(g, font, keyLabel(font, box, key), x + 1.5f, y + 4.5f, 0.5f, keyInk(), false);
 		int root = Techniques.masteryRoot(tech);
 		boolean innate = Techniques.isInnate(tech);
 		String roman = innate
 				? TECH_LEVEL_LABELS[com.sorcerersandcurses.logic.TechniqueTree.level(ClientSorcererState.masteryXp[root])]
 				: Techniques.ROMAN[ClientSorcererState.masteryLevel(tech) - 1];
-		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, 0xFF9A6A10, false);
+		Ui.scaledText(g, font, roman, x + SLOT - 2 - font.width(roman) * 0.5f, y + 4.5f, 0.5f, romanInk(), false);
 
 		// Varredura da recarga por cima do conteúdo (quadrado central do talismã).
 		float cd = ClientSorcererState.cooldownFraction(tech, partial);
 		if (cd > 0f) {
+			wasCooling[box] = true;
+		} else if (wasCooling[box]) {
+			wasCooling[box] = false;
+			readyUntilMs[box] = now + 450L;
+		}
+		if (now < readyUntilMs[box]) {
+			// Slot pronto: contorno claro que se expande e some.
+			float k = (readyUntilMs[box] - now) / 450f;
+			int e = Math.round((1f - k) * 3f);
+			Ui.border(g, x - 1 - e, y - 1 - e, SLOT + 2 + 2 * e, SLOT_H + 2 + 2 * e, Ui.alpha(0xFFFFFF, Math.round(k * 230f)));
+		}
+		if (cd > 0f) {
 			int sq = SLOT - 2;
 			sweep(g, x + 1, y + (SLOT_H - sq) / 2, sq, cd, 0xC00B0B10);
+			// Segundos restantes (décimos abaixo de 10 s), em cache por slot.
+			float left = cd * Techniques.cooldown(ClientSorcererState.mirror(), tech) / 20f;
+			int shownCd = left < 10f ? -Math.max(1, (int) Math.ceil(left * 10f)) : (int) Math.ceil(left);
+			if (cdText[box] == null || cachedCdShown[box] != shownCd) {
+				cachedCdShown[box] = shownCd;
+				cdText[box] = shownCd < 0 ? (-shownCd / 10) + "." + (-shownCd % 10) : Integer.toString(shownCd);
+			}
+			String ct = cdText[box];
+			Ui.scaledText(g, font, ct, x + (SLOT - font.width(ct) * 0.6f) / 2f, y + 13, 0.6f, 0xFFFFFFFF, true);
 		}
 
 		// Barra de maestria / XP da técnica (1 px) na base do talismã.
@@ -614,7 +836,9 @@ public final class SorcererHud implements HudRenderCallback {
 			y = h - 41;
 		}
 		// Fundo de tinta atrás do bloco.
-		g.fill(x - 4, y - 2, x + XP_W + 6, y + 19, 0x900B0B10);
+		if (!ClientConfig.anime()) {
+			g.fill(x - 4, y - 2, x + XP_W + 6, y + 19, 0x900B0B10);
+		}
 		Ui.brush(g, x - 2, y + 18, XP_W - 6, 1, 0xC0C8102E, 7);
 		Ui.diamond(g, x + 2, y + 4, 2, Ui.GOLD);
 		float flash = levelFlash / LEVEL_FLASH_TICKS;
@@ -632,7 +856,11 @@ public final class SorcererHud implements HudRenderCallback {
 		float lw = font.width(xpLeftText) * SMALL;
 		Ui.scaledText(g, font, xpLeftText, x + XP_W - lw, y + 1.5f, SMALL, Ui.TEXT_DIM, true);
 		int by = y + 11;
-		frame(g, x, by, XP_W, XP_H, 0xFF5A4630);
+		if (ClientConfig.anime()) {
+			barFrame(g, font, 3, x, by, XP_W, XP_H, Ui.BORDER_LIGHT);
+		} else {
+			frame(g, x, by, XP_W, XP_H, 0xFF5A4630);
+		}
 		int fillW = Math.round((XP_W - 2) * shownXpFrac);
 		if (fillW > 0) {
 			slant(g, x, by, XP_H, 1, XP_H - 1, 1, 1 + fillW, XP_TOP, XP_BOTTOM);
@@ -728,17 +956,24 @@ public final class SorcererHud implements HudRenderCallback {
 
 		// Barra principal acompanha rápido; o "rastro" vermelho escuro espera um instante e desce devagar.
 		if (shownHealth < 0f) {
-			shownHealth = trailHealth = health;
+			shownHealth = trailHealth = lastHealth = health;
 		}
-		if (health < shownHealth) {
+		if (health < lastHealth - 0.01f) {
+			// Dano novo: o rastro começa de onde a barra estava e espera só um instante.
 			if (trailHealth < shownHealth) {
 				trailHealth = shownHealth;
 			}
-			trailHoldUntil = now + 40;
+			trailHoldUntil = now + TRAIL_HOLD_MS;
 		}
+		lastHealth = health;
 		shownHealth += (health - shownHealth) * Math.min(1f, dt * 0.6f);
+		if (Math.abs(health - shownHealth) < 0.02f) {
+			shownHealth = health;
+		}
 		if (now > trailHoldUntil) {
-			trailHealth += (shownHealth - trailHealth) * Math.min(1f, dt * 1.1f);
+			// Desce a uma velocidade mínima (8% da vida máxima por tick) além do amortecimento, para não "pendurar".
+			float step = Math.max((trailHealth - shownHealth) * Math.min(1f, dt * 0.5f), max * 0.08f * dt);
+			trailHealth = Math.max(shownHealth, trailHealth - step);
 		}
 		if (trailHealth < shownHealth) {
 			trailHealth = shownHealth;
@@ -755,24 +990,28 @@ public final class SorcererHud implements HudRenderCallback {
 		} else if (player.isFullyFrozen()) {
 			top = HP_FROZEN_TOP;
 			bottom = HP_FROZEN_BOTTOM;
+		} else if (ClientConfig.colorblind) {
+			top = CB_HP_TOP;
+			bottom = CB_HP_BOTTOM;
 		} else {
 			top = HP_TOP;
 			bottom = HP_BOTTOM;
 		}
 
-		int x = X;
+		int x = curX;
 		int border = Ui.BORDER_LIGHT;
 		if (health / max <= 0.25f) {
 			// Vida baixa: borda pulsa em vermelho.
 			float pulse = (Mth.sin(now / 160f) + 1f) * 0.5f;
 			border = Ui.lerpColor(Ui.BORDER_LIGHT, Ui.RED, pulse);
 		}
-		frame(g, x, y, BAR_W, HP_H, border);
-		int inner = BAR_W - 2;
+		barFrame(g, font, KANJI_HP, x, y, curW, HP_H, border);
+		int inner = curW - 2;
 		int trailW = Math.round(trailHealth / max * inner);
 		int fillW = Math.round(shownHealth / max * inner);
 		if (trailW > fillW) {
-			slant(g, x, y, HP_H, 1, HP_H - 1, 1 + fillW, 1 + trailW, HP_TRAIL, HP_TRAIL);
+			int trailC = ClientConfig.colorblind ? CB_TRAIL : HP_TRAIL;
+			slant(g, x, y, HP_H, 1, HP_H - 1, 1 + fillW, 1 + trailW, trailC, trailC);
 		}
 		if (fillW > 0) {
 			slant(g, x, y, HP_H, 1, HP_H - 1, 1, 1 + fillW, top, bottom);
@@ -797,7 +1036,7 @@ public final class SorcererHud implements HudRenderCallback {
 			cachedArmor = armor;
 			armorText = armor > 0 ? "◈ " + armor : "";
 		}
-		float tx = x + BAR_W + 4 + HP_H / 2;
+		float tx = x + curW + 4 + HP_H / 2;
 		Ui.scaledText(g, font, hpText, tx, y + 2, SMALL, Ui.TEXT, true);
 		if (!armorText.isEmpty()) {
 			Ui.scaledText(g, font, armorText, tx + font.width(hpText) * SMALL + 5, y + 2, SMALL, 0xFFB8C4D8, true);
@@ -818,28 +1057,62 @@ public final class SorcererHud implements HudRenderCallback {
 		int top = overloaded ? CE_OVER_TOP : reinforcing ? (curse ? CE_CURSE_REIN_TOP : CE_REIN_TOP) : curse ? CE_CURSE_TOP : CE_TOP;
 		int bottom = overloaded ? CE_OVER_BOTTOM
 				: reinforcing ? (curse ? CE_CURSE_REIN_BOTTOM : CE_REIN_BOTTOM) : curse ? CE_CURSE_BOTTOM : CE_BOTTOM;
+		if (ClientConfig.colorblind && !overloaded) {
+			top = CB_CE_TOP;
+			bottom = CB_CE_BOTTOM;
+		} else if (ClientConfig.anime() && !overloaded && !reinforcing && !curse) {
+			top = ANIME_CE_TOP;
+			bottom = ANIME_CE_BOTTOM;
+		}
 
-		int x = X;
+		int x = curX;
 		long now = Util.getMillis();
 		boolean full = energy >= max && max > 0;
-		int border = overloaded ? CE_OVER_BOTTOM : Ui.BORDER_LIGHT;
+		if (lastEnergyRaw >= 0 && energy < lastEnergyRaw - Math.max(1, max / 100)) {
+			spendFlashUntilMs = now + 260L;
+		}
+		lastEnergyRaw = energy;
+		boolean spendFlash = now < spendFlashUntilMs;
+		int border = overloaded ? CE_OVER_BOTTOM : spendFlash ? 0xFFE6F6FF : Ui.BORDER_LIGHT;
+		boolean low = ClientConfig.lowEnergyAlert && !overloaded && max > 0 && energy * 5 < max;
+		if (low && !spendFlash) {
+			float pulse = (Mth.sin(now / 150f) + 1f) * 0.5f;
+			border = Ui.lerpColor(Ui.BORDER_LIGHT, Ui.RED, pulse);
+		}
 		if (full && !overloaded) {
 			// Energia cheia: a moldura pulsa em azul amaldiçoado e solta um halo.
 			float pulse = (Mth.sin(now / 260f) + 1f) * 0.5f;
 			border = Ui.lerpColor(Ui.CURSED_VIOLET, Ui.CURSED_BLUE, pulse);
-			slant(g, x - 2, y - 2, CE_H + 4, 0, CE_H + 4, 0, BAR_W + 4, Ui.alpha(Ui.CURSED_BLUE, Math.round(0x18 + pulse * 0x38)),
+			slant(g, x - 2, y - 2, CE_H + 4, 0, CE_H + 4, 0, curW + 4, Ui.alpha(Ui.CURSED_BLUE, Math.round(0x18 + pulse * 0x38)),
 					Ui.alpha(Ui.CURSED_VIOLET, Math.round(0x18 + pulse * 0x38)));
 		}
-		frame(g, x, y, BAR_W, CE_H, border);
-		int inner = BAR_W - 2;
-		int fillW = Mth.clamp(Math.round(ClientSorcererState.displayEnergy / max * inner), 0, inner);
+		barFrame(g, font, KANJI_CE, x, y, curW, CE_H, border);
+		int inner = curW - 2;
+		int shownW = Mth.clamp(Math.round(ClientSorcererState.displayEnergy / max * inner), 0, inner);
+		int realW = Mth.clamp(Math.round((float) energy / max * inner), 0, inner);
+		// Gastando: a parte cheia já mostra o valor real e o trecho gasto brilha e encolhe (rastro claro).
+		int fillW = Math.min(shownW, realW);
+		ceTrail = trail(ceTrail, energy, max, dt, now, true);
+		int trailW = Mth.clamp(Math.round(ceTrail / max * inner), 0, inner);
+		if (trailW > realW) {
+			// Rastro no tom escuro da própria barra; clareia no instante do gasto.
+			int dark = Ui.lerpColor(bottom, 0xFF000000, 0.55f);
+			slant(g, x, y, CE_H, 1, CE_H - 1, 1 + realW, 1 + trailW, spendFlash ? 0xFFE6F6FF : dark, dark);
+		}
 		if (fillW > 0) {
 			slant(g, x, y, CE_H, 1, CE_H - 1, 1, 1 + fillW, top, bottom);
 			// Idle: a energia "respira" (brilho pulsando) e um reflexo atravessa a barra.
-			float breath = (Mth.sin(now / 520f) + 1f) * 0.5f;
+			float breath = ClientConfig.reduceMotion ? 0.5f : (Mth.sin(now / 520f) + 1f) * 0.5f;
 			int glowAlpha = 0x18 + Math.round(breath * 0x30);
 			slant(g, x, y, CE_H, 1, 3, 1, 1 + fillW, (glowAlpha << 24) | 0xFFFFFF, (glowAlpha << 24) | 0xFFFFFF);
 			shine(g, x, y, CE_H, fillW, now, 3100L, 1300L);
+		}
+		// Segmentos a cada 10% da reserva (1 px escuro sobre a parte cheia).
+		for (int s = 1; s < 10; s++) {
+			int sx = 1 + inner * s / 10;
+			if (sx < 1 + Math.max(fillW, shownW)) {
+				slant(g, x, y, CE_H, 1, CE_H - 1, sx, sx + 1, 0x55000000, 0x55000000);
+			}
 		}
 		// Marca dos 80%: gastar além disso em 10 s causa Sobrecarga.
 		int mark = 1 + inner * EnergyLogic.OVERLOAD_THRESHOLD_PERCENT / 100;
@@ -852,7 +1125,7 @@ public final class SorcererHud implements HudRenderCallback {
 			cachedMaxCe = shownMax;
 			ceText = shown + " / " + shownMax;
 		}
-		Ui.scaledText(g, font, ceText, x + BAR_W + 4 + CE_H / 2, y + 1, SMALL, overloaded ? Ui.RED : 0xFFA9C4FF, true);
+		Ui.scaledText(g, font, ceText, x + curW + 4 + CE_H / 2, y + 1, SMALL, overloaded || low ? Ui.RED : 0xFFA9C4FF, true);
 	}
 
 	private void drawTags(GuiGraphics g, Font font, int y) {
@@ -923,17 +1196,26 @@ public final class SorcererHud implements HudRenderCallback {
 		int value = Math.min(ClientSorcererState.stamina, max);
 		ClientSorcererState.displayStamina += (value - ClientSorcererState.displayStamina) * Math.min(1f, dt * 0.5f);
 		boolean broken = ClientSorcererState.guardBroken();
-		int x = X;
+		int x = curX;
 		int border = Ui.BORDER_LIGHT;
 		if (broken) {
 			float pulse = (Mth.sin(Util.getMillis() / 140f) + 1f) * 0.5f;
 			border = Ui.lerpColor(Ui.BORDER_LIGHT, Ui.RED, pulse);
 		}
-		frame(g, x, y, BAR_W, ST_H, border);
-		int inner = BAR_W - 2;
-		int fillW = Mth.clamp(Math.round(ClientSorcererState.displayStamina / max * inner), 0, inner);
+		barFrame(g, font, KANJI_ST, x, y, curW, ST_H, border);
+		int inner = curW - 2;
+		int stTop = broken ? ST_BROKEN_TOP : ClientConfig.colorblind ? CB_ST_TOP : ST_TOP;
+		int stBottom = broken ? ST_BROKEN_BOTTOM : ClientConfig.colorblind ? CB_ST_BOTTOM : ST_BOTTOM;
+		int realW = Mth.clamp(Math.round((float) value / max * inner), 0, inner);
+		int fillW = Math.min(realW, Mth.clamp(Math.round(ClientSorcererState.displayStamina / max * inner), 0, inner));
+		stTrail = trail(stTrail, value, max, dt, Util.getMillis(), false);
+		int trailW = Mth.clamp(Math.round(stTrail / max * inner), 0, inner);
+		if (trailW > fillW) {
+			int dark = Ui.lerpColor(stBottom, 0xFF000000, 0.55f);
+			slant(g, x, y, ST_H, 1, ST_H - 1, 1 + fillW, 1 + trailW, dark, dark);
+		}
 		if (fillW > 0) {
-			slant(g, x, y, ST_H, 1, ST_H - 1, 1, 1 + fillW, broken ? ST_BROKEN_TOP : ST_TOP, broken ? ST_BROKEN_BOTTOM : ST_BOTTOM);
+			slant(g, x, y, ST_H, 1, ST_H - 1, 1, 1 + fillW, stTop, stBottom);
 		}
 		int shown = value / 100;
 		int shownMax = max / 100;
@@ -942,7 +1224,7 @@ public final class SorcererHud implements HudRenderCallback {
 			cachedMaxStamina = shownMax;
 			staminaText = shown + " / " + shownMax;
 		}
-		Ui.scaledText(g, font, staminaText, x + BAR_W + 4 + ST_H / 2, y, SMALL, broken ? Ui.RED : 0xFFFFD98A, true);
+		Ui.scaledText(g, font, staminaText, x + curW + 4 + ST_H / 2, y, SMALL, broken ? Ui.RED : 0xFFFFD98A, true);
 	}
 
 	/** Janela de Impacto Ressonante (Kokusen): anel pulsante negro-carmesim em volta da mira. */
@@ -1004,7 +1286,7 @@ public final class SorcererHud implements HudRenderCallback {
 				cachedComboHits = hits;
 				comboHitsText = hits + "x";
 			}
-			if (hits > 1) {
+			if (hits > 1 && !ClientConfig.anime()) {
 				Ui.scaledText(g, font, comboHitsText, cx + total / 2f + 4, y + 1, 0.75f, Ui.GOLD, true);
 			}
 		}
@@ -1047,7 +1329,7 @@ public final class SorcererHud implements HudRenderCallback {
 		}
 		int cx = w / 2;
 		int cy = h / 2;
-		int color = 0xFFFF5A5A;
+		int color = ClientConfig.anime() ? 0xFFF4F0E8 : 0xFFFF5A5A;
 		int r = 7;
 		for (int i = 0; i <= r; i++) {
 			// Quatro lados do losango, 1 px cada passo.
@@ -1066,8 +1348,13 @@ public final class SorcererHud implements HudRenderCallback {
 			float frac = Mth.clamp(t.getHealth() / Math.max(1f, t.getMaxHealth()), 0f, 1f);
 			int bx = cx - barW / 2;
 			int by = ty + 8;
-			g.fill(bx - 1, by - 1, bx + barW + 1, by + 3, BAR_BG);
-			g.fill(bx, by, bx + Math.round(barW * frac), by + 2, 0xFFE5484D);
+			if (ClientConfig.anime()) {
+				inkStroke(g, bx, by, barW, 2, 9);
+				g.fill(bx, by, bx + barW, by + 2, 0xFF1C161C);
+			} else {
+				g.fill(bx - 1, by - 1, bx + barW + 1, by + 3, BAR_BG);
+			}
+			g.fill(bx, by, bx + Math.round(barW * frac), by + 2, ClientConfig.colorblind ? CB_HP_TOP : 0xFFE5484D);
 			byte mobGrade = ClientSorcererState.mobGrade(t.getId());
 			comboY = by + 7;
 			if (com.sorcerersandcurses.logic.MobGrades.valid(mobGrade)) {
@@ -1089,7 +1376,7 @@ public final class SorcererHud implements HudRenderCallback {
 	 * crescente/decrescente, inclinadas como a barra; sem alocação.
 	 */
 	private static void shine(GuiGraphics g, int x, int y, int h, int fillW, long now, long period, long offset) {
-		if (fillW < 6) {
+		if (fillW < 6 || ClientConfig.reduceMotion) {
 			return;
 		}
 		float p = ((now + offset) % period) / (float) period;
@@ -1150,6 +1437,141 @@ public final class SorcererHud implements HudRenderCallback {
 	}
 
 	/** Mancha de tinta atrás do bloco de barras (canto superior esquerdo), com um traço carmesim. */
+	/**
+	 * Rótulo da tecla que cabe no canto do talismã (metade da largura, escala 0,5). Teclas de várias palavras
+	 * viram iniciais + última palavra ("Left Alt" → "LAlt"); se ainda não couber, corta. Em cache por caixa.
+	 */
+	private String keyLabel(Font font, int slot, KeyMapping key) {
+		String src = key.saveString();
+		if (src != keyLabelSrc[slot]) {
+			keyLabelSrc[slot] = src;
+			String text = key.getTranslatedKeyMessage().getString();
+			int maxW = (SLOT - 9) * 2; // largura em pixels de fonte (escala 0,5)
+			if (font.width(text) > maxW) {
+				String[] words = text.split(" ");
+				if (words.length > 1) {
+					StringBuilder b = new StringBuilder();
+					for (int i = 0; i < words.length - 1; i++) {
+						if (!words[i].isEmpty()) {
+							b.append(Character.toUpperCase(words[i].charAt(0)));
+						}
+					}
+					text = b.append(words[words.length - 1]).toString();
+				}
+				while (text.length() > 1 && font.width(text) > maxW) {
+					text = text.substring(0, text.length() - 1);
+				}
+			}
+			keyLabel[slot] = text;
+		}
+		return keyLabel[slot];
+	}
+
+	/** Cor da tecla no canto do slot (tinta escura no papel; branca no estilo novo). */
+	private static int keyInk() {
+		return ClientConfig.anime() ? 0xFFE8E2D8 : 0xFF5A4A40;
+	}
+
+	private static int romanInk() {
+		return ClientConfig.anime() ? Ui.GOLD : 0xFF9A6A10;
+	}
+
+	/**
+	 * Fundo do slot. Clássico: talismã de papel com faixa do selo. Novo: placa de tinta preta com contorno
+	 * branco de mangá, corte triangular na cor da técnica no canto e faixa fina embaixo.
+	 */
+	private static void slotFace(GuiGraphics g, int x, int y, boolean affordable, int seal) {
+		if (ClientConfig.anime()) {
+			g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? 0xF2121016 : 0xF2262028);
+			Ui.border(g, x, y, SLOT, SLOT_H, affordable ? 0xFFF4F0E8 : 0xFF6A6072);
+			for (int i = 0; i < 6; i++) {
+				g.fill(x + SLOT - 1 - (6 - i), y + 1 + i, x + SLOT - 1, y + 2 + i, seal);
+			}
+			g.fill(x + 1, y + SLOT_H - 3, x + SLOT - 1, y + SLOT_H - 2, seal);
+			return;
+		}
+		g.fill(x, y, x + SLOT, y + SLOT_H, affordable ? Ui.PAPER : 0xFF9C9080);
+		g.fill(x, y + SLOT_H - 2, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x + SLOT - 1, y, x + SLOT, y + SLOT_H, Ui.PAPER_SHADE);
+		g.fill(x, y, x + SLOT, y + 3, seal);
+		g.fill(x + SLOT / 2 - 1, y + 3, x + SLOT / 2 + 1, y + 5, Ui.SEAL_RED);
+	}
+
+	/**
+	 * Moldura da barra. Clássico: moldura inclinada. Novo: pincelada de tinta preta com bordas irregulares e
+	 * cauda afinando, trilho escuro, contorno de alerta (se a borda não for a padrão) e selo com o kanji
+	 * (体 vida, 呪 energia, 気 estamina) à esquerda. Ruído fixo de {@link Ui#noise}: nada aleatório por quadro.
+	 */
+	private static void barFrame(GuiGraphics g, Font font, int kind, int x, int y, int w, int h, int border) {
+		if (!ClientConfig.anime()) {
+			frame(g, x, y, w, h, border);
+			return;
+		}
+		inkStroke(g, x, y, w, h, kind * 17 + 5);
+		slant(g, x, y, h, 0, h, 0, w, 0xFF1C161C, 0xFF0E0A0E);
+		if (border != Ui.BORDER_LIGHT) {
+			slant(g, x, y, h, 0, 1, 0, w, border, border);
+			slant(g, x, y, h, h - 1, h, 0, w, border, border);
+		}
+		int cx = x - 8;
+		int cy = y + h / 2;
+		Ui.diamond(g, cx, cy, 7, 0xFFF4F0E8);
+		Ui.diamond(g, cx, cy, 6, 0xFF0B0B10);
+		String k = KANJI[kind];
+		float kw = font.width(k) * 0.6f;
+		Ui.scaledText(g, font, k, cx - kw / 2f + 0.5f, cy - 2.5f, 0.6f, border != Ui.BORDER_LIGHT ? border : KANJI_COLORS[kind], false);
+	}
+
+	/** Pincelada de tinta preta com bordas irregulares (ruído fixo) e cauda afinando à direita. */
+	private static void inkStroke(GuiGraphics g, int x, int y, int w, int h, int seed) {
+		int lean0 = (h - 1) / 4;
+		for (int i = -4; i < w + 12; i += 2) {
+			int taper = i > w ? (i - w) / 2 + 1 : i < 0 ? (-i) / 2 : 0;
+			int t = y - 2 + (Ui.noise(i + seed) >> 1) + taper;
+			int b = y + h + 2 - (Ui.noise(i * 3 + seed + 7) >> 1) - taper;
+			if (b > t) {
+				g.fill(x + lean0 + i, t, x + lean0 + i + 2, b, INK);
+			}
+		}
+	}
+
+	/**
+	 * Carimbo hanko (estilo novo): quadrado vermelho levemente girado com o nível em branco, falhas de tinta
+	 * fixas e o Grau embaixo. Textos refeitos só quando nível ou Grau mudam.
+	 */
+	private void drawHanko(GuiGraphics g, Font font) {
+		int level = ClientSorcererState.level;
+		int grade = ClientSorcererState.grade;
+		if (level != cachedHankoLevel) {
+			cachedHankoLevel = level;
+			hankoLevel = Integer.toString(level);
+		}
+		if (grade != cachedHankoGrade) {
+			cachedHankoGrade = grade;
+			hankoGrade = Component.translatable("grade.sorcerers." + Grade.KEYS[Grade.clamp(grade)]);
+		}
+		int s = 24;
+		int half = s / 2;
+		g.pose().pushPose();
+		g.pose().translate(X + half, Y + half, 0f);
+		g.pose().mulPose(Axis.ZP.rotationDegrees(-6f));
+		g.fill(-half + 2, -half + 2, half + 2, half + 2, 0x90000000);
+		g.fill(-half, -half, half, half, 0xFFC8102E);
+		Ui.border(g, -half + 2, -half + 2, s - 4, s - 4, 0xFFF6D8D8);
+		// Falhas do carimbo (fixas) na moldura interna.
+		for (int i = 0; i < 6; i++) {
+			int n = Ui.noise(i * 5 + 3);
+			int fx = -half + 3 + i * 3 + (n & 1);
+			int fy = (n & 2) == 0 ? -half + 2 : half - 3;
+			g.fill(fx, fy, fx + 2, fy + 1, 0xFFC8102E);
+		}
+		float sc = hankoLevel.length() >= 3 ? 1.0f : 1.35f;
+		float tw = font.width(hankoLevel) * sc;
+		Ui.scaledText(g, font, hankoLevel, -tw / 2f + 0.5f, -3.5f * sc, sc, 0xFFFFFFFF, false);
+		g.pose().popPose();
+		Ui.scaledText(g, font, hankoGrade, X, Y + s + 4, 0.6f, 0xFFF4F0E8, true);
+	}
+
 	private static void drawBackdrop(GuiGraphics g, int blockH) {
 		int w = BAR_W + 64;
 		for (int r = -3; r < blockH + 2; r++) {

@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.sorcerersandcurses.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GuiHeartsMixin", "HumanoidModelMixin", "MinecraftGlowMixin", "CameraShakeMixin", "PlayerHandAuraMixin", "ItemInHandRendererMixin"],
+  "client": ["GuiHeartsMixin", "HumanoidModelMixin", "MinecraftGlowMixin", "CameraShakeMixin", "PlayerHandAuraMixin", "ItemInHandRendererMixin", "LevelRendererHitstopMixin", "GameRendererFovMixin", "CameraCinematicMixin"],
   "injectors": {
     "defaultRequire": 1
   }

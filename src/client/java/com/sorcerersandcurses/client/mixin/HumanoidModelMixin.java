@@ -44,6 +44,11 @@ public abstract class HumanoidModelMixin {
 		if (!(entity instanceof Player)) {
 			return;
 		}
+		// Fase 6B Etapa 3: com animação PAL tocando, a guarda vem do arquivo de animação (sem briga pelos braços).
+		if (entity instanceof net.minecraft.client.player.AbstractClientPlayer acp
+				&& com.sorcerersandcurses.client.SorcererAnimations.active(acp)) {
+			return;
+		}
 		float p = ClientSorcererState.guardProgress(entity.getId());
 		if (p <= 0f) {
 			return;

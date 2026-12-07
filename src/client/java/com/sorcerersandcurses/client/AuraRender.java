@@ -51,8 +51,50 @@ public final class AuraRender {
 
 	/** Cor ARGB da aura com pulso (render aditivo: a cor é a intensidade). */
 	public static int color(int flags, float ageInTicks, float strength) {
+		return mix(TONE_RGB[tone(flags)], ageInTicks, strength);
+	}
+
+	/** Cor por técnica inata, senão por clã (só cor RGB). */
+	private static final int[] FAMILY_RGB = {0xE8C547, 0x6CD6FF, 0x5A98FF, 0xD6324A, 0xD88A56, 0xC8263A, 0xE0B44A, 0x8BE2FF,
+			0xFFBE46, 0xFF6A28, 0x56C84C};
+	private static final int[] CLAN_RGB = {BLUE, 0xE8C547, 0x6CD6FF, 0x5A98FF, 0xD6324A};
+	/** Pulso de entrada do reforço: 450 ms. */
+	private static final float START_PULSE_MS = 450f;
+
+	/**
+	 * Fase 6B Etapa 3: roxo (Maldição) e vermelho (Grau 4) mantêm a prioridade; depois a cor da técnica inata,
+	 * depois a do clã. A força cai com a EA (faixa 0..4) e ganha um pulso forte logo ao ligar o reforço.
+	 */
+	public static int color(int entityId, int flags, float ageInTicks, float strength) {
+		int rgb = rgb(entityId, flags);
+		float energy = 0.45f + 0.55f * ClientSorcererState.auraTier(entityId) / 4f;
+		long start = ClientSorcererState.reinforceStart(entityId);
+		float burst = 0f;
+		if (start != Long.MIN_VALUE && !ClientConfig.reduceMotion) {
+			float t = (net.minecraft.Util.getMillis() - start) / START_PULSE_MS;
+			burst = t < 1f ? (1f - t) * 0.9f : 0f;
+		}
+		return mix(rgb, ageInTicks, strength * energy + burst);
+	}
+
+	/** Cor RGB da aura deste jogador (sem pulso): roxo/vermelho > técnica inata > clã > azul. */
+	public static int rgb(int entityId, int flags) {
+		int tone = tone(flags);
+		if (tone != TONE_BLUE) {
+			return TONE_RGB[tone];
+		}
+		int fam = ClientSorcererState.auraFamily(entityId);
+		int clan = ClientSorcererState.auraClan(entityId);
+		return fam >= 0 && fam < FAMILY_RGB.length ? FAMILY_RGB[fam] : clan > 0 && clan < CLAN_RGB.length ? CLAN_RGB[clan] : BLUE;
+	}
+
+	/** Cor RGB de uma família inata (-1 ou inválida = azul amaldiçoado). */
+	public static int familyRgb(int family) {
+		return family >= 0 && family < FAMILY_RGB.length ? FAMILY_RGB[family] : BLUE;
+	}
+
+	private static int mix(int rgb, float ageInTicks, float strength) {
 		float pulse = (0.75f + 0.25f * Mth.sin(ageInTicks * 0.25f)) * strength;
-		int rgb = TONE_RGB[tone(flags)];
 		int r = Math.min(255, Math.round(((rgb >> 16) & 0xFF) * pulse));
 		int g = Math.min(255, Math.round(((rgb >> 8) & 0xFF) * pulse));
 		int b = Math.min(255, Math.round((rgb & 0xFF) * pulse));

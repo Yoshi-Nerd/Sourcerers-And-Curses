@@ -3,6 +3,7 @@ package com.sorcerersandcurses.technique;
 import com.sorcerersandcurses.logic.EnergyLogic;
 import com.sorcerersandcurses.logic.InnateKits;
 import com.sorcerersandcurses.logic.Origins;
+import com.sorcerersandcurses.logic.LimitlessOrbLogic;
 import com.sorcerersandcurses.logic.SorcererData;
 import com.sorcerersandcurses.logic.TechniqueDamage;
 import com.sorcerersandcurses.logic.Techniques;
@@ -86,6 +87,7 @@ public final class InnateTechniques {
 		boolean prevPvp = lastCastPvpOrSparring;
 		lastCastPvpOrSparring = false;
 		TechIndicators.push(p, tech);
+		int prevVfx = com.sorcerersandcurses.player.Vfx.begin(family, ability);
 		int hits = 0;
 		boolean pvpHit = false;
 		try {
@@ -94,6 +96,7 @@ public final class InnateTechniques {
 		} finally {
 			lastCastPvpOrSparring = prevPvp;
 			TechIndicators.pop(prevCaster, prevTech);
+			com.sorcerersandcurses.player.Vfx.end(prevVfx);
 		}
 		if (hits > 0) {
 			PlayerTechniques.grantMastery(p, tech, Techniques.xpPerHit(tech), pvpHit);
@@ -456,7 +459,7 @@ public final class InnateTechniques {
 		p.displayClientMessage(Component.translatable("message.sorcerers.proj_frames", d.projFrames), true);
 	}
 
-	/** Ilimitado: Azul marca e Vermelho explode a marca; Azul Máximo é vórtice; Roxo avisa antes de cair. */
+	/** Ilimitado: Azul, Vermelho e Roxo são entidades físicas (Blue/Red/HollowPurpleEntity); Azul Máximo é vórtice. */
 	private static int limitless(ServerPlayer p, SorcererData d, ServerLevel level, int tech, int ability, float dmg, float pulse,
 			float range, long now) {
 		switch (ability) {
@@ -481,38 +484,21 @@ public final class InnateTechniques {
 				return 0;
 			}
 			case 5 -> {
-				Vec3 at = aimPoint(p, 18 * range);
-				Zones.add(Zones.PURPLE, p, at.x, at.y, at.z, 5.5f, dmg * InnateKits.TELEGRAPH_MULT, now + InnateKits.PURPLE_DELAY, false);
-				PlayerTechniques.fx(level, FxPayload.WARN_PURPLE, at.x, at.y, at.z);
+				// Vazio Roxo físico: carga à frente do conjurador e depois voo abrindo túnel (HollowPurpleEntity).
+				HollowPurpleEntity.charge(level, p, dmg);
+				return 0;
+			}
+			case 3 -> {
+				// Vermelho físico: carga presa à mão e depois disparo com repulsão (RedOrbEntity).
+				RedOrbEntity.charge(level, p, dmg);
 				return 0;
 			}
 			default -> {
+				// Azul físico: surge na mira, puxa num raio de 10, esmaga no núcleo e implode (BlueOrbEntity).
+				Vec3 at = aimPoint(p, LimitlessOrbLogic.BLUE_RANGE * range);
+				return BlueOrbEntity.spawn(level, p, new Vec3(at.x, at.y + 1.0, at.z), dmg);
 			}
 		}
-		Vec3 at = aimPoint(p, 16 * range);
-		List<LivingEntity> list = hostilesAround(SCRATCH, p, at.x, at.y + 0.5, at.z, 4.0);
-		int hits = 0;
-		for (int i = 0; i < list.size(); i++) {
-			LivingEntity e = list.get(i);
-			if (ability == 0) {
-				hits += hurt(p, d, e, dmg, true);
-				Vec3 pull = at.subtract(e.position()).normalize().scale(0.65);
-				e.push(pull.x, 0.2, pull.z);
-				e.hurtMarked = true;
-				if (e.isAlive()) {
-					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
-					addMark(p, Marks.LINK, e, now + InnateKits.BLUE_MARK_TICKS, Long.MAX_VALUE, 1, 1, 0f, tech);
-				}
-			} else {
-				float mult = consumeMark(Marks.LINK, e, p) > 0 ? InnateKits.RED_ON_BLUE_MULT : 1f;
-				hits += hurt(p, d, e, dmg * mult, true);
-				Vec3 push = e.position().subtract(p.position()).normalize().scale(1.1);
-				e.push(push.x, 0.35, push.z);
-				e.hurtMarked = true;
-			}
-		}
-		PlayerTechniques.fx(level, ability == 3 ? FxPayload.IMPACT : FxPayload.PULSE_HIT, at.x, at.y + 0.5, at.z);
-		return hits;
 	}
 
 	/** Manipulação de Sangue: vida como recurso, sangue comprimido (×1,35) e Sangramento que perde 1 acúmulo por segundo. */
@@ -952,6 +938,11 @@ public final class InnateTechniques {
 		p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.8f);
 		p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
 		p.removeEffect(MobEffects.BLINDNESS);
+	}
+
+	/** Marca do Azul (LINK) para o Vermelho consumir: usada pelas entidades físicas do Ilimitado. */
+	static void markLink(ServerPlayer owner, LivingEntity target, long now, int tech) {
+		addMark(owner, Marks.LINK, target, now + InnateKits.BLUE_MARK_TICKS, Long.MAX_VALUE, 1, 1, 0f, tech);
 	}
 
 	/** Remove a marca e devolve os acúmulos (0 se não havia). */

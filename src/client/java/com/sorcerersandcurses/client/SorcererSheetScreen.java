@@ -174,6 +174,16 @@ public final class SorcererSheetScreen extends SorcererTabs {
 					Component.literal("+"), ATTR_COLORS[i], () -> spend(attr)));
 		}
 
+		// Fase 6B: Clãs e Opções na coluna esquerda (fora do cabeçalho, que já tem título, chips e nome).
+		addRenderableWidget(new FlatButton(left + 8, top + H - 34, 36, 14,
+				Component.translatable("screen.sorcerers.clans.open"), 0xFFE8C547,
+				() -> minecraft.setScreen(new ClanScreen(this))));
+		addRenderableWidget(new FlatButton(left + 46, top + H - 34, 36, 14,
+				Component.translatable("screen.sorcerers.codex.open"), 0xFFC8102E,
+				() -> minecraft.setScreen(new CodexScreen(this))));
+		addRenderableWidget(new FlatButton(left + 84, top + H - 34, 36, 14,
+				Component.translatable("screen.sorcerers.settings.open"), 0xFF9A93A8,
+				() -> minecraft.setScreen(new ClientSettingsScreen(this))));
 		builtVersion = -1;
 		refresh();
 	}

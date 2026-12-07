@@ -46,6 +46,49 @@ public final class SorcererEntities {
 					.clientTrackingRange(8)
 					.build("training_dummy"));
 
+	/** Efeito visual GeckoLib genérico (projéteis/props das técnicas), não salvo no mundo. */
+	public static final EntityType<GeoFxEntity> GEO_FX = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("geo_fx"),
+			EntityType.Builder.<GeoFxEntity>of(GeoFxEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.noSave()
+					.clientTrackingRange(8)
+					.updateInterval(1)
+					.build("geo_fx"));
+
+	/** Azul (Ilimitado): esfera parada que puxa, esmaga e implode; não salva no mundo. */
+	public static final EntityType<BlueOrbEntity> BLUE_ORB = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("blue_orb"),
+			EntityType.Builder.<BlueOrbEntity>of(BlueOrbEntity::new, MobCategory.MISC)
+					.sized(1.5f, 1.5f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(8)
+					.updateInterval(1)
+					.build("blue_orb"));
+
+	/** Vermelho (Ilimitado): carga na mão, disparo e repulsão; não salvo no mundo. */
+	public static final EntityType<RedOrbEntity> RED_ORB = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("red_orb"),
+			EntityType.Builder.<RedOrbEntity>of(RedOrbEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(8)
+					.updateInterval(1)
+					.build("red_orb"));
+
+	/** Vazio Roxo (Ilimitado): carga + voo físico abrindo túnel (hitbox 5×5×5), não salvo no mundo. */
+	public static final EntityType<HollowPurpleEntity> HOLLOW_PURPLE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			SorcerersMod.id("hollow_purple"),
+			EntityType.Builder.<HollowPurpleEntity>of(HollowPurpleEntity::new, MobCategory.MISC)
+					.sized(5.0f, 5.0f)
+					.noSave()
+					.fireImmune()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build("hollow_purple"));
+
 	/** NPC de missão (Fase 4): mentor, diretor. Salvo no mundo. */
 	public static final EntityType<com.sorcerersandcurses.quest.QuestNpcEntity> QUEST_NPC = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE, SorcerersMod.id("quest_npc"),

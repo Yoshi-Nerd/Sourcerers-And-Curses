@@ -32,11 +32,24 @@ public final class AuraLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
 	public void render(PoseStack poseStack, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing,
 			float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
 		int flags = ClientSorcererState.entityFlags(player.getId());
-		if ((flags & EntityFlagsPayload.REINFORCE) == 0 || player.isInvisible()) {
+		// EA zerada: sem casca, só a fumaça do VfxRenderer.
+		if ((flags & EntityFlagsPayload.REINFORCE) == 0 || player.isInvisible() || ClientSorcererState.auraTier(player.getId()) == 0) {
 			return;
 		}
 		getParentModel().copyPropertiesTo(shell);
 		VertexConsumer vc = buffers.getBuffer(AuraRender.swirl(ageInTicks));
-		shell.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(flags, ageInTicks, 1f));
+		// Aura que reage ao dano: pisca mais forte e incha um instante quando o jogador leva golpe.
+		float hurt = player.hurtTime > 0 && !ClientConfig.reduceMotion ? (player.hurtTime - partialTick) / Math.max(1, player.hurtDuration) : 0f;
+		if (hurt > 0f) {
+			float k = com.sorcerersandcurses.logic.Easing.outBack(com.sorcerersandcurses.logic.Easing.clamp01(hurt));
+			float grow = 1f + 0.07f * k;
+			poseStack.pushPose();
+			poseStack.scale(grow, 1f + 0.03f * k, grow);
+			shell.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY,
+					AuraRender.color(player.getId(), flags, ageInTicks, 1f + 1.2f * hurt * hurt));
+			poseStack.popPose();
+			return;
+		}
+		shell.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, AuraRender.color(player.getId(), flags, ageInTicks, 1f));
 	}
 }

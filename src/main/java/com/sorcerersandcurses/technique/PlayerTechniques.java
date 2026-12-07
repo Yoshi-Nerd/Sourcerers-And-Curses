@@ -109,6 +109,15 @@ public final class PlayerTechniques {
 			}
 		}
 		startCooldown(d, tech, now);
+		// Fase 6B Etapa 3: animação de corpo + VFX em camadas no tick do impacto da animação.
+		boolean innateCast = Techniques.isInnate(tech);
+		int family = innateCast ? Techniques.family(tech) : -1;
+		byte anim = tech == Techniques.DIVERGENT_FIST ? com.sorcerersandcurses.logic.AnimTiming.CHARGE
+				: innateCast ? com.sorcerersandcurses.logic.AnimTiming.sealFor(family) : com.sorcerersandcurses.logic.AnimTiming.CAST;
+		com.sorcerersandcurses.player.PlayerAnims.play(player, d, anim, now);
+		com.sorcerersandcurses.player.Vfx.atHands(player, innateCast ? com.sorcerersandcurses.net.VfxPayload.SEAL
+				: com.sorcerersandcurses.net.VfxPayload.CAST, family,
+				tech == Techniques.DIVERGENT_FIST ? 2 : com.sorcerersandcurses.logic.AnimTiming.IMPACT[anim], 1f);
 		com.sorcerersandcurses.quest.QuestEvents.event(player, com.sorcerersandcurses.logic.Quests.TECHNIQUE, tech);
 		com.sorcerersandcurses.quest.QuestEvents.onMentorTechnique(player, d);
 	}
@@ -162,6 +171,8 @@ public final class PlayerTechniques {
 		}
 		startCooldown(d, Techniques.DODGE, now);
 		fx((ServerLevel) player.level(), FxPayload.DODGE, player.getX(), player.getY() + 0.1, player.getZ());
+		com.sorcerersandcurses.player.PlayerAnims.play(player, d, com.sorcerersandcurses.logic.AnimTiming.DODGE, now);
+		com.sorcerersandcurses.player.Vfx.onBody(player, com.sorcerersandcurses.net.VfxPayload.DODGE, d.innate, 0, 1f);
 		OriginRules.onDodge(player, d, now);
 	}
 
@@ -252,6 +263,7 @@ public final class PlayerTechniques {
 			}
 		}
 		fx((ServerLevel) target.level(), FxPayload.DIVERGENT, target.getX(), target.getY(0.6), target.getZ());
+		com.sorcerersandcurses.player.Vfx.onTarget(player, target, com.sorcerersandcurses.net.VfxPayload.DIVERGENT, -1, 1f);
 	}
 
 	/**
@@ -342,10 +354,14 @@ public final class PlayerTechniques {
 				}
 			}
 			fx(player.serverLevel(), FxPayload.COMBO_FINISH, target.getX(), target.getY(0.6), target.getZ());
+			d.comboFxTick = now;
+			com.sorcerersandcurses.player.Vfx.onTarget(player, target, com.sorcerersandcurses.net.VfxPayload.COMBO_FINISH, -1, 1f);
 			if (target instanceof Enemy) {
 				com.sorcerersandcurses.quest.QuestEvents.onMentorCombo(player, d);
 			}
 		}
+		com.sorcerersandcurses.player.PlayerAnims.play(player, d,
+				com.sorcerersandcurses.logic.AnimTiming.comboHit(Math.max(0, d.comboLen - 1), d.resolvingHeavy, fired >= 0), now);
 		ServerPlayNetworking.send(player, new ComboPayload((byte) d.comboSeq, (byte) d.comboLen, (byte) fired,
 				(short) Math.min(Short.MAX_VALUE, d.comboHits)));
 	}
@@ -365,6 +381,7 @@ public final class PlayerTechniques {
 			return;
 		}
 		d.heavyDueTick = now + Techniques.HEAVY_WINDUP;
+		com.sorcerersandcurses.player.PlayerAnims.play(player, d, com.sorcerersandcurses.net.AnimPayload.CHARGE, now);
 		PlayerSorcerer.setHeavySlow(player, true);
 		if (d.concentrating) {
 			PlayerSorcerer.setConcentrating(player, d, false);
@@ -578,5 +595,6 @@ public final class PlayerTechniques {
 			}
 			ServerPlayNetworking.send(p, payload);
 		}
+		com.sorcerersandcurses.player.Vfx.onFx(level, kind, x, y, z);
 	}
 }

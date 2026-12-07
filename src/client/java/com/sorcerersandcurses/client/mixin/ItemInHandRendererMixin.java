@@ -140,6 +140,6 @@ public abstract class ItemInHandRendererMixin {
 		}
 		float age = entity.tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
 		original.call(self, entity, stack, ctx, leftHand, pose,
-				AuraRender.itemBuffers(buffers, age, AuraRender.color(flags, age, 0.85f)), light);
+				AuraRender.itemBuffers(buffers, age, AuraRender.color(entity.getId(), flags, age, 0.85f)), light);
 	}
 }
