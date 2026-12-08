@@ -45,7 +45,7 @@ public final class FinalPhaseGameTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "final_difficulty_a")
 	public void difficultyPermadeathResetsOnlyTheDeadCharacter(GameTestHelper helper) {
 		net.minecraft.server.level.ServerLevel level = helper.getLevel();
 		com.sorcerersandcurses.world.WorldSitesData data = com.sorcerersandcurses.world.WorldSitesData.get(level.getServer().overworld());
@@ -152,5 +152,59 @@ public final class FinalPhaseGameTests implements FabricGameTest {
 	private static boolean done(ServerPlayer p, net.minecraft.resources.ResourceLocation id) {
 		net.minecraft.advancements.AdvancementHolder h = p.server.getAdvancements().get(id);
 		return h != null && p.getAdvancements().getOrStartProgress(h).isDone();
+	}
+
+	/** Fluxo real: morte em O Mais Honrado → respawn do PlayerList → nova origem/dificuldade → Talismã. */
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "final_difficulty_b")
+	public void permadeathRespawnStartsAFreshRunAndStaysReset(GameTestHelper helper) {
+		net.minecraft.server.level.ServerLevel level = helper.getLevel();
+		net.minecraft.server.MinecraftServer server = level.getServer();
+		com.sorcerersandcurses.world.WorldSitesData data = com.sorcerersandcurses.world.WorldSitesData.get(server.overworld());
+		com.sorcerersandcurses.world.WorldSitesData saved = data.copy();
+		try {
+			ServerPlayer p = helper.makeMockServerPlayerInLevel();
+			SorcererData d = SorcererAttachments.get(p);
+			check(com.sorcerersandcurses.logic.Origins.createOrigin(d, com.sorcerersandcurses.logic.Origins.HUMAN, com.sorcerersandcurses.logic.Origins.CLAN_NONE, 0.1f, 0.1f),
+					"origem inicial");
+			com.sorcerersandcurses.player.DifficultyRules.set(server, com.sorcerersandcurses.logic.Difficulty.HONORED);
+			d.level = 15;
+			d.yen = 9000;
+			d.questsDone = 0b111L;
+			d.quest = com.sorcerersandcurses.logic.Quests.CH1_BUILDING;
+			d.setFlag(com.sorcerersandcurses.logic.StoryFlags.CE_UNLOCKED, true);
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			p.die(level.damageSources().generic());
+			ServerPlayer np = server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+			SorcererData nd = SorcererAttachments.get(np);
+			// Causa-raiz: o Fabric transfere o attachment num AFTER_RESPAWN de ordem variável; o reset tem que cair
+			// no objeto que fica com o jogador novo, não numa cópia temporária.
+			check(nd == d, "jogador novo usa o mesmo objeto da ficha");
+			check(nd.level == 1 && nd.yen == 0 && nd.questsDone == 0L, "ficha zerada no jogador novo (level " + nd.level + ")");
+			check(!nd.hasFlag(com.sorcerersandcurses.logic.StoryFlags.ORIGIN_CHOSEN), "origem liberada");
+			check(nd.canChooseDifficulty, "dificuldade liberada");
+			// Escolhe outra dificuldade e origem pelo mesmo caminho do pacote C2S.
+			com.sorcerersandcurses.player.OriginRules.handleAction(np, nd, com.sorcerersandcurses.net.ActionPayload.SET_DIFFICULTY,
+					com.sorcerersandcurses.logic.Difficulty.VETERAN, 0);
+			check(data.difficulty == com.sorcerersandcurses.logic.Difficulty.VETERAN, "trocou para Veterano");
+			com.sorcerersandcurses.player.OriginRules.handleAction(np, nd, com.sorcerersandcurses.net.ActionPayload.CREATE_ORIGIN,
+					com.sorcerersandcurses.logic.Origins.HUMAN, com.sorcerersandcurses.logic.Origins.CLAN_NONE);
+			check(nd.hasFlag(com.sorcerersandcurses.logic.StoryFlags.ORIGIN_CHOSEN), "nova origem criada");
+			check(nd.questsDone == 0L, "nenhuma missão concluída na ficha nova");
+			com.sorcerersandcurses.quest.QuestEvents.periodic(np, nd);
+			check(nd.quest == com.sorcerersandcurses.logic.Quests.CH1_AWAKENING,
+					"história recomeça na primeira missão (missão " + nd.quest + ")");
+			// Talismã numa ficha nova: só soma tempo.
+			np.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+					new net.minecraft.world.item.ItemStack(com.sorcerersandcurses.item.SorcererItems.FORTUNE_TALISMAN));
+			np.getMainHandItem().use(level, np, net.minecraft.world.InteractionHand.MAIN_HAND);
+			SorcererData after = SorcererAttachments.get(np);
+			check(after == nd && after.level == 1 && after.yen == 0 && after.questsDone == 0L, "Talismã não restaura a ficha antiga");
+			check(after.xpBoostTicks == com.sorcerersandcurses.logic.FortuneLogic.BOOST_TICKS, "Talismã somou o tempo");
+		} finally {
+			data.copyFrom(saved);
+			com.sorcerersandcurses.player.DifficultyRules.onServerStarted(server);
+			com.sorcerersandcurses.player.DifficultyRules.applyAll(server);
+		}
+		helper.succeed();
 	}
 }

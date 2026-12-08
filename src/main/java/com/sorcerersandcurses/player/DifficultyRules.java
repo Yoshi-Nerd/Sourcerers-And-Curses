@@ -132,7 +132,8 @@ public final class DifficultyRules {
 	 * @return true se o Permadeath foi aplicado
 	 */
 	public static boolean onRespawnAfterDeath(ServerPlayer p) {
-		if (!Difficulty.permadeath(current)) {
+		// Lê a dificuldade salva do mundo (fonte da verdade), não só o cache estático.
+		if (!Difficulty.permadeath(WorldSitesData.get(p.server.overworld()).difficulty)) {
 			return false;
 		}
 		SorcererData d = SorcererAttachments.get(p);

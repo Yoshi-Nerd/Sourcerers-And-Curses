@@ -214,15 +214,13 @@ public final class ServerEvents {
 			com.sorcerersandcurses.world.WorldSites.onPlayerJoin(handler.player);
 			com.sorcerersandcurses.quest.CurtainEvents.syncTo(handler.player);
 		});
-		// Morte e volta do End: a ficha inteira passa para o novo jogador (além do copyOnDeath do attachment),
-		// para nunca nascer de novo com a ficha zerada.
+		// Morte e volta do End: o novo jogador recebe o MESMO objeto da ficha já aqui. O Fabric só transfere os
+		// attachments copyOnDeath num ouvinte de AFTER_RESPAWN, cuja ordem relativa ao nosso varia: sem isto, o
+		// Permadeath zerava uma cópia temporária (o cliente via a ficha nova) e o Fabric devolvia a ficha antiga.
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
 			SorcererData old = oldPlayer.getAttached(SorcererAttachments.SORCERER_DATA);
 			if (old != null) {
-				SorcererData now = SorcererAttachments.get(newPlayer);
-				if (now != old) {
-					now.copyPersistentFrom(old);
-				}
+				newPlayer.setAttached(SorcererAttachments.SORCERER_DATA, old);
 			}
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
