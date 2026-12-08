@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:mahito_defeated",
+  "display": {
+    "icon": {
+      "id": "minecraft:flowering_azalea"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.hanami_defeated.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.hanami_defeated.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

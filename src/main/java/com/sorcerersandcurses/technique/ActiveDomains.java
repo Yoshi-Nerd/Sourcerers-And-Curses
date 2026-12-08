@@ -181,6 +181,17 @@ public final class ActiveDomains {
 	}
 
 	/** Registra o domínio e resolve Choque contra quaisquer domínios sobrepostos na mesma dimensão. */
+	/** Concede uma conquista ao dono jogador do domínio, se houver. */
+	private static void grantOwner(Entry e, net.minecraft.resources.ResourceLocation id) {
+		if (e.ownerUuid == null || e.level == null) {
+			return;
+		}
+		ServerPlayer owner = e.level.getServer().getPlayerList().getPlayer(e.ownerUuid);
+		if (owner != null) {
+			com.sorcerersandcurses.player.SorcererAdvancements.grant(owner, id);
+		}
+	}
+
 	private static boolean registerAndResolveClashes(Entry added, long now) {
 		if (DOMAINS.size() >= MAX_ACTIVE) {
 			DOMAINS.remove(0);
@@ -198,11 +209,13 @@ public final class ActiveDomains {
 			}
 			int res = DomainLogic.resolveClash(added.refinement, other.refinement);
 			if (res == DomainLogic.CLASH_WIN) {
+				grantOwner(added, com.sorcerersandcurses.player.SorcererAdvancements.DOMAIN_CLASH_WIN);
 				shatter(other, now);
 				DOMAINS.remove(i);
 				broadcastDomainMessage(added.level, added.x, added.z, added.radius + 16,
 						Component.translatable("message.sorcerers.domain_clash_win"));
 			} else if (res == DomainLogic.CLASH_LOSE) {
+				grantOwner(other, com.sorcerersandcurses.player.SorcererAdvancements.DOMAIN_CLASH_WIN);
 				shatter(added, now);
 				broadcastDomainMessage(added.level, added.x, added.z, added.radius + 16,
 						Component.translatable("message.sorcerers.domain_clash_lose"));

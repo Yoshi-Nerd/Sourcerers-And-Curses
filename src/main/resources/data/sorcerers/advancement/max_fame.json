@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:totem_of_undying"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.max_fame.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.max_fame.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

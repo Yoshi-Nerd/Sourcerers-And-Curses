@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:chapter1_done",
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_rose"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.mahito_defeated.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.mahito_defeated.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

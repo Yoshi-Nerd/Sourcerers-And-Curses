@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.masters_done.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.masters_done.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

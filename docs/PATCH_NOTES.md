@@ -426,3 +426,15 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 - Skins: as 20 skins de NPC revisadas (gola alta do Toge cobrindo a boca, coldre da Mai).
 - Teste novo: todas as 66 técnicas inatas conjuradas duas vezes pela tecla em Survival (`everyInnateAbilityCastsTwiceThroughTheKey`).
 - Pendente: causa do crash da Convergência no cliente (aguardando o crash report).
+
+
+## Fase Final: Etapa 1
+
+Branch `fase-final-etapa1`, um commit por lote. NBT `FORMAT_VERSION` 21, rede `PROTOCOL_VERSION` 32, `WorldSitesData.FORMAT_VERSION` 6.
+
+- **Lote A (HUD e sons):** a Esquiva não mostra mais o nome da técnica; o som de desafio fica só nas missões que promovem (o resto usa um som leve); o título de região tem recarga de 30 s por região, folga de 3 blocos ao sair da Escola e, em combate, só a linha da action bar; elementos da mira alinhados ao centro vanilla e empilhados (`HudAnchor`).
+- **Lote B (XP e Quadro):** `Progression.grantXp` aplica dificuldade e Talismã em todo ganho de XP; o Quadro troca as ofertas disponíveis quando o grau do jogador muda.
+- **Lote C (dificuldade):** 4 dificuldades globais (Calouro, Feiticeiro, Veterano, O Mais Honrado) escolhidas na criação, com multiplicadores de XP, Ienes, Fama, vida e dano inimigos e itens; Permadeath no O Mais Honrado (o personagem recomeça e pode escolher de novo); Talismã da Fortuna (10 min de XP ×2 por uso, acumula); tempo de campanha na Ficha; `/sc difficulty`.
+- **Lote D (números):** nível recomendado "Nv. rec. N" (verde/amarelo/vermelho) no Diário, nas Secundárias, no Quadro e no HUD, calculado por `logic/RecommendedLevel`; Portador de Dedo mais justo (150 HP, 7 de dano, aviso mais longo) e `ch1_q04` com 4 maldições; Mahito com 380 HP e Domínio mais curto e fraco; ginásio e Hanami ajustados pela fórmula; Proporção, Boogie Woogie e Projeção escalam com FOR/AGI (sem Controle); XP das side-quests ×1,75.
+- **Lote E (mundo):** 40% mais hostis naturais e um passe extra que traz Espíritos Amaldiçoados quando há poucos inimigos por perto; 13 conquistas novas, concedidas também em saves antigos.
+- Testes: `FinalPhaseLogicTest`, `RecommendedLevelTest` e `FinalPhaseGameTests` (título com recarga, refresh do Quadro, Permadeath, teto de spawn e conquistas retroativas).

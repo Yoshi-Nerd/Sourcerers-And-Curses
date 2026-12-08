@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:chapter3_done",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_sword"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.honored_story.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.honored_story.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

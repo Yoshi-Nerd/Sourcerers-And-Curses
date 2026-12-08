@@ -1110,3 +1110,14 @@ Nível recomendado = menor L com **TTD ≥ 1,5 × TTK**. Tabela calculada uma ve
 | Punho Divergente | + CTL × 0,015 | **+ FOR × 0,015** (`FIST_PER_FOR`) |
 | Refinamento do Domínio (famílias físicas) | CTL / 25 | atributo de escala / 25 |
 | XP das side-quests (`MentorQuests.REWARD_XP`) | — | **×1,75**, arredondado a 5 (Nezumi 1 = 795 para o caminho renegado pagar igual ao heroico) |
+
+### Lote E: spawn e conquistas
+| Item | Valor |
+|---|---|
+| Teto natural de hostis (`MonsterCapMixin`, `SpawnBoost.MONSTER_CAP_MULT`) | ×1,4 (MONSTER 70 → 98 por chunk); outras categorias intactas |
+| Passe extra (`world/ExtraSpawns`) | a cada 200 ticks por jogador, só no Overworld, fora da Escola, sem Pacífico e com `doMobSpawning` |
+| Gatilho | menos de 5 hostis num raio de 40 blocos (contagem para no 5º, lista reaproveitada) |
+| Ponto | 24–40 blocos do jogador, 4 tentativas, só em chunk já carregado, luz de bloco dentro do limite vanilla |
+| O que nasce | 50% Espírito Amaldiçoado comum (grau sorteado por `MobGradeEvents`), 50% hostil do bioma com as regras vanilla |
+
+- 13 conquistas novas (total 24): Capítulos 2 e 3, Mahito, Hanami, primeiro Domínio, Choque vencido, primeiro Kokusen, primeiro Voto, primeira cura com Técnica Reversa, primeira Cortina, os 3 Mestres, Fama Lendária e história no O Mais Honrado. As de estado são concedidas também de forma retroativa ao entrar (`SorcererAdvancements.syncState`).

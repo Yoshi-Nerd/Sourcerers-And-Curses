@@ -132,4 +132,25 @@ public final class FinalPhaseGameTests implements FabricGameTest {
 		check(hasGrade, "ao menos 1 oferta no grau novo");
 		helper.succeed();
 	}
+
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void monsterCapIsRaisedAndProgressAdvancementsSync(GameTestHelper helper) {
+		check(net.minecraft.world.entity.MobCategory.MONSTER.getMaxInstancesPerChunk()
+				== com.sorcerersandcurses.logic.SpawnBoost.monsterCap(70), "teto de MONSTER x1,4 (mixin)");
+		check(net.minecraft.world.entity.MobCategory.CREATURE.getMaxInstancesPerChunk() == 10, "outras categorias intactas");
+		ServerPlayer p = helper.makeMockServerPlayerInLevel();
+		SorcererData d = SorcererAttachments.get(p);
+		d.questsDone |= 1L << com.sorcerersandcurses.logic.Quests.CH2_Q10;
+		d.fame = com.sorcerersandcurses.logic.Fame.THRESHOLDS[com.sorcerersandcurses.logic.Fame.RANK_COUNT - 1];
+		com.sorcerersandcurses.player.SorcererAdvancements.syncProgress(p, d);
+		check(done(p, com.sorcerersandcurses.player.SorcererAdvancements.MAHITO_DEFEATED), "Mahito retroativo");
+		check(done(p, com.sorcerersandcurses.player.SorcererAdvancements.MAX_FAME), "Fama máxima");
+		check(!done(p, com.sorcerersandcurses.player.SorcererAdvancements.HANAMI_DEFEATED), "Hanami ainda não");
+		helper.succeed();
+	}
+
+	private static boolean done(ServerPlayer p, net.minecraft.resources.ResourceLocation id) {
+		net.minecraft.advancements.AdvancementHolder h = p.server.getAdvancements().get(id);
+		return h != null && p.getAdvancements().getOrStartProgress(h).isDone();
+	}
 }

@@ -181,6 +181,8 @@ public final class CurtainEvents {
 					PlayerSorcerer.flush(sp, d, PlayerSorcerer.now(sp));
 					ServerPlayNetworking.send(sp, banner);
 					sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
+					com.sorcerersandcurses.player.SorcererAdvancements.grant(sp, com.sorcerersandcurses.player.SorcererAdvancements.FIRST_CURTAIN);
+					com.sorcerersandcurses.player.SorcererAdvancements.syncProgress(sp, d);
 					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", Progression.scaledXp(d, xp), tp, d.scaledYen(yen), Fame.scaled(d, fame)));
 				}
 			}

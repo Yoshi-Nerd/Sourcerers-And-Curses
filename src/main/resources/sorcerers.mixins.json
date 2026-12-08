@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.sorcerersandcurses.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LivingHurtMixin", "PlayerDamageMixin", "MobAccessor", "MobSpawnerTagMixin", "PlayerSwapMixin", "CurseFoodMixin", "CurseEffectMixin", "MultiNoiseBiomeSourceMixin", "InstituteExplosionMixin", "HostileSunImmunityMixin", "HostileDaySpawnMixin", "ServerPlayerAccessor"],
+  "mixins": ["LivingHurtMixin", "PlayerDamageMixin", "MobAccessor", "MobSpawnerTagMixin", "PlayerSwapMixin", "CurseFoodMixin", "CurseEffectMixin", "MultiNoiseBiomeSourceMixin", "InstituteExplosionMixin", "HostileSunImmunityMixin", "HostileDaySpawnMixin", "ServerPlayerAccessor", "MonsterCapMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:first_domain",
+  "display": {
+    "icon": {
+      "id": "minecraft:end_crystal"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.domain_clash_win.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.domain_clash_win.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

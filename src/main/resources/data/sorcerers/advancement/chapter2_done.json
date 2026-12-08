@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:chapter1_done",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.chapter2_done.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.chapter2_done.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

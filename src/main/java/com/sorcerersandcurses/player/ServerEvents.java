@@ -248,6 +248,8 @@ public final class ServerEvents {
 				continue;
 			}
 			PlayerSorcerer.update(player, SorcererAttachments.get(player), now);
+			// Passe extra de spawn: 1 a cada 200 ticks por jogador (múltiplo de 5, mesmo deslocamento).
+			com.sorcerersandcurses.world.ExtraSpawns.tick(player, now);
 		}
 		DelayedHits.tick(now);
 		HeavyAttacks.tick(now);

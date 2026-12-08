@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:written_book"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.first_vow.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.first_vow.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

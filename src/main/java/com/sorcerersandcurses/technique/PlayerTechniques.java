@@ -520,6 +520,11 @@ public final class PlayerTechniques {
 	/** Acerto útil de uma técnica: soma maestria e avisa quando sobe de nível. */
 	public static void grantMastery(ServerPlayer player, int tech, int xp) {
 		SorcererData d = SorcererAttachments.get(player);
+		if (tech == Techniques.REVERSE_TECHNIQUE) {
+			com.sorcerersandcurses.player.SorcererAdvancements.grant(player, com.sorcerersandcurses.player.SorcererAdvancements.FIRST_RCT_HEAL);
+		} else if (tech == Techniques.DOMAIN_EXPANSION) {
+			com.sorcerersandcurses.player.SorcererAdvancements.grant(player, com.sorcerersandcurses.player.SorcererAdvancements.FIRST_DOMAIN);
+		}
 		int scaled = Math.max(1, Math.round(xp * com.sorcerersandcurses.logic.Karma.xpMult(d)));
 		int newLevel = Techniques.addMasteryXp(d, tech, scaled);
 		if (newLevel == 0) {

@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:black_stained_glass"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.first_curtain.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.first_curtain.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

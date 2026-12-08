@@ -1,14 +1,22 @@
 # Estado Atual do Projeto (Checkpoint de Continuidade)
 
-> Última atualização: 08/12/2026 — **Fase 6B: roteiro de teste aplicado** (correções, balanceamento, 46 sons, 24 modelos GeckoLib com glowmask, 20 skins). JUnit verde · **97/97 GameTests** · build OK. Sem commit. Pendente: crash da Convergência no cliente (aguardando crash report do Yoshi). Próximo: última fase antes da 1.0, guiada pelo Yoshi.
+> Última atualização: 08/12/2026 — **Fase Final, Etapa 1 (Lotes A–E)** na branch `fase-final-etapa1`, um commit por lote sobre o checkpoint `bd7f940`. JUnit verde · **101/101 GameTests** · build OK. Próximo: teste manual do Yoshi e integração na `main`.
 
 ## Versões e Contagens Atuais
 - **Stack:** Minecraft 1.21.1 · Fabric Loom · Mojang mappings · Java 21 · Mod ID `sorcerers`
-- **NBT (`SorcererDataNbt`):** `FORMAT_VERSION = 20` (migra saves antigos automaticamente para as 11 famílias canônicas, 4 clãs canônicos e 2 origens de Receptáculo; inclui `activeBar`, `techniqueTreeMask`, `techTreeMasks[11]` por família, 8 slots `slots[8]`, Ienes `¥`, 36 side-quests + `trackedSide`, `CHAPTER_2_COMPLETED`, `CHAPTER_3_COMPLETED`, 37 missões de história e `dialogChoices`)
-- **Rede (`ModNetworking`):** `PROTOCOL_VERSION = 30` (payloads sem `String`; `TechniquePayload` com 8 slots, `activeBar`, `techniqueTreeMask` e `masteryXp[80]`; `ActionPayload` com `SWITCH_BAR`, `UNLOCK_TECH_NODE` e `RESPEC_TECH_TREE`)
+- **NBT (`SorcererDataNbt`):** `FORMAT_VERSION = 21` (`xpBoost` e `campaignTicks`; migra saves antigos automaticamente para as 11 famílias canônicas, 4 clãs canônicos e 2 origens de Receptáculo; inclui `activeBar`, `techniqueTreeMask`, `techTreeMasks[11]` por família, 8 slots `slots[8]`, Ienes `¥`, 36 side-quests + `trackedSide`, `CHAPTER_2_COMPLETED`, `CHAPTER_3_COMPLETED`, 37 missões de história e `dialogChoices`)
+- **Rede (`ModNetworking`):** `PROTOCOL_VERSION = 32` (`SheetPayload` com dificuldade, Talismã e tempo de campanha; `ActionPayload.SET_DIFFICULTY`; payloads sem `String`; `TechniquePayload` com 8 slots, `activeBar`, `techniqueTreeMask` e `masteryXp[80]`; `ActionPayload` com `SWITCH_BAR`, `UNLOCK_TECH_NODE` e `RESPEC_TECH_TREE`)
 - **Técnicas (`Techniques`):** `COUNT = 80` (`4` fundamentos + `11 × 6 = 66` ativas inatas + `3` de topo + `7` ativas de árvore)
-- **SavedData (`WorldSitesData`):** `FORMAT_VERSION = 5` (Escola Jujutsu `instituteLayoutVersion = 2` com Pista de Corrida a Leste + Bioma Cidade `sorcerers:cursed_city` + 17 NPCs fixos na Escola/Pista + 7 no posto da Cidade)
-- **Git:** alterações acumuladas ainda **não commitadas** no working tree (não fazer commit/PR sem o usuário pedir).
+- **SavedData (`WorldSitesData`):** `FORMAT_VERSION = 6` (dificuldade global `difficulty`/`difficultyChosen`; Escola Jujutsu `instituteLayoutVersion = 2` com Pista de Corrida a Leste + Bioma Cidade `sorcerers:cursed_city` + 17 NPCs fixos na Escola/Pista + 7 no posto da Cidade)
+- **Git:** branch `fase-final-etapa1` com o checkpoint `bd7f940` e um commit por lote (A `11f0cc9`, B `e0f7e44`, C `9bbbb80`, D `8c66083`, E). O push do checkpoint foi negado pela permissão do ambiente: está só local. Não abrir PR sem o usuário pedir.
+
+## Fase Final — Etapa 1 (08/12/2026, branch `fase-final-etapa1`)
+- **A:** Esquiva sem nome na mira; toast de desafio só em promoção; título de região com recarga de 600 ticks, histerese de 3 blocos na Escola e só action bar em combate (`WorldSites.announceRegion`); `client/HudAnchor` alinha mira, Kokusen, Perigo e Lock-on.
+- **B:** `Progression.grantXp` (dificuldade × Talismã) em todo ganho de XP; `MissionBoard.refreshForGrade` quando o grau muda.
+- **C:** `logic/Difficulty` + `player/DifficultyRules` (vida inimiga por modificador, dano no `PlayerDamageMixin`, Permadeath no O Mais Honrado), escolha na `OriginScreen`, `/sc difficulty`; `item/FortuneTalismanItem` (GeckoLib, `FortuneLogic`), tempo de campanha na Ficha.
+- **D:** `logic/RecommendedLevel` (TTD ≥ 1,5 × TTK, tabela estática) e `client/RecLevelLabel` no Diário, Secundárias, Quadro e `QuestHud`; `logic/EnemyStats` é a fonte única dos chefes; escala física FOR/AGI em `TechniqueDamage`; `MentorQuests.REWARD_XP` ×1,75.
+- **E:** `mixin/MonsterCapMixin` (MONSTER ×1,4) e `world/ExtraSpawns` (passe a cada 200 ticks); 13 conquistas novas com sincronia retroativa (`SorcererAdvancements.syncProgress`).
+- Pontos em aberto: alvo do ginásio era nível 12, mas ele vem depois da trava de nível 20 (ficou 20); a Cortina herdou o aviso e a onda ×0,9 do Portador; a prévia do Talismã não foi conferida visualmente.
 
 ## Fase 6B — Roteiro de teste (08/12/2026, sem commit)
 - Correções: `WorldSites.FIXED_NPC_ANCHOR` (fim do teste intermitente), `DomainCinematic.freeDistance` (raycast DDA, câmera não atravessa paredes), limpeza de `Zones.PURPLE/VORTEX`, `FxPayload.WARN_PURPLE`, `InnateKits.MAX_BLUE_PULL`.

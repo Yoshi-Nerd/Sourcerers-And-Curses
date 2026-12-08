@@ -298,6 +298,7 @@ public final class BoardEvents {
 				typeName(type), gradeName(grade), com.sorcerersandcurses.logic.Progression.scaledXp(d, xp), tp, d.scaledYen(yen), fameGain));
 		p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.9f);
 		com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.BOARD_FIRST);
+		com.sorcerersandcurses.player.SorcererAdvancements.syncProgress(p, d);
 		if (bonusClaimed) {
 			p.sendSystemMessage(Component.translatable("message.sorcerers.board_bonus_yen",
 					MissionBoard.dailyBonusTp(d.grade), d.scaledYen(MissionBoard.dailyBonusYen(d.grade)), bonusFame));

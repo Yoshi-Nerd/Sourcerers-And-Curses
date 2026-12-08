@@ -120,4 +120,23 @@ class FinalPhaseLogicTest {
 		assertEquals(Grade.GRADE_2, d.boardGrade[2], "a AVAILABLE garante o grau novo");
 		assertTrue(d.boardDirty);
 	}
+
+	@Test
+	void spawnBoostRaisesOnlyTheCapAndPacesThePass() {
+		assertEquals(98, SpawnBoost.monsterCap(70));
+		int passes = 0;
+		for (long t = 0; t < 2000; t++) {
+			if (SpawnBoost.passTick(t, 7)) {
+				passes++;
+				assertEquals(0, (t + 7) % EnergyLogic.UPDATE_INTERVAL, "cai num passo de 5 ticks do jogador");
+			}
+		}
+		assertEquals(10, passes, "1 passe a cada 200 ticks");
+		assertTrue(SpawnBoost.wantsSpawn(0) && SpawnBoost.wantsSpawn(SpawnBoost.FEW_HOSTILES - 1));
+		assertFalse(SpawnBoost.wantsSpawn(SpawnBoost.FEW_HOSTILES));
+		assertEquals(SpawnBoost.MIN_DIST, SpawnBoost.distance(0f));
+		assertEquals(SpawnBoost.MAX_DIST, SpawnBoost.distance(1f));
+		assertEquals(SpawnBoost.MAX_DIST, SpawnBoost.distance(7f));
+		assertTrue(SpawnBoost.rollCurse(0) && !SpawnBoost.rollCurse(99));
+	}
 }

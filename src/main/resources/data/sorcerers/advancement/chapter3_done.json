@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:chapter2_done",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.chapter3_done.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.chapter3_done.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -106,6 +106,7 @@ public final class QuestEvents {
 					net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.9f);
 			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p,
 					new com.sorcerersandcurses.net.BannerPayload(com.sorcerersandcurses.net.BannerPayload.SIDE_QUEST_DONE, sideId, 0));
+			com.sorcerersandcurses.player.SorcererAdvancements.syncProgress(p, d);
 		} else if (res == com.sorcerersandcurses.logic.MentorQuests.TALK_STARTED) {
 			p.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
 					net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.1f);
@@ -173,6 +174,7 @@ public final class QuestEvents {
 
 	/** Avança side-quests e missões do quadro baseadas em Impactos Ressonantes. */
 	public static void onMentorImpact(ServerPlayer p, SorcererData d) {
+		com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.FIRST_KOKUSEN);
 		notifySideMask(p, d, com.sorcerersandcurses.logic.MentorQuests.onImpact(d));
 		event(p, Quests.IMPACT_HIT, Quests.ANY);
 	}
@@ -339,6 +341,7 @@ public final class QuestEvents {
 				com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.CHAPTER1_DONE);
 			}
 		}
+		com.sorcerersandcurses.player.SorcererAdvancements.syncProgress(p, d);
 		if (q == Quests.CH2_PROMOTION) {
 			d.gainYen(2000);
 			d.markSheetDirty();

@@ -374,6 +374,7 @@ public final class ApexTechniques {
 		}
 		Component name = Component.translatable("vow.sorcerers." + BindingVows.KEYS[vow]);
 		if (res == BindingVows.TOGGLE_ON) {
+			com.sorcerersandcurses.player.SorcererAdvancements.grant(player, com.sorcerersandcurses.player.SorcererAdvancements.FIRST_VOW);
 			player.displayClientMessage(Component.translatable("message.sorcerers.vow_on", name), true);
 			player.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.65f, 1.35f);
 		} else if (res == BindingVows.TOGGLE_OFF) {

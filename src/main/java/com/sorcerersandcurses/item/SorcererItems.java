@@ -127,6 +127,7 @@ public final class SorcererItems {
 					output.accept(JUJUTSU_BOOTS);
 					output.accept(GOJO_BLINDFOLD);
 					output.accept(DESTINY_DIE);
+					output.accept(FORTUNE_TALISMAN);
 					output.accept(ADMIN_SCROLL);
 					output.accept(REBIRTH_SEAL);
 					output.accept(TRAINING_DUMMY_EGG);
