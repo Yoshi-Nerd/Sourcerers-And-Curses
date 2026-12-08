@@ -3,7 +3,26 @@
 Mod RPG para Minecraft 1.21.1 (Fabric, Java 21, mapeamentos Mojang) inspirado em Jujutsu Kaisen.
 Documento de design: https://claude.ai/artifact/BTcKqdRKdyEQkHntsQHcwe
 
-## Estado atual: Fases 0 a 6.5 + Fase 10 (Árvores, Domínio, Arco 1 Canônico & Side-Quests)
+## Estado atual (08/12/2026)
+
+Checkpoint detalhado e pendências em [docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md). Resumo por fase:
+
+| Fase | Estado |
+|---|---|
+| 0–3 | Concluídas: energia, atributos, combate, raças, clãs, classes e técnicas inatas |
+| 4 / 4.5 | Concluídas: Capítulo 1, Mission Board, Karma/Fama, graus em hostis, Escola Jujutsu e Cidade Moderna |
+| 5 | Concluída: Capítulos 2 e 3, Cidade 256×256, Facção Renegada, Arsenal em Ienes, Sparring, Cortina |
+| 6A | Concluída: 4 clãs e 11 famílias canônicas, Árvore da Técnica, 2 barras, kits PvP |
+| 6B | Concluída: HUD de combate, animações PAL, VFX em camadas, Ilimitado físico, técnicas máximas |
+| 10 (+6.5) | Concluída: 5 árvores × 16 nós, Barreira Simples, Técnica Reversa, Domínio, Votos |
+| Asset Producer | Pronto: `tools/asset_producer` (texturas e modelos GeckoLib) |
+| SFX Producer | Pronto: `tools/sfx_producer` (sons sintetizados `.ogg`) |
+| Preparação da 1.0 / Fase Final — Etapa 1 | Concluída, aguardando integração na `main`: 4 dificuldades + Permadeath, Talismã da Fortuna, nível recomendado, chefes rebalanceados, spawn ×1,4, 13 conquistas |
+| 11 (questline das maldições) | Pausada |
+
+Testes: JUnit verde e 102/102 GameTests. As seções abaixo são o histórico das primeiras fases; algumas partes (clãs autorais, famílias antigas) foram substituídas na 6A.
+
+## Histórico das fases
 
 **Fase 0 (base)**
 - Projeto Fabric com fontes separadas de cliente e servidor (`src/main`, `src/client`).
@@ -127,17 +146,21 @@ Documento de design: https://claude.ai/artifact/BTcKqdRKdyEQkHntsQHcwe
 ## Roadmap
 
 Detalhes em [docs/ROADMAP.md](docs/ROADMAP.md).
-- **Feito:** Fases 0–4.5, Fase 10 (5 Árvores / 80 nós + 7 Ativas + Leitura Vital) e Fase 6.5 completa (Barreira Simples, Técnica Reversa `F` + Fluxo Constante, Votos Vinculantes, Expansão de Domínio `B` e 3 Professores NPC).
-- **Próximo:** Fase 5 (Capítulo 2 na Cidade Moderna + missões secundárias de Karma/Fama + chefes com Domínio) e Fase 11 (questline própria das maldições).
+- **Feito:** Fases 0–6B, Fase 10 e a Etapa 1 da Fase Final.
+- **Próximo:** integrar a Etapa 1 na `main`, teste manual e as próximas etapas rumo à 1.0. Fase 11 pausada; Shikigamis fora de escopo.
 
 ## Como rodar
 
-Precisa de um JDK 17 ou mais novo instalado para o Gradle iniciar; o JDK 21 do projeto é baixado sozinho se faltar.
+Requisitos: Windows com PowerShell, Java 21 (o Gradle baixa o JDK do projeto se faltar), Python 3 com Pillow e numpy para as ferramentas de assets.
 
-```
-gradlew.bat build        # compila e roda os testes
-gradlew.bat runClient    # abre o Minecraft com o mod
-gradlew.bat runServer    # servidor dedicado de teste
+```powershell
+.\gradlew.bat build                         # compila e roda os testes JUnit
+.\gradlew.bat test -q --console=plain       # só JUnit (use --tests "..." para filtrar)
+.\gradlew.bat runGametest                   # 102 GameTests em servidor de teste
+.\gradlew.bat runClient                     # abre o Minecraft com o mod
+.\gradlew.bat runServer                     # servidor dedicado de teste
+python tools/sfx_producer/export_minecraft.py [nome] [--wav pasta]   # gera sons .ogg
+python tools/asset_producer/export_minecraft.py [nome] [--check]     # gera texturas/modelos GeckoLib
 ```
 
 O jar fica em `build/libs/`.

@@ -29,17 +29,18 @@ O que já existe e o que vem depois, por fase. A ordem pode mudar conforme os te
 - **Fase 5 — Bloco 3 (concluído):** Hotfix dos botões invisíveis em `NpcDialogScreen` (Ijichi, Shoko e opção A de Karma); nova área **Pista de Corrida (Campo Atlético)** acoplada ao lado Leste da Escola Jujutsu; 4 NPCs de Kyoto (**Todo**, **Mai**, **Kamo**, **Miwa**) com skins e Sparring (*Boogie Woogie*); **Capítulo 3 — Evento de Intercâmbio de Kyoto** (10 missões, entrada 4 do Diário), consequências do desfecho do Junpei (`junpei_redeemed`/`junpei_fallen`), chefe **Hanami [Grau Especial]** com Domínio inimigo e **Promoção a Grau 1**.
 - **Fase 6A — Etapas 1 e 2 (+ 10 melhorias de polimento, concluídas):** Substituição pelos 4 clãs canônicos (*Inumaki*, *Zenin*, *Gojo*, *Kamo*) e 11 famílias inatas canônicas (6 ativas + 3 passivas cada, com remoção das autorais antigas), **Árvore da Técnica** (`1..16`, 15 Pontos de Técnica) dentro da aba **Técnicas**, **2 Barras × 4 Slots (`H`)** com pontos de recarga da barra inativa no HUD, **2 origens de Receptáculo** (*Maldição Especial* vs *Sukuna* exclusivo de *Santuário*), base **PvP** (`canHarmPlayer`, Diminishing Returns em CC, XP ×1,5 em PvP/Sparring), Passiva I condicionada ao Nó 6 e preservação da árvore por família.
 
-## Próximo: Fase 6A — Etapas 3 a 5 (Mecânicas Canônicas & Combate PvP)
+- **Fase 6A — Etapas 3 a 5 (concluídas):** kits PvP das 4 famílias reaproveitadas, das técnicas de clã (Projeção, Ilimitado, Manipulação de Sangue) e de Boneco de Palha, Santuário, Proporção e Construção. Shikigamis fora de escopo.
+- **Fase 6B (concluída):** HUD de combate, animações PAL, VFX em camadas, Ilimitado físico, técnicas máximas, Produtor de SFX e Asset Producer (GeckoLib).
+- **Fase Final — Etapa 1 (concluída, 08/12/2026):** 4 dificuldades com Permadeath, Talismã da Fortuna, tempo de campanha, nível recomendado, chefes rebalanceados, escala física FOR/AGI, spawn ×1,4 com Espíritos Amaldiçoados e 13 conquistas. Detalhes em [PATCH_NOTES.md](PATCH_NOTES.md).
 
-*(Shikigamis — Dez Sombras, Marionetes, Manipulação de Maldições — fora de escopo da Fase 6A.)*
+## Próximo: preparação da 1.0
 
-- **Etapa 3 (próxima):** Reworks profundos com identidade PvP das 4 técnicas reaproveitadas: **Boogie Woogie**, **Chamas da Calamidade**, **Plantas da Calamidade** e **Fala Amaldiçoada**.
-- **Etapa 4:** Implementação completa das técnicas exclusivas de clã: **Projeção**, **Ilimitado** e **Manipulação de Sangue**.
-- **Etapa 5:** Implementação completa das técnicas sem clã e de Receptáculo: **Boneco de Palha**, **Santuário**, **Proporção** e **Construção**.
+- Integrar a Etapa 1 na `main` (combinar `PROTOCOL_VERSION`/`FORMAT_VERSION` com o Antigravity).
+- Teste manual do Yoshi e as pendências de `ESTADO_ATUAL.md` (dificuldades altas, ginásio, sons de terceiros, crash da Convergência).
+- Próximas etapas da Fase Final: o Yoshi define.
 
-## Depois: Fase 6B e Fase 11 (pausada)
+## Depois: Fase 11 (pausada)
 
-- **Fase 6B:** combate repaginado, Ilimitado físico, técnicas máximas físicas, sons, modelos e skins concluídos (roteiro de teste de 08/12/2026); falta só o crash da Convergência. Próxima: última fase antes da versão 1.0 (o Yoshi guia).
 - **Fase 11 (pausada para o futuro — Questline das Maldições):**
   - ~~Capítulo próprio do arco do Junpei usando a Escola Abandonada~~ (feito: Interlúdio de 6 missões com escolha final de Karma).
   - ~~Capítulo 3 (Evento de Intercâmbio de Kyoto) e consequência do desfecho do Junpei~~ (feito: Bloco 3 da Fase 5 concluído).

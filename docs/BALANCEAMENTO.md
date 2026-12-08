@@ -1121,3 +1121,7 @@ Nível recomendado = menor L com **TTD ≥ 1,5 × TTK**. Tabela calculada uma ve
 | O que nasce | 50% Espírito Amaldiçoado comum (grau sorteado por `MobGradeEvents`), 50% hostil do bioma com as regras vanilla |
 
 - 13 conquistas novas (total 24): Capítulos 2 e 3, Mahito, Hanami, primeiro Domínio, Choque vencido, primeiro Kokusen, primeiro Voto, primeira cura com Técnica Reversa, primeira Cortina, os 3 Mestres, Fama Lendária e história no O Mais Honrado. As de estado são concedidas também de forma retroativa ao entrar (`SorcererAdvancements.syncState`).
+
+### Valores a rever (após o teste manual)
+- **Veterano / O Mais Honrado:** vida ×1,4 e dano ×1,35 deixam o Nv. rec. dos chefes em 35–71 (contra 18–28 no Feiticeiro). Altos demais; candidatos a ×1,2–1,25.
+- **Chefe do ginásio (`jp_q05`):** o alvo era Nv. 12, mas a missão vem depois da trava de nível 20, então 760 HP / 22 ATQ deixa o Nv. rec. em 20. Rever junto com a posição da missão na história.

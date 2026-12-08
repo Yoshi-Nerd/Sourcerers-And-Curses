@@ -10,16 +10,16 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - Fontes separadas: `src/main` (servidor + comum) e `src/client` (só cliente)
 
 ## Mapa do código
-- `logic/` — lógica PURA, sem Minecraft, com JUnit (Origins, Techniques, TechniqueTree, CrowdControlLogic, EnergyLogic, Progression, SorcererData, TechniqueDamage, ClassTree, SkillTree, BindingVows, ApexLogic, DomainLogic, Quests, MentorQuests, MissionBoard, ArsenalShop, SiteLayout)
+- `logic/` — lógica PURA, sem Minecraft, com JUnit (Origins, Techniques, TechniqueTree, CrowdControlLogic, EnergyLogic, Progression, SorcererData, TechniqueDamage, ClassTree, SkillTree, BindingVows, ApexLogic, DomainLogic, Quests, MentorQuests, MissionBoard, ArsenalShop, SiteLayout, Difficulty, FortuneLogic, RecommendedLevel, EnemyStats, SpawnBoost)
 - `technique/` — técnicas, Pulso, marcas, zonas, entidades, Domínios e Ápice (InnateTechniques, PlayerTechniques, SkillActiveTechniques, ApexTechniques, ActiveDomains, CursedSpiritEntity)
 - `quest/` — eventos/mundo/NPCs/Sparring/Cortina das missões principais e secundárias (QuestEvents, QuestWorld, QuestNpcEntity, SparringEntity, SparringEvents, CurtainEvents, QuestBossBars)
-- `world/` — Escola Jujutsu, bioma Cidade Moderna (`sorcerers:cursed_city`), Santuários Selados e `WorldSitesData`
-- `player/` — attachment do jogador, eventos, regras de raça/clã/classe, graus de mobs, invocações (OriginRules, MobGradeEvents, Summons, ServerEvents)
-- `item/` — 10 ferramentas amaldiçoadas (CursedTools; a Lança é `GeoCursedToolItem`), Uniforme Jujutsu, Venda do Gojo (GeckoLib), ArsenalEvents e itens de admin
+- `world/` — Escola Jujutsu, bioma Cidade Moderna (`sorcerers:cursed_city`), Santuários Selados, `WorldSitesData` (guarda a dificuldade global) e `ExtraSpawns`
+- `player/` — attachment do jogador, eventos, regras de raça/clã/classe, graus de mobs, invocações, dificuldade e Permadeath (OriginRules, MobGradeEvents, Summons, ServerEvents, DifficultyRules)
+- `item/` — 10 ferramentas amaldiçoadas (CursedTools; a Lança é `GeoCursedToolItem`), Uniforme Jujutsu, Venda do Gojo e Talismã da Fortuna (`FortuneTalismanItem`) em GeckoLib, ArsenalEvents e itens de admin
 - `net/` — payloads (Action C2S; Sheet/Energy/Fx/Domain/SkillTree/Banner/Curtain S2C); PROTOCOL_VERSION em ModNetworking
 - `command/` — comandos `/sc` de teste
-- `mixin/` — mixins de servidor; `client/mixin/` — de cliente
-- `client/` — HUD, telas (ficha, criação, técnicas, missões/secundárias, árvores, diálogo RPG, Arsenal), renderers (DomainRenderer, QuestNpcRenderer, CursedSpiritRenderer, SparringRenderer, MobHealthOverlay)
+- `mixin/` — mixins de servidor (ex.: `MonsterCapMixin`, teto de hostis ×1,4); `client/mixin/` — de cliente
+- `client/` — HUD (`HudAnchor` alinha a pilha da mira; `RecLevelLabel` = "Nv. rec."), telas (ficha, criação, técnicas, missões/secundárias, árvores, diálogo RPG, Arsenal), renderers (DomainRenderer, QuestNpcRenderer, CursedSpiritRenderer, SparringRenderer, MobHealthOverlay)
 - `gametest/` — testes em jogo (`.\gradlew.bat runGametest`)
 - `assets/sorcerers/` (lang pt_br/en_us, models, textures) e `data/sorcerers/`
 - `docs/ESTADO_ATUAL.md` — checkpoint atualizado do projeto (**leia no início de conversas novas**); `docs/BALANCEAMENTO.md` — números; `docs/ROADMAP.md`, `docs/PATCH_NOTES.md` e `docs/PARALELO.md` (coordenação Antigravity + Claude Code)

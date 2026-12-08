@@ -430,7 +430,7 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 
 ## Fase Final: Etapa 1
 
-Branch `fase-final-etapa1`, um commit por lote. NBT `FORMAT_VERSION` 21, rede `PROTOCOL_VERSION` 32, `WorldSitesData.FORMAT_VERSION` 6.
+Branch `claude/project-thread-ngi7eg` (antes `fase-final-etapa1`), um commit por lote; 102 GameTests. NBT `FORMAT_VERSION` 21, rede `PROTOCOL_VERSION` 32, `WorldSitesData.FORMAT_VERSION` 6.
 
 - **Lote A (HUD e sons):** a Esquiva não mostra mais o nome da técnica; o som de desafio fica só nas missões que promovem (o resto usa um som leve); o título de região tem recarga de 30 s por região, folga de 3 blocos ao sair da Escola e, em combate, só a linha da action bar; elementos da mira alinhados ao centro vanilla e empilhados (`HudAnchor`).
 - **Lote B (XP e Quadro):** `Progression.grantXp` aplica dificuldade e Talismã em todo ganho de XP; o Quadro troca as ofertas disponíveis quando o grau do jogador muda.

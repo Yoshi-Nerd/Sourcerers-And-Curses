@@ -1,6 +1,6 @@
 # Estado Atual do Projeto (Checkpoint de Continuidade)
 
-> Última atualização: 08/12/2026 — **Fase Final, Etapa 1 (Lotes A–E)** na branch `fase-final-etapa1`, um commit por lote sobre o checkpoint `bd7f940`. JUnit verde · **101/101 GameTests** · build OK. Próximo: teste manual do Yoshi e integração na `main`.
+> Última atualização: 08/12/2026 (handoff) — **Fase Final, Etapa 1 (Lotes A–E + correções do teste em jogo) concluída**. Código no commit `e0976e4` (último commit de código; o commit seguinte só atualiza docs). JUnit verde · **102/102 GameTests** · build OK. Próximo: teste manual do Yoshi no `runClient` e integração na `main`.
 
 ## Versões e Contagens Atuais
 - **Stack:** Minecraft 1.21.1 · Fabric Loom · Mojang mappings · Java 21 · Mod ID `sorcerers`
@@ -8,15 +8,46 @@
 - **Rede (`ModNetworking`):** `PROTOCOL_VERSION = 32` (`SheetPayload` com dificuldade, Talismã e tempo de campanha; `ActionPayload.SET_DIFFICULTY`; payloads sem `String`; `TechniquePayload` com 8 slots, `activeBar`, `techniqueTreeMask` e `masteryXp[80]`; `ActionPayload` com `SWITCH_BAR`, `UNLOCK_TECH_NODE` e `RESPEC_TECH_TREE`)
 - **Técnicas (`Techniques`):** `COUNT = 80` (`4` fundamentos + `11 × 6 = 66` ativas inatas + `3` de topo + `7` ativas de árvore)
 - **SavedData (`WorldSitesData`):** `FORMAT_VERSION = 6` (dificuldade global `difficulty`/`difficultyChosen`; Escola Jujutsu `instituteLayoutVersion = 2` com Pista de Corrida a Leste + Bioma Cidade `sorcerers:cursed_city` + 17 NPCs fixos na Escola/Pista + 7 no posto da Cidade)
-- **Git:** branch `fase-final-etapa1` com o checkpoint `bd7f940` e um commit por lote (A `11f0cc9`, B `e0f7e44`, C `9bbbb80`, D `8c66083`, E). O push do checkpoint foi negado pela permissão do ambiente: está só local. Não abrir PR sem o usuário pedir.
+- **Git:** branch de trabalho `claude/project-thread-ngi7eg` (no GitHub, com este handoff). `claude/project-thread-2nu7ef` (remota) e `fase-final-etapa1` (nome local antigo) apontam para `e0976e4`, o mesmo código. Histórico: checkpoint `bd7f940`, lotes A `11f0cc9`, B `e0f7e44`, C `9bbbb80`, D `8c66083`, E `a5c759c`, correções `ec4d803`, `c15eb22`, `0d247d9`, `291c80c`, docs `e0976e4`. Ainda não integrada na `main`. Não abrir PR sem o usuário pedir.
 
-## Fase Final — Etapa 1 (08/12/2026, branch `fase-final-etapa1`)
+## Fase Final — Etapa 1 (08/12/2026, concluída)
 - **A:** Esquiva sem nome na mira; toast de desafio só em promoção; título de região com recarga de 600 ticks, histerese de 3 blocos na Escola e só action bar em combate (`WorldSites.announceRegion`); `client/HudAnchor` alinha mira, Kokusen, Perigo e Lock-on.
 - **B:** `Progression.grantXp` (dificuldade × Talismã) em todo ganho de XP; `MissionBoard.refreshForGrade` quando o grau muda.
 - **C:** `logic/Difficulty` + `player/DifficultyRules` (vida inimiga por modificador, dano no `PlayerDamageMixin`, Permadeath no O Mais Honrado), escolha na `OriginScreen`, `/sc difficulty`; `item/FortuneTalismanItem` (GeckoLib, `FortuneLogic`), tempo de campanha na Ficha.
 - **D:** `logic/RecommendedLevel` (TTD ≥ 1,5 × TTK, tabela estática) e `client/RecLevelLabel` no Diário, Secundárias, Quadro e `QuestHud`; `logic/EnemyStats` é a fonte única dos chefes; escala física FOR/AGI em `TechniqueDamage`; `MentorQuests.REWARD_XP` ×1,75.
 - **E:** `mixin/MonsterCapMixin` (MONSTER ×1,4) e `world/ExtraSpawns` (passe a cada 200 ticks); 13 conquistas novas com sincronia retroativa (`SorcererAdvancements.syncProgress`).
-- Pontos em aberto: alvo do ginásio era nível 12, mas ele vem depois da trava de nível 20 (ficou 20); a Cortina herdou o aviso e a onda ×0,9 do Portador; a prévia do Talismã não foi conferida visualmente.
+- **Correções do teste em jogo:** Permadeath (o `COPY_FROM` anexa o mesmo objeto; a ficha zerada fica com o jogador novo e o Talismã não restaura a antiga), recompensas do Quadro em grade 2×2, dificuldade e tempo de campanha em linhas próprias na Ficha, Talismã cabe no slot. GameTest novo `permadeathRespawnStartsAFreshRunAndStaysReset` (total 102).
+- A Cortina herdou o aviso de 21 ticks e a onda ×0,9 do Portador.
+
+## Decisões do Yoshi para a Etapa 1
+1. Seguir as opções sugeridas em todas as perguntas.
+2. Remover o título (nome na mira) só da Esquiva.
+3. Zerar o personagem só no Permadeath.
+4. O acumulável do item de XP (Talismã da Fortuna) é o **tempo**: +10 min por uso; só corre com o jogador no mundo, nunca offline.
+5. Permadeath reseta personagem + inventário e mantém o mundo construído.
+6. A dificuldade do mod soma com a vanilla e mostra aviso na tela.
+7. A escolha é feita na tela de Origem do primeiro personagem; depois de morrer no Permadeath pode escolher outra dificuldade.
+8. Pontos de atributo da história ficam ×1,0; "itens recebidos" não inclui drops vanilla.
+9. Aumentar a quantidade de spawn e incluir Espíritos Amaldiçoados.
+10. Mira conferida em print 2K em tela cheia.
+11. Habilidades físicas saem do Controle; o refinamento do Domínio usa o mesmo atributo de escala da técnica.
+12. Checar e preparar o que precisar (versões de formato/rede).
+13. Commit de checkpoint antes das mudanças (`bd7f940`).
+
+## Pendências conhecidas
+- Teste no `runClient` ainda não feito pelo Yoshi depois das correções.
+- Chefe do ginásio (`jp_q05`) mais forte que o previsto: alvo era Nv. 12, ficou Nv. 20 porque vem depois da trava de nível 20 (760 HP / 22 ATQ).
+- Multiplicadores de Veterano e O Mais Honrado (vida ×1,4, dano ×1,35) altos demais: a rever (Nv. rec. dos chefes vai a 35–71).
+- Sons de terceiros ainda no jogo: trocar por sons do `tools/sfx_producer`.
+- Prévia visual do Talismã da Fortuna (`tools/asset_producer/previews/fortune_talisman_preview.png`) não conferida pelo Yoshi.
+- Crash da Convergência: sem stack trace; suspeita no cliente (primeiro render de GeoFx).
+- `PROTOCOL_VERSION` (32) e `FORMAT_VERSION` (NBT 21, `WorldSitesData` 6) precisam ser combinados com o Antigravity antes da integração na `main`.
+
+## Como continuar (para o próximo Claude)
+1. Leia `CLAUDE.md`, este arquivo e `docs/PARALELO.md` (nesta ordem); números em `docs/BALANCEAMENTO.md` (seção "Fase Final — Etapa 1").
+2. Confira a branch (`git branch --show-current`) e rode `.\gradlew.bat test -q --console=plain` antes de mexer.
+3. Próximos passos: integrar a Etapa 1 na `main` (combinando versões com o Antigravity, depois `build` + `runGametest`); apoiar o teste manual do Yoshi e corrigir o que ele achar; resolver as pendências acima.
+4. Fora de escopo: Shikigamis. Fase 11 (questline das maldições) pausada. Não criar commit nem PR sem o Yoshi pedir.
 
 ## Fase 6B — Roteiro de teste (08/12/2026, sem commit)
 - Correções: `WorldSites.FIXED_NPC_ANCHOR` (fim do teste intermitente), `DomainCinematic.freeDistance` (raycast DDA, câmera não atravessa paredes), limpeza de `Zones.PURPLE/VORTEX`, `FxPayload.WARN_PURPLE`, `InnateKits.MAX_BLUE_PULL`.
