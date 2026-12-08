@@ -173,7 +173,7 @@ public final class CurtainEvents {
 				ServerPlayer sp = players.get(i);
 				if (sp.distanceToSqr(cx, cy, cz) <= 48.0 * 48.0 || source.getEntity() == sp) {
 					SorcererData d = SorcererAttachments.get(sp);
-					Progression.addXp(d, xp);
+					Progression.grantXp(d, xp);
 					d.trainingPoints += tp;
 					d.addYen(yen);
 					Fame.add(d, fame);
@@ -181,7 +181,7 @@ public final class CurtainEvents {
 					PlayerSorcerer.flush(sp, d, PlayerSorcerer.now(sp));
 					ServerPlayNetworking.send(sp, banner);
 					sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
-					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", xp, tp, yen, fame));
+					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", Progression.scaledXp(d, xp), tp, yen, fame));
 				}
 			}
 			clear(level.getServer());

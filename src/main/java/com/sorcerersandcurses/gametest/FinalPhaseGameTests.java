@@ -44,4 +44,35 @@ public final class FinalPhaseGameTests implements FabricGameTest {
 		check(!SiteLayout.insideInstitute(-edge - 4, 0, 0, 0, SiteLayout.INSTITUTE_EXIT_MARGIN), "fora da histerese");
 		helper.succeed();
 	}
+
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void boardRefreshesAvailableOffersOnPromotion(GameTestHelper helper) {
+		ServerPlayer p = helper.makeMockServerPlayerInLevel();
+		SorcererData d = SorcererAttachments.get(p);
+		d.setFlag(com.sorcerersandcurses.logic.StoryFlags.ORIGIN_CHOSEN, true);
+		d.setFlag(com.sorcerersandcurses.logic.StoryFlags.CE_UNLOCKED, true);
+		d.grade = com.sorcerersandcurses.logic.Grade.GRADE_4;
+		com.sorcerersandcurses.quest.BoardEvents.periodic(p, d);
+		check(d.boardDay >= 0, "Quadro sorteado");
+		d.boardState[1] = com.sorcerersandcurses.logic.MissionBoard.DONE;
+		byte doneType = d.boardType[1];
+		int nonce = d.boardNonce;
+		int rerolls = d.boardRerolls;
+		com.sorcerersandcurses.logic.Progression.setGrade(d, com.sorcerersandcurses.logic.Grade.GRADE_2);
+		check(d.boardGradeDirty, "promoção marca o Quadro");
+		d.boardDirty = false;
+		com.sorcerersandcurses.quest.BoardEvents.periodic(p, d);
+		check(!d.boardGradeDirty, "flag consumida");
+		check(d.boardNonce == nonce + 1, "nonce incrementado");
+		check(d.boardRerolls == rerolls, "trocas intactas");
+		check(d.boardType[1] == doneType && d.boardState[1] == com.sorcerersandcurses.logic.MissionBoard.DONE, "DONE intacta");
+		check(d.boardDirty, "payload reenviado");
+		boolean hasGrade = false;
+		for (int i = 0; i < com.sorcerersandcurses.logic.MissionBoard.OFFERS; i++) {
+			hasGrade |= d.boardState[i] == com.sorcerersandcurses.logic.MissionBoard.AVAILABLE
+					&& d.boardGrade[i] == com.sorcerersandcurses.logic.Grade.GRADE_2;
+		}
+		check(hasGrade, "ao menos 1 oferta no grau novo");
+		helper.succeed();
+	}
 }

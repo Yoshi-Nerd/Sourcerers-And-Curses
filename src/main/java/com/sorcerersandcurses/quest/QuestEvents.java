@@ -306,7 +306,7 @@ public final class QuestEvents {
 
 	private static void onCompleted(ServerPlayer p, SorcererData d, int q) {
 		Quests.Quest def = Quests.get(q);
-		p.sendSystemMessage(Component.translatable("message.sorcerers.quest_done", name(q), def.xp, Quests.storyPoints(q)));
+		p.sendSystemMessage(Component.translatable("message.sorcerers.quest_done", name(q), com.sorcerersandcurses.logic.Progression.scaledXp(d, def.xp), Quests.storyPoints(q)));
 		// Só missões que promovem de grau tocam o som de desafio; as demais, um som leve.
 		if (def.grade != Quests.NONE) {
 			p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1f);
@@ -353,7 +353,7 @@ public final class QuestEvents {
 				com.sorcerersandcurses.logic.Fame.add(d, 25);
 				d.markSheetDirty();
 			} else if (d.hasFlag(StoryFlags.JUNPEI_FALLEN)) {
-				com.sorcerersandcurses.logic.Progression.addXp(d, 300);
+				com.sorcerersandcurses.logic.Progression.grantXp(d, 300);
 				d.addYen(400);
 				d.markSheetDirty();
 			}

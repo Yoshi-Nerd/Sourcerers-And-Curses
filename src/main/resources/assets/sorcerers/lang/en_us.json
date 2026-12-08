@@ -2546,5 +2546,6 @@
   "screen.sorcerers.settings.vfx.1": "Medium",
   "screen.sorcerers.settings.vfx.2": "High",
   "message.sorcerers.vfx_help": "Effect test: /scvfx <effect> [family 0-10] (%s), /scvfx tecnica <id>, /scvfx camera, /scanim <animation>.",
-  "message.sorcerers.vfx_unknown": "Unknown effect or animation: %s"
+  "message.sorcerers.vfx_unknown": "Unknown effect or animation: %s",
+  "message.sorcerers.board_grade_refresh": "New missions for your grade have reached the Board."
 }

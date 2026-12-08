@@ -79,7 +79,7 @@ public final class KillRewards {
 		byte mobGrade = MobGradeEvents.get(dead);
 		int xp = Math.max(1, Math.round(Progression.killXp(dead.getMaxHealth(), boss, fromSpawner)
 				* MobGrades.xpMult(mobGrade) * Karma.xpMult(d)));
-		Progression.addXp(d, xp);
+		Progression.grantXp(d, xp);
 		com.sorcerersandcurses.technique.SkillActiveTechniques.onSiphonKill(killer, d, dead, PlayerSorcerer.now(killer));
 		if (!fromSpawner) {
 			applyKarma(killer, d, boss ? Karma.BOSS_KILL : Karma.HOSTILE_KILL);

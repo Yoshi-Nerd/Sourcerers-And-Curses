@@ -64,6 +64,27 @@ public final class Progression {
 		return 100 + 20 * purchased;
 	}
 
+	/** Multiplicador fixo do Talismã da Fortuna enquanto houver tempo de bônus. */
+	public static final float XP_BOOST_MULT = 2.0f;
+
+	/** XP de jogo já com os multiplicadores (dificuldade × reforço), arredondado. Sem lookup: valores em cache no SorcererData. */
+	public static int scaledXp(SorcererData d, int base) {
+		if (base <= 0) {
+			return 0;
+		}
+		float mult = d.diffXpMult * (d.xpBoostTicks > 0 ? XP_BOOST_MULT : 1f);
+		return Math.max(1, Math.round(base * mult));
+	}
+
+	/**
+	 * XP de jogo (abates, missões, Quadro, Cortina, Sparring, Santuários): aplica dificuldade e reforço.
+	 * {@link #addXp} fica bruto para comandos.
+	 * @return quantos níveis foram ganhos
+	 */
+	public static int grantXp(SorcererData d, int base) {
+		return addXp(d, scaledXp(d, base));
+	}
+
 	/**
 	 * Soma XP e sobe de nível quantas vezes couber. Cada nível dá POINTS_PER_LEVEL pontos.
 	 * @return quantos níveis foram ganhos
@@ -188,6 +209,9 @@ public final class Progression {
 		int target = Grade.clamp(grade);
 		if (target > d.grade) {
 			d.unspentPoints += (target - d.grade) * POINTS_PER_PROMOTION;
+		}
+		if (target != d.grade) {
+			d.boardGradeDirty = true;
 		}
 		d.grade = (byte) target;
 		d.markSheetDirty();

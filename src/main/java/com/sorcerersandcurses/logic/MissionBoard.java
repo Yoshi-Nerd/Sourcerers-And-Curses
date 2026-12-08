@@ -491,6 +491,50 @@ public final class MissionBoard {
 		d.boardDirty = true;
 	}
 
+	/**
+	 * Grau do jogador mudou: re-sorteia só as ofertas AVAILABLE para o grau novo (ACTIVE/DONE/SPENT intactas,
+	 * sem gastar trocas) e garante ao menos 1 AVAILABLE no grau do jogador.
+	 * @return quantas ofertas foram re-sorteadas
+	 */
+	public static int refreshForGrade(SorcererData d, long daySeed) {
+		int playerGrade = Grade.clamp(d.grade);
+		int changed = 0;
+		boolean hasPlayerGrade = false;
+		int firstAvailable = NONE;
+		for (int i = 0; i < OFFERS; i++) {
+			if (d.boardState[i] != AVAILABLE) {
+				continue;
+			}
+			if (firstAvailable == NONE) {
+				firstAvailable = i;
+			}
+			for (int attempt = 0; attempt < 5; attempt++) {
+				rollOffer(d, i, offerSeed(daySeed, i, attempt), NONE);
+				boolean dup = false;
+				for (int other = 0; other < OFFERS; other++) {
+					if (other != i && (other < i || d.boardState[other] != AVAILABLE) && d.boardType[other] == d.boardType[i]) {
+						dup = true;
+						break;
+					}
+				}
+				if (!dup) {
+					break;
+				}
+			}
+			if (d.boardGrade[i] == playerGrade) {
+				hasPlayerGrade = true;
+			}
+			changed++;
+		}
+		if (firstAvailable != NONE && !hasPlayerGrade) {
+			rollOffer(d, firstAvailable, mix(offerSeed(daySeed, firstAvailable, 0) ^ 0x55AA55AA55AA55AAL), playerGrade);
+		}
+		if (changed > 0) {
+			d.boardDirty = true;
+		}
+		return changed;
+	}
+
 	// ---------- ações do jogador ----------
 
 	public static boolean accept(SorcererData d, int slot) {
@@ -634,7 +678,7 @@ public final class MissionBoard {
 		int tp = rewardTp(d.boardGrade[slot], d.boardType[slot], d.grade, d.fame);
 		int yenGain = rewardYen(d.boardGrade[slot], d.boardType[slot], d.grade);
 		int fameGain = rewardFame(d.boardGrade[slot], d.boardType[slot], d.grade);
-		Progression.addXp(d, xp);
+		Progression.grantXp(d, xp);
 		d.trainingPoints += tp;
 		d.addYen(yenGain);
 		Fame.add(d, fameGain);

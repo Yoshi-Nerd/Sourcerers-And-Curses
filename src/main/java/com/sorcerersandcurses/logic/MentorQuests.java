@@ -450,7 +450,7 @@ public final class MentorQuests {
 			if (d.trackedSideQuest == id) {
 				d.trackedSideQuest = (byte) firstActiveOrReady(d);
 			}
-			Progression.addXp(d, REWARD_XP[id]);
+			Progression.grantXp(d, REWARD_XP[id]);
 			d.trainingPoints += REWARD_TP[id];
 			d.addYen(REWARD_YEN[id]);
 			d.fame = Fame.clamp(d.fame + REWARD_FAME[id]);

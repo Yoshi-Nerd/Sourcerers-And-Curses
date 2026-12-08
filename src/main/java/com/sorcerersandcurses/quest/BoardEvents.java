@@ -33,6 +33,15 @@ public final class BoardEvents {
 				id.getMostSignificantBits(), id.getLeastSignificantBits(), day, d.boardNonce);
 	}
 
+	/** Grau novo: re-sorteia as ofertas AVAILABLE no grau novo (sem gastar trocas) e avisa o jogador. */
+	public static void refreshForGrade(ServerPlayer p, SorcererData d, long day) {
+		d.boardGradeDirty = false;
+		d.boardNonce++;
+		if (MissionBoard.refreshForGrade(d, seed(p, d, day)) > 0) {
+			p.sendSystemMessage(Component.translatable("message.sorcerers.board_grade_refresh").withColor(0xFFFFC85A));
+		}
+	}
+
 	/** Chamado a cada 20 ticks no passo do jogador, logo após QuestEvents.periodic. */
 	public static void periodic(ServerPlayer p, SorcererData d) {
 		if (!MissionBoard.available(d)) {
@@ -41,10 +50,13 @@ public final class BoardEvents {
 		long day = currentDay(p);
 		if (MissionBoard.shouldRoll(d, day)) {
 			boolean hadPrevious = d.boardDay >= 0;
+			d.boardGradeDirty = false;
 			MissionBoard.rollDay(d, day, seed(p, d, day), MissionBoard.NONE);
 			if (hadPrevious) {
 				p.sendSystemMessage(Component.translatable("message.sorcerers.board_renewed"));
 			}
+		} else if (d.boardGradeDirty) {
+			refreshForGrade(p, d, day);
 		}
 		if (d.boardActive == MissionBoard.NONE) {
 			return;
@@ -283,7 +295,7 @@ public final class BoardEvents {
 		int oldRank = Fame.rank(d.fame - fameGain - bonusFame);
 		BoardLoot.give(p, grade);
 		p.sendSystemMessage(Component.translatable("message.sorcerers.board_done_yen",
-				typeName(type), gradeName(grade), xp, tp, yen, fameGain));
+				typeName(type), gradeName(grade), com.sorcerersandcurses.logic.Progression.scaledXp(d, xp), tp, yen, fameGain));
 		p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.9f);
 		com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.BOARD_FIRST);
 		if (bonusClaimed) {

@@ -57,7 +57,7 @@ public final class SealedShrineBlock extends Block {
 		int xp = 200;
 
 		SorcererData d = SorcererAttachments.get(sp);
-		Progression.addXp(d, xp);
+		Progression.grantXp(d, xp);
 		d.trainingPoints += tp;
 		d.addYen(yen);
 		d.markSheetDirty();

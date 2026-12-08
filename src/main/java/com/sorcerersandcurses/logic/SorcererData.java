@@ -282,6 +282,15 @@ public final class SorcererData {
 	public int boardReconcileTick;
 	/** Última região visitada (0=nenhuma, 1=Instituto, 2=Cidade), para aviso ao entrar (não salvo). */
 	public byte lastRegion;
+	/** Multiplicadores da dificuldade do mundo em cache (aplicados por Difficulty.apply; não salvos). */
+	public float diffXpMult = 1f;
+	public float diffYenMult = 1f;
+	public float diffFameMult = 1f;
+	public float diffItemMult = 1f;
+	/** Ticks restantes do bônus de XP do Talismã da Fortuna (×2); só desce com o jogador no mundo. */
+	public int xpBoostTicks;
+	/** Grau mudou: o Quadro re-sorteia as ofertas disponíveis no próximo passo (não salvo). */
+	public boolean boardGradeDirty;
 	/** Tick do servidor do último título de região mostrado, por região (índice = lastRegion; não salvo). */
 	public final long[] regionTitleAt = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 	/** Rastreadores de runtime para avisos de nível 10/40 e pontos da Árvore de Classe/Habilidades (não salvos). */

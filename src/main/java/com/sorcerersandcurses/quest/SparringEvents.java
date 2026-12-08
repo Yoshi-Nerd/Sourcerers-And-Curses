@@ -200,13 +200,13 @@ public final class SparringEvents {
 			int xp = rewardXp(role);
 			int tp = rewardTp(role);
 			int yen = rewardYen(role);
-			Progression.addXp(d, xp);
+			Progression.grantXp(d, xp);
 			d.trainingPoints += tp;
 			d.addYen(yen);
 			d.markSheetDirty();
 			PlayerSorcerer.flush(player, d, now);
 			player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.95f);
-			player.sendSystemMessage(Component.translatable("message.sorcerers.sparring_won_yen", npcName, xp, tp, yen));
+			player.sendSystemMessage(Component.translatable("message.sorcerers.sparring_won_yen", npcName, Progression.scaledXp(d, xp), tp, yen));
 		} else {
 			player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.8f, 1.3f);
 			player.displayClientMessage(Component.translatable("message.sorcerers.sparring_won_cooldown", npcName), true);

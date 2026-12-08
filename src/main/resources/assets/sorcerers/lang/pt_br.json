@@ -2546,5 +2546,6 @@
   "screen.sorcerers.settings.vfx.1": "Média",
   "screen.sorcerers.settings.vfx.2": "Alta",
   "message.sorcerers.vfx_help": "Teste de efeitos: /scvfx <efeito> [família 0-10] (%s), /scvfx tecnica <id>, /scvfx camera, /scanim <animação>.",
-  "message.sorcerers.vfx_unknown": "Efeito ou animação desconhecida: %s"
+  "message.sorcerers.vfx_unknown": "Efeito ou animação desconhecida: %s",
+  "message.sorcerers.board_grade_refresh": "Novas missões do seu grau chegaram ao Quadro."
 }

@@ -533,7 +533,7 @@ public final class Quests {
 		d.questsDone |= 1L << q;
 		d.quest = NONE;
 		clearProgress(d);
-		Progression.addXp(d, def.xp);
+		Progression.grantXp(d, def.xp);
 		d.unspentPoints += storyPoints(q);
 		Karma.add(d, Karma.STORY_QUEST);
 		if (def.flag != 0L) {
