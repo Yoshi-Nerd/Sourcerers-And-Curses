@@ -102,8 +102,8 @@ public final class QuestEvents {
 		}
 		int res = com.sorcerersandcurses.logic.MentorQuests.talk(d, sideId);
 		if (res == com.sorcerersandcurses.logic.MentorQuests.TALK_COMPLETED) {
-			p.playNotifySound(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
-					net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.1f);
+			p.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+					net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.9f);
 			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p,
 					new com.sorcerersandcurses.net.BannerPayload(com.sorcerersandcurses.net.BannerPayload.SIDE_QUEST_DONE, sideId, 0));
 		} else if (res == com.sorcerersandcurses.logic.MentorQuests.TALK_STARTED) {
@@ -307,7 +307,12 @@ public final class QuestEvents {
 	private static void onCompleted(ServerPlayer p, SorcererData d, int q) {
 		Quests.Quest def = Quests.get(q);
 		p.sendSystemMessage(Component.translatable("message.sorcerers.quest_done", name(q), def.xp, Quests.storyPoints(q)));
-		p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1f);
+		// Só missões que promovem de grau tocam o som de desafio; as demais, um som leve.
+		if (def.grade != Quests.NONE) {
+			p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1f);
+		} else {
+			p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1f);
+		}
 		if (def.flag == StoryFlags.CE_UNLOCKED) {
 			EnergyLogic.recomputeDerived(d);
 			d.energy = d.maxEnergy;

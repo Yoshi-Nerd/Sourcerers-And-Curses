@@ -1231,8 +1231,8 @@ public final class SorcererHud implements HudRenderCallback {
 	private static final Component TXT_KOKUSEN = Component.translatable("hud.sorcerers.kokusen_window");
 
 	private static void drawImpactWindow(GuiGraphics g, Font font, int w, int h) {
-		int cx = w / 2;
-		int cy = h / 2;
+		int cx = HudAnchor.crossX(w);
+		int cy = HudAnchor.crossY(h);
 		float pulse = (Mth.sin(Util.getMillis() / 45f) + 1f) * 0.5f;
 		int crimson = Ui.lerpColor(0xFFE01830, 0xFFFF5A5A, pulse);
 		for (int i = 0; i < RING_POINTS; i++) {
@@ -1241,19 +1241,21 @@ public final class SorcererHud implements HudRenderCallback {
 			g.fill(px - 1, py - 1, px + 2, py + 2, (i & 1) == 0 ? 0xE00A060C : crimson);
 		}
 		int tw = font.width(TXT_KOKUSEN);
-		Ui.scaledText(g, font, TXT_KOKUSEN, cx - tw * 0.375f, cy + 20, 0.75f, crimson, true);
+		Ui.scaledText(g, font, TXT_KOKUSEN, HudAnchor.centerX(w) - tw * 0.375f, cy + HudAnchor.ROW_KOKUSEN, 0.75f, crimson, true);
 	}
 
 	/** Preparação do ataque forte: arco que fecha em volta da mira. */
 	private static void drawHeavyCharge(GuiGraphics g, int w, int h) {
-		int cx = w / 2;
-		int cy = h / 2;
+		int cx = HudAnchor.crossX(w);
+		int cy = HudAnchor.crossY(h);
 		float pulse = (Mth.sin(Util.getMillis() / 60f) + 1f) * 0.5f;
 		int color = Ui.lerpColor(0xFFFF8A3A, 0xFFFFE0A0, pulse);
 		for (int i = 0; i < RING_POINTS; i++) {
 			int px = cx + RING_X[i] * 14 / 10;
 			int py = cy + RING_Y[i] * 14 / 10;
-			g.fill(px, py, px + 2, py + 2, color);
+			// Ponto em cruz 3×3 centrado no pixel (um 2×2 ficaria meio pixel deslocado).
+			g.fill(px - 1, py, px + 2, py + 1, color);
+			g.fill(px, py - 1, px + 1, py + 2, color);
 		}
 	}
 
@@ -1300,8 +1302,8 @@ public final class SorcererHud implements HudRenderCallback {
 
 	/** Punho Divergente preparado: cantos dourados pulsando em volta da mira. */
 	private static void drawFistReticle(GuiGraphics g, int w, int h) {
-		int cx = w / 2;
-		int cy = h / 2;
+		int cx = HudAnchor.crossX(w);
+		int cy = HudAnchor.crossY(h);
 		float pulse = (Mth.sin(Util.getMillis() / 120f) + 1f) * 0.5f;
 		int d = 13 + Math.round(pulse * 2);
 		int color = Ui.lerpColor(0xFFC9A227, 0xFFFFF2A8, pulse);
@@ -1327,8 +1329,9 @@ public final class SorcererHud implements HudRenderCallback {
 			cachedLockTarget = t;
 			lockName = t.getDisplayName();
 		}
-		int cx = w / 2;
-		int cy = h / 2;
+		int cx = HudAnchor.crossX(w);
+		int cy = HudAnchor.crossY(h);
+		float fcx = HudAnchor.centerX(w);
 		int color = ClientConfig.anime() ? 0xFFF4F0E8 : 0xFFFF5A5A;
 		int r = 7;
 		for (int i = 0; i <= r; i++) {
@@ -1338,9 +1341,9 @@ public final class SorcererHud implements HudRenderCallback {
 			g.fill(cx - r + i, cy + i, cx - r + i + 1, cy + i + 1, color);
 			g.fill(cx + r - i, cy + i, cx + r - i + 1, cy + i + 1, color);
 		}
-		int ty = cy + 18;
+		int ty = cy + HudAnchor.ROW_LOCK;
 		float nw = font.width(lockName) * SMALL;
-		Ui.scaledText(g, font, lockName, cx - nw / 2f, ty, SMALL, 0xFFFFD0D0, true);
+		Ui.scaledText(g, font, lockName, fcx - nw / 2f, ty, SMALL, 0xFFFFD0D0, true);
 		int comboY = ty + 10;
 		// Barra de vida e Grau só aparecem no Lock-on após comprar "Leitura Vital" (árvore Controle e Leitura).
 		if (com.sorcerersandcurses.logic.SkillTree.hasVitalSight(ClientSorcererState.mirror())) {
@@ -1360,12 +1363,12 @@ public final class SorcererHud implements HudRenderCallback {
 			if (com.sorcerersandcurses.logic.MobGrades.valid(mobGrade)) {
 				Component gLabel = LOCK_GRADE_LABELS[mobGrade];
 				float gw = font.width(gLabel) * SMALL;
-				Ui.scaledText(g, font, gLabel, cx - gw / 2f, by + 5, SMALL, com.sorcerersandcurses.logic.MobGrades.color(mobGrade), true);
+				Ui.scaledText(g, font, gLabel, fcx - gw / 2f, by + 5, SMALL, com.sorcerersandcurses.logic.MobGrades.color(mobGrade), true);
 				comboY = by + 14;
 			}
 		} else {
 			float hw = font.width(LOCK_VITAL_HINT) * SMALL;
-			Ui.scaledText(g, font, LOCK_VITAL_HINT, cx - hw / 2f, ty + 8, SMALL, 0xFF90889C, true);
+			Ui.scaledText(g, font, LOCK_VITAL_HINT, fcx - hw / 2f, ty + 8, SMALL, 0xFF90889C, true);
 			comboY = ty + 17;
 		}
 		drawCombo(g, font, cx, comboY);
@@ -1588,8 +1591,8 @@ public final class SorcererHud implements HudRenderCallback {
 		if (momentum <= 0) {
 			return;
 		}
-		int cx = w / 2;
-		int cy = h / 2;
+		int cx = HudAnchor.crossX(w);
+		int cy = HudAnchor.crossY(h);
 		boolean full = momentum >= SorcererData.MOMENTUM_MAX;
 		int lit = momentum * RING_POINTS / SorcererData.MOMENTUM_MAX;
 		int on = full ? 0xFFFFF0A0 : Ui.lerpColor(Ui.CRIMSON, Ui.GOLD, momentum / (float) SorcererData.MOMENTUM_MAX);

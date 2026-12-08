@@ -205,6 +205,22 @@ public final class SiteLayout {
 				|| insideTrack(x, z, instX, instZ);
 	}
 
+	/** Margem de histerese (blocos) para considerar que o jogador SAIU do Instituto. */
+	public static final int INSTITUTE_EXIT_MARGIN = 3;
+
+	/**
+	 * Como {@link #insideInstitute}, mas com {@code margin} blocos a mais em todos os lados (Instituto e Pista).
+	 * Usado para a saída: quem já estava dentro só sai depois de passar a margem.
+	 */
+	public static boolean insideInstitute(int x, int z, int instX, int instZ, int margin) {
+		int rx = x - instX;
+		int rz = z - instZ;
+		int half = INSTITUTE_HALF + margin;
+		return (Math.abs(rx) <= half && Math.abs(rz) <= half)
+				|| (rx >= TRACK_MIN_X - margin && rx <= TRACK_MAX_X + margin
+						&& rz >= TRACK_MIN_Z - margin && rz <= TRACK_MAX_Z + margin);
+	}
+
 	/** Verdadeiro se (x, z) está dentro do perímetro da Metrópole Amaldiçoada. */
 	public static boolean insideCity(int x, int z, int cityX, int cityZ) {
 		return Math.abs(x - cityX) <= CITY_HALF && Math.abs(z - cityZ) <= CITY_HALF;

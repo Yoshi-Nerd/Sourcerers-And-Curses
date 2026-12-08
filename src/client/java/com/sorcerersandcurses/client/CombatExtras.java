@@ -235,7 +235,8 @@ public final class CombatExtras implements HudRenderCallback {
 		}
 		for (int i = 0; i < Techniques.COUNT; i++) {
 			long end = ClientSorcererState.cooldownEnd[i];
-			if (end > lastEnd[i] + 8 && end - tickNow > 8) {
+			// A esquiva não anuncia o nome (é movimento, não técnica lançada).
+			if (i != Techniques.DODGE && end > lastEnd[i] + 8 && end - tickNow > 8) {
 				calloutTech = i;
 				calloutStart = Util.getMillis();
 			}
@@ -434,8 +435,8 @@ public final class CombatExtras implements HudRenderCallback {
 		}
 		long tick = ClientSorcererState.clientTick;
 		int size = 12;
-		int x = w / 2 + 16;
-		int y = h / 2 - size / 2;
+		int x = HudAnchor.crossX(w) + 16;
+		int y = HudAnchor.crossY(h) - size / 2;
 		for (int i = 0; i < tcCount; i++, x += size + 2) {
 			long left = TC_END[i] - tick;
 			boolean ready = left <= 0;
@@ -475,8 +476,8 @@ public final class CombatExtras implements HudRenderCallback {
 		float slide = ClientConfig.reduceMotion ? 0f : (1f - Math.min(1f, t / 0.12f)) * 10f;
 		float sc = 1.15f;
 		float nw = font.width(name) * sc;
-		float x = w / 2f + 18 + slide;
-		float y = h / 2f - 26;
+		float x = HudAnchor.crossX(w) + 18 + slide;
+		float y = HudAnchor.crossY(h) - 26;
 		if (ClientConfig.anime()) {
 			int bw = Math.round(nw) + 12;
 			Ui.brush(g, Math.round(x) - 4, Math.round(y) + 7, bw, 7, Ui.alpha(0xFF14101A, alpha * 3 / 4), 31);
@@ -515,8 +516,8 @@ public final class CombatExtras implements HudRenderCallback {
 	private static void drawWarnings(GuiGraphics g, Font font, LocalPlayer player, int w, int h, long now) {
 		boolean any = false;
 		boolean inside = false;
-		float cx = w / 2f;
-		float cy = h / 2f;
+		float cx = HudAnchor.centerX(w);
+		float cy = HudAnchor.crossY(h);
 		float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		for (int i = 0; i < InnateFx.WARN_CAP; i++) {
 			float k = InnateFx.warnFraction(i);
@@ -561,7 +562,7 @@ public final class CombatExtras implements HudRenderCallback {
 		}
 		if (any) {
 			float tw = font.width(TXT_DANGER) * 0.8f;
-			Ui.scaledText(g, font, TXT_DANGER, cx - tw / 2f, cy + 34, 0.8f, 0xFFFF5A5A, true);
+			Ui.scaledText(g, font, TXT_DANGER, cx - tw / 2f, cy + HudAnchor.ROW_DANGER, 0.8f, 0xFFFF5A5A, true);
 		}
 	}
 

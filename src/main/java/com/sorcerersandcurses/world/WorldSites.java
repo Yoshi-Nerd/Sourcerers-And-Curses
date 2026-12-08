@@ -4,6 +4,7 @@ import com.sorcerersandcurses.logic.CityLayout;
 import com.sorcerersandcurses.logic.Quests;
 import com.sorcerersandcurses.logic.SiteLayout;
 import com.sorcerersandcurses.logic.SorcererData;
+import com.sorcerersandcurses.player.PlayerSorcerer;
 import com.sorcerersandcurses.logic.StoryFlags;
 import com.sorcerersandcurses.player.SorcererAttachments;
 import com.sorcerersandcurses.quest.QuestNpcEntity;
@@ -283,7 +284,9 @@ public final class WorldSites {
 		// Aviso estilo RPG ao entrar no Instituto ou na Metrópole Amaldiçoada.
 		SorcererData d = SorcererAttachments.get(player);
 		byte region = 0;
-		if (data.instituteBuilt && SiteLayout.insideInstitute(player.getBlockX(), player.getBlockZ(), data.instituteX, data.instituteZ)) {
+		int instMargin = d.lastRegion == 1 ? SiteLayout.INSTITUTE_EXIT_MARGIN : 0;
+		if (data.instituteBuilt && SiteLayout.insideInstitute(player.getBlockX(), player.getBlockZ(),
+				data.instituteX, data.instituteZ, instMargin)) {
 			region = 1;
 			// Confere os NPCs fixos uma vez por sessão, só depois que as entidades dos chunks carregaram.
 			// Só os NPCs ainda pendentes (chunk sem entidades) são conferidos de novo.
@@ -303,13 +306,37 @@ public final class WorldSites {
 		}
 		if (region != d.lastRegion) {
 			d.lastRegion = region;
-			if (region == 1) {
-				sendRegionTitle(player, "region.sorcerers.institute", "region.sorcerers.institute.sub", 0xFFFFC85A);
-				player.displayClientMessage(Component.translatable("region.sorcerers.institute.rest").withColor(0xFF7BD88F), true);
-			} else if (region == 2) {
-				sendRegionTitle(player, "region.sorcerers.cursed_city", "region.sorcerers.cursed_city.sub", 0xFF7AD7F0);
-				com.sorcerersandcurses.player.SorcererAdvancements.grant(player, com.sorcerersandcurses.player.SorcererAdvancements.CURSED_CITY);
+			if (region != 0) {
+				announceRegion(player, d, region, PlayerSorcerer.now(player));
 			}
+		}
+	}
+
+	/** Recarga do título grande de região, por região (ticks do servidor). */
+	public static final int REGION_TITLE_COOLDOWN = 600;
+
+	/**
+	 * Aviso de entrada de região: título só fora de combate e com a recarga da região vencida; em combate só a
+	 * linha da barra de ação. A conquista da Cidade é concedida sempre.
+	 */
+	public static void announceRegion(ServerPlayer player, SorcererData d, int region, long now) {
+		if (region == 2) {
+			com.sorcerersandcurses.player.SorcererAdvancements.grant(player, com.sorcerersandcurses.player.SorcererAdvancements.CURSED_CITY);
+		}
+		if (d.inCombat(now)) {
+			player.displayClientMessage(Component.translatable(region == 1 ? "region.sorcerers.institute.rest"
+					: "region.sorcerers.cursed_city").withColor(region == 1 ? 0xFF7BD88F : 0xFF7AD7F0), true);
+			return;
+		}
+		if (now - d.regionTitleAt[region] < REGION_TITLE_COOLDOWN) {
+			return;
+		}
+		d.regionTitleAt[region] = now;
+		if (region == 1) {
+			sendRegionTitle(player, "region.sorcerers.institute", "region.sorcerers.institute.sub", 0xFFFFC85A);
+			player.displayClientMessage(Component.translatable("region.sorcerers.institute.rest").withColor(0xFF7BD88F), true);
+		} else {
+			sendRegionTitle(player, "region.sorcerers.cursed_city", "region.sorcerers.cursed_city.sub", 0xFF7AD7F0);
 		}
 	}
 

@@ -180,7 +180,7 @@ public final class CurtainEvents {
 					d.markSheetDirty();
 					PlayerSorcerer.flush(sp, d, PlayerSorcerer.now(sp));
 					ServerPlayNetworking.send(sp, banner);
-					sp.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.1f);
+					sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
 					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", xp, tp, yen, fame));
 				}
 			}

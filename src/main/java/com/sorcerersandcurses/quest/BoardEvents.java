@@ -284,7 +284,7 @@ public final class BoardEvents {
 		BoardLoot.give(p, grade);
 		p.sendSystemMessage(Component.translatable("message.sorcerers.board_done_yen",
 				typeName(type), gradeName(grade), xp, tp, yen, fameGain));
-		p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1f);
+		p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.9f);
 		com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.BOARD_FIRST);
 		if (bonusClaimed) {
 			p.sendSystemMessage(Component.translatable("message.sorcerers.board_bonus_yen",

@@ -5,7 +5,7 @@
 | Agente | Pasta | Branch | Pacotes / arquivos reservados | Tarefa atual | Status |
 |---|---|---|---|---|---|
 | Antigravity | `SorcerersAndCurses` | `main` (ou `feat/ag-...`) | — | Livre | Livre |
-| Claude Code | `..\SorcerersAndCurses-claude` | `feat/cc-...` | — | Livre | Livre |
+| Claude Code | `SorcerersAndCurses` | `fase-final-etapa1` | `FORMAT_VERSION`, `PROTOCOL_VERSION`, `WorldSitesData.FORMAT_VERSION` (travados) | Fase Final — Etapa 1 (Lotes A–E) | Em andamento |
 
 ## Arquivos-gargalo (NUNCA editar nos dois ao mesmo tempo)
 - `SorcererData.java` (`FORMAT_VERSION`) e `ModNetworking.java` (`PROTOCOL_VERSION`)

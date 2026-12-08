@@ -205,7 +205,7 @@ public final class SparringEvents {
 			d.addYen(yen);
 			d.markSheetDirty();
 			PlayerSorcerer.flush(player, d, now);
-			player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1.15f);
+			player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.95f);
 			player.sendSystemMessage(Component.translatable("message.sorcerers.sparring_won_yen", npcName, xp, tp, yen));
 		} else {
 			player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.8f, 1.3f);

@@ -282,6 +282,8 @@ public final class SorcererData {
 	public int boardReconcileTick;
 	/** Última região visitada (0=nenhuma, 1=Instituto, 2=Cidade), para aviso ao entrar (não salvo). */
 	public byte lastRegion;
+	/** Tick do servidor do último título de região mostrado, por região (índice = lastRegion; não salvo). */
+	public final long[] regionTitleAt = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 	/** Rastreadores de runtime para avisos de nível 10/40 e pontos da Árvore de Classe/Habilidades (não salvos). */
 	public int lastNotifiedLevel = -1;
 	public int lastNotifiedTreeEarned = -1;
