@@ -37,6 +37,13 @@ public final class WorldSites {
 	public static final String INSTITUTE_NPC_TAG = "sorcerers_institute_npc";
 	/** Raio (blocos) da busca de NPCs fixos já existentes ao redor do ponto fixo (reaproveita e remove duplicatas). */
 	private static final double FIXED_NPC_SEARCH = 12.0;
+	/**
+	 * Folga em volta do ponto fixo para decidir se as entidades "dele" já carregaram. O NPC fixo não anda
+	 * (velocidade 0, não empurrável, recolocado no ponto), então basta o chunk do ponto: conferir a caixa
+	 * inteira de 12 blocos adiava a recriação sempre que um chunk vizinho ainda não tinha entidades
+	 * (causa do GameTest intermitente instituteFixedNpcsDoNotDuplicate).
+	 */
+	private static final double FIXED_NPC_ANCHOR = 2.0;
 	/** Teste: simula entidades do chunk ainda não carregadas (GameTest). */
 	static boolean simulateEntitiesUnloaded;
 
@@ -383,15 +390,15 @@ public final class WorldSites {
 				SiteLayout.cityNpcYaw(role));
 	}
 
-	/** Entidades de todos os chunks da caixa de busca já estão no mundo (senão a busca não as enxerga). */
+	/** Entidades dos chunks em volta do ponto fixo já estão no mundo (senão a busca não enxerga o NPC salvo). */
 	private static boolean entitiesLoaded(ServerLevel overworld, double tx, double tz) {
 		if (simulateEntitiesUnloaded) {
 			return false;
 		}
-		int x0 = ((int) Math.floor(tx - FIXED_NPC_SEARCH)) >> 4;
-		int x1 = ((int) Math.floor(tx + FIXED_NPC_SEARCH)) >> 4;
-		int z0 = ((int) Math.floor(tz - FIXED_NPC_SEARCH)) >> 4;
-		int z1 = ((int) Math.floor(tz + FIXED_NPC_SEARCH)) >> 4;
+		int x0 = ((int) Math.floor(tx - FIXED_NPC_ANCHOR)) >> 4;
+		int x1 = ((int) Math.floor(tx + FIXED_NPC_ANCHOR)) >> 4;
+		int z0 = ((int) Math.floor(tz - FIXED_NPC_ANCHOR)) >> 4;
+		int z1 = ((int) Math.floor(tz + FIXED_NPC_ANCHOR)) >> 4;
 		for (int cx = x0; cx <= x1; cx++) {
 			for (int cz = z0; cz <= z1; cz++) {
 				if (!overworld.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) {

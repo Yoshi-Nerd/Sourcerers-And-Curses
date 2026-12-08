@@ -33,6 +33,25 @@ public final class SorcererArmorMaterials {
 					1.0f,
 					0.05f));
 
+	/** Venda do Gojo: capacete cosmético (defesa 1), reparo com lã preta; o visual é todo do GeckoLib. */
+	public static final Holder<ArmorMaterial> GOJO_BLINDFOLD = Registry.registerForHolder(
+			BuiltInRegistries.ARMOR_MATERIAL,
+			SorcerersMod.id("gojo_blindfold"),
+			new ArmorMaterial(
+					Util.make(new EnumMap<>(ArmorItem.Type.class), m -> {
+						m.put(ArmorItem.Type.BOOTS, 1);
+						m.put(ArmorItem.Type.LEGGINGS, 1);
+						m.put(ArmorItem.Type.CHESTPLATE, 1);
+						m.put(ArmorItem.Type.HELMET, 1);
+						m.put(ArmorItem.Type.BODY, 1);
+					}),
+					15,
+					SoundEvents.ARMOR_EQUIP_LEATHER,
+					() -> Ingredient.of(Items.BLACK_WOOL),
+					List.of(new ArmorMaterial.Layer(SorcerersMod.id("jujutsu_uniform"))),
+					0.0f,
+					0.0f));
+
 	private SorcererArmorMaterials() {}
 
 	public static void init() {

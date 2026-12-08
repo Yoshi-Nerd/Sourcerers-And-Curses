@@ -3,23 +3,66 @@
   "animations": {
     "animation.blood_orb.idle": {
       "loop": true,
-      "animation_length": 2.0,
+      "animation_length": 1.4,
       "bones": {
-        "root": {
+        "drops": {
           "rotation": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "2.0": [
-              0,
-              360,
-              0
-            ]
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.7": {
+              "vector": [
+                0,
+                180,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1.4": {
+              "vector": [
+                0,
+                360,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "orb": {
+          "scale": {
+            "0.0": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.35": {
+              "vector": [
+                1.1,
+                1.1,
+                1.1
+              ],
+              "easing": "easeOutBack"
+            },
+            "0.7": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            }
           }
         }
       }
     }
-  }
+  },
+  "geckolib_format_version": 2
 }

@@ -3,14 +3,14 @@
   "minecraft:geometry": [
     {
       "description": {
-        "identifier": "geometry.sorcerers.jogo_ember_insect",
-        "texture_width": 16,
-        "texture_height": 16,
-        "visible_bounds_width": 4,
-        "visible_bounds_height": 4,
+        "identifier": "geometry.jogo_ember_insect",
+        "texture_width": 32,
+        "texture_height": 32,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 1.5,
         "visible_bounds_offset": [
           0,
-          0.5,
+          0.3812,
           0
         ]
       },
@@ -19,25 +19,475 @@
           "name": "root",
           "pivot": [
             0,
-            0,
+            6,
             0
           ],
           "cubes": [
             {
               "origin": [
-                -4,
-                0,
-                -4
+                -1,
+                5.2,
+                1.4
               ],
               "size": [
-                8,
-                8,
-                8
+                2,
+                2,
+                1.6
               ],
-              "uv": [
-                0,
-                0
-              ]
+              "uv": {
+                "north": {
+                  "uv": [
+                    0,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    4,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    8,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    12,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    16,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    20,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -0.5,
+                6,
+                3
+              ],
+              "size": [
+                1,
+                0.8,
+                0.3
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    0,
+                    24
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    2,
+                    24
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    4,
+                    24
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    5,
+                    24
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    21,
+                    27
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    23,
+                    27
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -1.3,
+                4.8,
+                -0.6
+              ],
+              "size": [
+                2.6,
+                2.6,
+                2
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    10,
+                    7
+                  ],
+                  "uv_size": [
+                    6,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    16,
+                    7
+                  ],
+                  "uv_size": [
+                    6,
+                    6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    7
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    26,
+                    7
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    8,
+                    14
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    14,
+                    14
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -1,
+                5,
+                -3.6
+              ],
+              "size": [
+                2,
+                2,
+                3
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    24,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    28,
+                    20
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    20,
+                    14
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    26,
+                    14
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    0,
+                    14
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    4,
+                    14
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "wing_l",
+          "pivot": [
+            -1.3,
+            7.2,
+            0.4
+          ],
+          "parent": "root",
+          "cubes": [
+            {
+              "origin": [
+                -6,
+                7,
+                -1.8
+              ],
+              "size": [
+                4.7,
+                0.3,
+                3.4
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    6,
+                    24
+                  ],
+                  "uv_size": [
+                    10,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    16,
+                    24
+                  ],
+                  "uv_size": [
+                    10,
+                    1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    20,
+                    26
+                  ],
+                  "uv_size": [
+                    7,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    0,
+                    27
+                  ],
+                  "uv_size": [
+                    7,
+                    1
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    0,
+                    0
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    10,
+                    0
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "wing_r",
+          "pivot": [
+            1.3,
+            7.2,
+            0.4
+          ],
+          "parent": "root",
+          "cubes": [
+            {
+              "origin": [
+                1.3,
+                7.05,
+                -1.7
+              ],
+              "size": [
+                4.7,
+                0.3,
+                3.2
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    0,
+                    26
+                  ],
+                  "uv_size": [
+                    10,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    10,
+                    26
+                  ],
+                  "uv_size": [
+                    10,
+                    1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    7,
+                    27
+                  ],
+                  "uv_size": [
+                    7,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    14,
+                    27
+                  ],
+                  "uv_size": [
+                    7,
+                    1
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    20,
+                    0
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    0,
+                    7
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                }
+              }
             }
           ]
         }

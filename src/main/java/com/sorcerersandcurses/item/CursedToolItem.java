@@ -17,8 +17,9 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
  * Ferramenta amaldiçoada: arma com energia própria e um efeito fixo, que escala com FOR (o dano de
  * ataque do jogador já soma a Força). O efeito sai em {@link CursedTools#onHit}; aqui só ficam os
  * atributos do item. Estende SwordItem para valer como arma corpo a corpo (bloqueio, encantamentos).
+ * Só {@link GeoCursedToolItem} estende esta classe (mesma ferramenta, modelo 3D GeckoLib).
  */
-public final class CursedToolItem extends SwordItem {
+public class CursedToolItem extends SwordItem {
 	private final int tool;
 
 	public CursedToolItem(int tool, Properties properties) {

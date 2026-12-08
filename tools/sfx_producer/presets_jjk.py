@@ -190,6 +190,12 @@ PRESETS = {
 }
 
 
+# Lote 2 (famílias): presets_families.py, um timbre por família.
+from presets_families import family_presets  # noqa: E402
+
+PRESETS.update(family_presets())
+
+
 def render(name, seed=None):
     """Renderiza um preset: (áudio final, camadas). Semente fixa por nome, salvo se 'seed' for dado."""
     p = PRESETS[name]

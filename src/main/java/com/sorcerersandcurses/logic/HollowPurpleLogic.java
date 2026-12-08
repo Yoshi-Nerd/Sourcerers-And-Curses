@@ -19,9 +19,14 @@ public final class HollowPurpleLogic {
 	public static final float CARVE_RADIUS = 3.0f;
 	/** Teto de blocos apagados por tick (segurança de TPS). */
 	public static final int MAX_CARVE_PER_TICK = 256;
-	/** Dano em pulsos: a cada N ticks quem está na hitbox leva {@link #PULSE_MULT} × dano da técnica. */
-	public static final int HIT_INTERVAL = 4;
-	public static final float PULSE_MULT = 1.0f;
+	/**
+	 * Dano em pulsos: a cada N ticks quem está na hitbox leva {@link #PULSE_MULT} × dano da técnica, no máximo
+	 * {@link #MAX_HITS_PER_TARGET} vezes por alvo. Quem é atravessado fica ~6 ticks na hitbox, então leva os 3
+	 * pulsos: total 1,25 × (igual às outras finalizações telegrafadas), sem depender do alinhamento dos ticks.
+	 */
+	public static final int HIT_INTERVAL = 2;
+	public static final int MAX_HITS_PER_TARGET = 3;
+	public static final float PULSE_MULT = InnateKits.TELEGRAPH_MULT / MAX_HITS_PER_TARGET;
 	/** Lentidão no conjurador durante a carga (amplificador 1 = −30%). */
 	public static final int CHARGE_SLOW_AMP = 1;
 	/** Raio visual da esfera no voo (cliente). */
@@ -54,6 +59,11 @@ public final class HollowPurpleLogic {
 	/** Pulso de dano neste tick de voo? (o primeiro tick de voo já fere) */
 	public static boolean pulseTick(int flightAge) {
 		return flightAge >= 0 && flightAge % HIT_INTERVAL == 0;
+	}
+
+	/** Dano total máximo num alvo, em múltiplos do dano da técnica. */
+	public static float maxTotalMultiplier() {
+		return PULSE_MULT * MAX_HITS_PER_TARGET;
 	}
 
 	/** Dano de cada pulso a partir do dano da técnica. */

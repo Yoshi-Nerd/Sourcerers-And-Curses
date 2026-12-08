@@ -52,6 +52,38 @@ class PvpBalanceTest {
 		assertTrue(max / min < 2.3f, "dispersão " + min + ".." + max);
 	}
 
+	private static float base(int family, int ability) {
+		return TechniqueDamage.base(Techniques.innateTech(family, ability));
+	}
+
+	/**
+	 * Fase 6B: as técnicas físicas (entidades) têm dano em vários tiques. Medido no pior caso (alvo preso do
+	 * começo ao fim), em unidades de dano base: as finalizações ficam juntas (±25%) e nada passa do teto.
+	 */
+	@Test
+	void physicalTechniquesStayOnTheCurve() {
+		float purple = base(Origins.LIMITLESS, 5) * HollowPurpleLogic.maxTotalMultiplier();
+		float meteor = base(Origins.DISASTER_FLAMES, 5) * InnateKits.TELEGRAPH_MULT;
+		float fuga = base(Origins.SHRINE, 5) * InnateKits.TELEGRAPH_MULT;
+		float nova = base(Origins.BLOOD_MANIPULATION, 5) * InnateKits.CHARGED_MULT + InnateKits.bleedTotal(3, 1f);
+		float[] finishers = {purple, meteor, fuga, nova};
+		float min = Float.MAX_VALUE, max = 0f;
+		for (float v : finishers) {
+			min = Math.min(min, v);
+			max = Math.max(max, v);
+			assertTrue(v <= 18f, "finalização acima do teto: " + v);
+		}
+		assertTrue(max / min <= 1.25f, "finalizações dispersas: " + min + ".." + max);
+
+		float blue = base(Origins.LIMITLESS, 0) * LimitlessOrbLogic.blueTotalMultiplier(false);
+		float maxBlue = base(Origins.LIMITLESS, 4) * LimitlessOrbLogic.blueTotalMultiplier(true);
+		float red = base(Origins.LIMITLESS, 3) * LimitlessOrbLogic.redTotalMultiplier();
+		// Zonas de 3–5 s das outras famílias somam 12 a 15 de base (Malha, Muralha de Chamas).
+		assertTrue(maxBlue <= 14f, "Azul Máximo " + maxBlue);
+		assertTrue(blue <= 8f, "Azul " + blue);
+		assertTrue(red <= 13f, "Vermelho " + red);
+	}
+
 	@Test
 	void deferredHitsAreWorthTheWarning() {
 		assertTrue(InnateKits.TELEGRAPH_MULT >= 1.2f && InnateKits.TELEGRAPH_MULT <= 1.5f);

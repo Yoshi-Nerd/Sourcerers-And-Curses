@@ -18,9 +18,13 @@ public final class SorcererItems {
 
 	static {
 		for (int t = 0; t < CursedTools.COUNT; t++) {
-			TOOLS[t] = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id(CursedTools.KEYS[t]),
-					new CursedToolItem(t, new Item.Properties().durability(CursedTools.DURABILITY[t]).rarity(Rarity.UNCOMMON)
-							.attributes(CursedToolItem.attributes(t))));
+			Item.Properties props = new Item.Properties().durability(CursedTools.DURABILITY[t]).rarity(Rarity.UNCOMMON)
+					.attributes(CursedToolItem.attributes(t));
+			// Lança Invertida do Céu: mesmo id e mesma ferramenta, com modelo 3D GeckoLib (tools/asset_producer).
+			CursedToolItem item = t == CursedTools.SPEAR
+					? new GeoCursedToolItem(t, com.sorcerersandcurses.logic.GeoAssets.INVERTED_SPEAR, props)
+					: new CursedToolItem(t, props);
+			TOOLS[t] = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id(CursedTools.KEYS[t]), item);
 		}
 	}
 
@@ -37,6 +41,11 @@ public final class SorcererItems {
 	public static final Item JUJUTSU_BOOTS = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id("jujutsu_boots"),
 			new SorcererArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS,
 					new Item.Properties().durability(net.minecraft.world.item.ArmorItem.Type.BOOTS.getDurability(20)).rarity(Rarity.UNCOMMON)));
+
+	/** Venda do Gojo: capacete cosmético com modelo GeckoLib e camada emissiva. */
+	public static final Item GOJO_BLINDFOLD = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id("gojo_blindfold"),
+			new GojoBlindfoldItem(new Item.Properties().durability(net.minecraft.world.item.ArmorItem.Type.HELMET.getDurability(15))
+					.rarity(Rarity.RARE)));
 
 	public static final Item DESTINY_DIE = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id("destiny_die"),
 			new DestinyDieItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
@@ -113,6 +122,7 @@ public final class SorcererItems {
 					output.accept(JUJUTSU_JACKET);
 					output.accept(JUJUTSU_PANTS);
 					output.accept(JUJUTSU_BOOTS);
+					output.accept(GOJO_BLINDFOLD);
 					output.accept(DESTINY_DIE);
 					output.accept(ADMIN_SCROLL);
 					output.accept(REBIRTH_SEAL);

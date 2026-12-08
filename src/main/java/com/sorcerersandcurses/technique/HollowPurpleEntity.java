@@ -60,6 +60,11 @@ public final class HollowPurpleEntity extends Entity implements LimitlessOrbs.Ow
 	private int flightTicks = HollowPurpleLogic.FLIGHT_TICKS;
 	private double prevCx, prevCy, prevCz;
 	private boolean hasPrev;
+	/** Teto de pulsos por alvo (HollowPurpleLogic.MAX_HITS_PER_TARGET): ids e contagem num pool fixo por Roxo. */
+	private static final int HIT_SLOTS = 48;
+	private final int[] hitIds = new int[HIT_SLOTS];
+	private final byte[] hitCounts = new byte[HIT_SLOTS];
+	private int hitUsed;
 	/** Só no cliente: último tick em que o renderer disparou os efeitos por tick (tremor, partículas). */
 	public int clientFxTick = -1;
 	/** Só no cliente: o soco de tremor/FOV do disparo já saiu. */
@@ -276,13 +281,35 @@ public final class HollowPurpleEntity extends Entity implements LimitlessOrbs.Ow
 		float dmg = HollowPurpleLogic.pulseDamage(damage);
 		int hits = 0;
 		for (int i = 0; i < list.size(); i++) {
-			hits += InnateTechniques.hurt(owner, d, list.get(i), dmg, true);
+			LivingEntity e = list.get(i);
+			if (takeHit(e.getId())) {
+				hits += InnateTechniques.hurt(owner, d, e, dmg, true);
+			}
 		}
 		TARGETS.clear();
 		if (hits > 0) {
 			int tech = Techniques.innateTech(Origins.LIMITLESS, 5);
 			PlayerTechniques.grantMastery(owner, tech, Techniques.xpPerHit(tech));
 		}
+	}
+
+	/** Conta um pulso no alvo; false se ele já levou o teto. Pool cheio: o alvo novo não tem teto (raro). */
+	private boolean takeHit(int id) {
+		for (int i = 0; i < hitUsed; i++) {
+			if (hitIds[i] == id) {
+				if (hitCounts[i] >= HollowPurpleLogic.MAX_HITS_PER_TARGET) {
+					return false;
+				}
+				hitCounts[i]++;
+				return true;
+			}
+		}
+		if (hitUsed < HIT_SLOTS) {
+			hitIds[hitUsed] = id;
+			hitCounts[hitUsed] = 1;
+			hitUsed++;
+		}
+		return true;
 	}
 
 	@Override

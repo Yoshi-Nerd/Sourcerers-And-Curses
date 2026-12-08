@@ -17,7 +17,7 @@ public final class Zones {
 	public static final byte DIRGE = 3;
 	public static final byte ASH_STORM = 4;
 	// Feedback v3
-	public static final byte VORTEX = 5;
+	// 5: reservado (era o Azul Máximo em zona; hoje é a BlueOrbEntity). Não reaproveitar o id.
 	public static final byte STORM_EYE = 6;
 	public static final byte THUNDERHEAD = 7;
 	public static final byte FROST = 8;
@@ -33,8 +33,7 @@ public final class Zones {
 	public static final byte ERUPTION = 15;
 	public static final byte METEOR = 16;
 	public static final byte SPROUT = 17;
-	/** Reservado (era o Roxo com aviso; hoje é a HollowPurpleEntity). Não reaproveitar o id. */
-	public static final byte PURPLE = 18;
+	// 18: reservado (era o Roxo com aviso; hoje é a HollowPurpleEntity). Não reaproveitar o id.
 	/** Fase 6A Etapa 5: Fuga (Santuário) cai depois do aviso; Estrepes (Construção) pulsam. */
 	public static final byte FUGA = 19;
 	public static final byte CALTROPS = 20;

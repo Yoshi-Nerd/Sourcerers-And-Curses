@@ -7,12 +7,15 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** Renderer GeckoLib dos efeitos GeoFxEntity: o modelo, a animação e a textura vêm do índice sincronizado. */
+/** Renderer GeckoLib dos efeitos GeoFxEntity: o modelo, a animação e a textura (com glowmask) vêm do índice sincronizado. */
 public final class GeoFxRenderer extends GeoEntityRenderer<GeoFxEntity> {
 	public GeoFxRenderer(EntityRendererProvider.Context context) {
 		super(context, new Model());
 		this.shadowRadius = 0.0f;
+		// Energia amaldiçoada emissiva: textures/fx/<id>_glowmask.png (todo modelo de efeito tem o seu).
+		addRenderLayer(new AutoGlowingGeoLayer<>(this));
 	}
 
 	@Override

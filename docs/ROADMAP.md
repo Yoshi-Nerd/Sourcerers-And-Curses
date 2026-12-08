@@ -39,7 +39,7 @@ O que já existe e o que vem depois, por fase. A ordem pode mudar conforme os te
 
 ## Depois: Fase 6B e Fase 11 (pausada)
 
-- **Fase 6B (após fechar a 6A):** Continuação da repaginada avançada do sistema de combate e fluidez PvP.
+- **Fase 6B:** combate repaginado, Ilimitado físico, técnicas máximas físicas, sons, modelos e skins concluídos (roteiro de teste de 08/12/2026); falta só o crash da Convergência. Próxima: última fase antes da versão 1.0 (o Yoshi guia).
 - **Fase 11 (pausada para o futuro — Questline das Maldições):**
   - ~~Capítulo próprio do arco do Junpei usando a Escola Abandonada~~ (feito: Interlúdio de 6 missões com escolha final de Karma).
   - ~~Capítulo 3 (Evento de Intercâmbio de Kyoto) e consequência do desfecho do Junpei~~ (feito: Bloco 3 da Fase 5 concluído).

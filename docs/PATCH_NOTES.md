@@ -416,3 +416,13 @@ Histórico por fase. Números detalhados em [BALANCEAMENTO.md](BALANCEAMENTO.md)
 - Supernova: orbes de sangue giram em volta de você por meio segundo e explodem juntos em estilhaços.
 - Nova regra `/gamerule sorcerersBlockBreaking false` para servidores e mapas prontos: nenhuma técnica quebra blocos.
 - Testes novos: duelo com dois jogadores reais (com e sem PvP), arena cheia medindo o tick do servidor e as quatro técnicas acima.
+
+## Roteiro de teste da 6B: correções, balanceamento e assets (08/12/2026)
+
+- Correções: teste intermitente dos NPCs fixos da Escola (a checagem de chunk carregado agora olha só o ponto do NPC); a câmera do Domínio não atravessa mais paredes (raycast de blocos encurta a órbita); limpeza do Roxo e do Vórtice antigos (`Zones.PURPLE`, `Zones.VORTEX`, `FxPayload.WARN_PURPLE`, `MAX_BLUE_PULL`).
+- Balanceamento: Vazio Roxo com pulso a cada 2 ticks e no máximo 3 pulsos por alvo (1,25 × dano no total); esmagamento do Azul Máximo 1,0 → 0,75; choque na parede do Vermelho 0,6 → 0,4. Tabela em BALANCEAMENTO.md; `PvpBalanceTest` trava a curva das finalizadoras.
+- Sons: 39 SFX novos sintetizados (46 no total), cada técnica com som de conjuração e de impacto (`logic/TechSounds`).
+- Modelos: os 24 efeitos GeckoLib refeitos em pixel art com camada emissiva (`tools/asset_producer/presets_fx.py`).
+- Skins: as 20 skins de NPC revisadas (gola alta do Toge cobrindo a boca, coldre da Mai).
+- Teste novo: todas as 66 técnicas inatas conjuradas duas vezes pela tecla em Survival (`everyInnateAbilityCastsTwiceThroughTheKey`).
+- Pendente: causa do crash da Convergência no cliente (aguardando o crash report).

@@ -1,7 +1,6 @@
 # Estado Atual do Projeto (Checkpoint de Continuidade)
 
-> Última atualização: 07/12/2026 — **Fase 6B: Ilimitado físico (Azul, Vermelho e Vazio Roxo como entidades)**, checkpoint commitado. JUnit verde · 87/87 GameTests (`instituteFixedNpcsDoNotDuplicate` é intermitente). `PROTOCOL_VERSION = 31`.
-> Todos os testes passando: **JUnit OK (182 + 6 de `InnateKitsTest`)** · **LangTest 1:1** · **73/73 GameTests**.
+> Última atualização: 08/12/2026 — **Fase 6B: roteiro de teste aplicado** (correções, balanceamento, 46 sons, 24 modelos GeckoLib com glowmask, 20 skins). JUnit verde · **97/97 GameTests** · build OK. Sem commit. Pendente: crash da Convergência no cliente (aguardando crash report do Yoshi). Próximo: última fase antes da 1.0, guiada pelo Yoshi.
 
 ## Versões e Contagens Atuais
 - **Stack:** Minecraft 1.21.1 · Fabric Loom · Mojang mappings · Java 21 · Mod ID `sorcerers`
@@ -10,6 +9,15 @@
 - **Técnicas (`Techniques`):** `COUNT = 80` (`4` fundamentos + `11 × 6 = 66` ativas inatas + `3` de topo + `7` ativas de árvore)
 - **SavedData (`WorldSitesData`):** `FORMAT_VERSION = 5` (Escola Jujutsu `instituteLayoutVersion = 2` com Pista de Corrida a Leste + Bioma Cidade `sorcerers:cursed_city` + 17 NPCs fixos na Escola/Pista + 7 no posto da Cidade)
 - **Git:** alterações acumuladas ainda **não commitadas** no working tree (não fazer commit/PR sem o usuário pedir).
+
+## Fase 6B — Roteiro de teste (08/12/2026, sem commit)
+- Correções: `WorldSites.FIXED_NPC_ANCHOR` (fim do teste intermitente), `DomainCinematic.freeDistance` (raycast DDA, câmera não atravessa paredes), limpeza de `Zones.PURPLE/VORTEX`, `FxPayload.WARN_PURPLE`, `InnateKits.MAX_BLUE_PULL`.
+- Balanceamento: `HollowPurpleLogic` (intervalo 2, `MAX_HITS_PER_TARGET = 3`, `PULSE_MULT = TELEGRAPH_MULT/3`), `LimitlessOrbLogic.MAX_CRUSH_MULT = 0.75`, `WALL_MULT = 0.4`; `PvpBalanceTest.physicalTechniquesStayOnTheCurve`.
+- Sons: `tools/sfx_producer/presets_families.py` (39 presets) + `logic/TechSounds` tocado em `InnateTechniques.use` e `TechIndicators.hit`.
+- Modelos: `tools/asset_producer/presets_fx.py` (24 efeitos, tipo `fx`), `GeoAssets.FX`, `AutoGlowingGeoLayer` no `GeoFxRenderer`.
+- Skins: `tools/gen_npc_skins.py` (Toge e Mai). `ASSETS_TODO.md` 100% marcado.
+- GameTest novo: `OriginGameTests.everyInnateAbilityCastsTwiceThroughTheKey` (66 técnicas pela tecla).
+- Crash da Convergência: servidor limpo no teste acima; suspeita no cliente (primeiro render de GeoFx com os modelos provisórios antigos). Falta o stack trace.
 
 ## Fases Concluídas
 - **Fases 0 a 3 + Feedbacks v3/v4:** energia amaldiçoada, atributos, combate (reforço `R`, bloqueio botão direito, aparada, ataque forte, combos, lock-on `Tab`, estamina), 4 raças, clãs/tipos de maldição, 15 famílias inatas com maestria I–V e passivos, 6 classes + 12 especializações + árvore de classe (8 nós), 5 ferramentas amaldiçoadas, Boneco de Treino.

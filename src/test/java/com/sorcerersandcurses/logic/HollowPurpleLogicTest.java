@@ -50,7 +50,7 @@ class HollowPurpleLogicTest {
 		assertFalse(HollowPurpleLogic.pulseTick(1));
 		assertTrue(HollowPurpleLogic.pulseTick(HollowPurpleLogic.HIT_INTERVAL));
 		assertFalse(HollowPurpleLogic.pulseTick(-1));
-		assertEquals(10f, HollowPurpleLogic.pulseDamage(10f), 1e-4);
+		assertEquals(10f * HollowPurpleLogic.PULSE_MULT, HollowPurpleLogic.pulseDamage(10f), 1e-4);
 	}
 
 	@Test

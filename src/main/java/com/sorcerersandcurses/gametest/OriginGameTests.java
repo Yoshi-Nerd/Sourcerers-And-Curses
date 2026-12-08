@@ -423,6 +423,56 @@ public final class OriginGameTests implements FabricGameTest {
 		helper.succeed();
 	}
 
+	/**
+	 * Regressão do crash da Convergência: as 66 habilidades inatas saem pelo caminho real da tecla
+	 * (PlayerTechniques.useSlot: animação, VFX, modelo GeckoLib, custo de vida), duas vezes seguidas, num
+	 * jogador em Sobrevivência; depois as entidades físicas rodam 40 ticks. Nenhuma pode lançar exceção.
+	 */
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void everyInnateAbilityCastsTwiceThroughTheKey(GameTestHelper helper) {
+		ServerPlayer p = player(helper, Origins.HUMAN, Origins.CLAN_NONE);
+		p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+		SorcererData d = SorcererAttachments.get(p);
+		Vec3 front = helper.absoluteVec(new Vec3(2.5, 2, 6.5));
+		Zombie zombie = dummy(helper, front.x, front.y, front.z);
+		int before = com.sorcerersandcurses.player.Vfx.modelsSpawned;
+		for (int f = 0; f < Origins.INNATE_COUNT; f++) {
+			d.innate = (byte) f;
+			int root = Techniques.innateTech(f, 0);
+			d.masteryXp[root] = com.sorcerersandcurses.logic.TechniqueTree.xpForLevel(com.sorcerersandcurses.logic.TechniqueTree.MAX_LEVEL);
+			d.grade = (byte) Math.max(d.grade, Grade.GRADE_2);
+			d.techniqueTreeMask = com.sorcerersandcurses.logic.TechniqueTree.ALL_NODES_MASK;
+			d.techniqueTreeMasks[f] = (short) d.techniqueTreeMask;
+			d.markAttributesDirty();
+			for (int a = 0; a < Techniques.ABILITIES_PER_INNATE; a++) {
+				int tech = Techniques.innateTech(f, a);
+				d.slots[(d.activeBar & 1) * Techniques.SLOT_COUNT] = (short) tech;
+				for (int k = 0; k < 2; k++) {
+					d.energy = d.maxEnergy;
+					d.silencedUntil = 0;
+					d.overloadUntil = 0;
+					d.cooldownUntil[tech] = 0;
+					p.setHealth(p.getMaxHealth());
+					p.invulnerableTime = 0;
+					zombie.setHealth(zombie.getMaxHealth());
+					zombie.teleportTo(front.x, front.y, front.z);
+					try {
+						com.sorcerersandcurses.technique.PlayerTechniques.useSlot(p, d, 0, PlayerSorcerer.now(p));
+					} catch (RuntimeException ex) {
+						throw new GameTestAssertException(Techniques.KEYS[tech] + " lançou " + ex);
+					}
+				}
+			}
+		}
+		check(com.sorcerersandcurses.player.Vfx.modelsSpawned > before, "as conjurações trazem o modelo GeckoLib");
+		check(p.isAlive(), "o custo de vida da Convergência/Escala não mata com vida cheia");
+		helper.runAfterDelay(40, () -> {
+			zombie.discard();
+			remove(p);
+			helper.succeed();
+		});
+	}
+
 	// (j) Fase 6A Etapa 5: Boneco de Palha, Santuário, Proporção e Construção.
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 200)
 	public void freeFamilyKits(GameTestHelper helper) {

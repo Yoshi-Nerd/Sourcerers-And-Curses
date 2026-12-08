@@ -3,23 +3,38 @@
   "animations": {
     "animation.construction_blade.idle": {
       "loop": true,
-      "animation_length": 2.0,
+      "animation_length": 1.2,
       "bones": {
         "root": {
-          "rotation": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "2.0": [
-              0,
-              360,
-              0
-            ]
+          "scale": {
+            "0.0": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.6": {
+              "vector": [
+                1.06,
+                1.06,
+                1.06
+              ],
+              "easing": "easeOutBack"
+            },
+            "1.2": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            }
           }
         }
       }
     }
-  }
+  },
+  "geckolib_format_version": 2
 }

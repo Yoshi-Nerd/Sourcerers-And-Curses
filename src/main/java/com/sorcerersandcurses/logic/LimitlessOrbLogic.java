@@ -49,7 +49,7 @@ public final class LimitlessOrbLogic {
 	public static final float RED_CARVE_RADIUS = 4f;
 	/** Janela (ticks) em que bater numa parede depois do empurrão dá dano extra. */
 	public static final int WALL_WINDOW = 12;
-	public static final float WALL_MULT = 0.6f;
+	public static final float WALL_MULT = 0.4f;
 	/** Quanto a entidade fica no ponto do impacto (anéis no cliente e checagem de parede). */
 	public static final int RED_IMPACT_TICKS = 14;
 	/** Vermelho num alvo marcado pelo Azul (InnateKits.RED_ON_BLUE_MULT). */
@@ -113,9 +113,9 @@ public final class LimitlessOrbLogic {
 	public static final float MAX_BLUE_RADIUS = 14f;
 	public static final float MAX_BLUE_CORE = 4.5f;
 	public static final float MAX_BLUE_PULL_MAX = 0.7f;
-	/** Esmaga a cada N ticks (como o pulso do antigo vórtice) com 1,0 × o dano do pulso. */
+	/** Esmaga a cada N ticks (como o pulso do antigo vórtice) com 0,75 × o dano do pulso (era 1,0). */
 	public static final int MAX_CRUSH_INTERVAL = 10;
-	public static final float MAX_CRUSH_MULT = 1.0f;
+	public static final float MAX_CRUSH_MULT = 0.75f;
 	/** Implosão final: raio, dano (× pulso) e cratera (blocos, respeita a regra e a Escola). */
 	public static final int MAX_IMPLODE_TICKS = 6;
 	public static final float MAX_IMPLODE_RADIUS = 6f;
@@ -150,6 +150,25 @@ public final class LimitlessOrbLogic {
 
 	public static float implodeMult(boolean max) {
 		return max ? MAX_IMPLODE_MULT : IMPLODE_MULT;
+	}
+
+	/**
+	 * Dano total máximo do Azul num alvo preso no núcleo do começo ao fim, em múltiplos do dano: esmagamentos
+	 * mais a implosão. Usado pelo PvpBalanceTest.
+	 */
+	public static float blueTotalMultiplier(boolean max) {
+		int crushes = 0;
+		for (int age = 0; age < blueTicks(max); age++) {
+			if (crushTick(age, max)) {
+				crushes++;
+			}
+		}
+		return crushes * crushMult(max) + implodeMult(max);
+	}
+
+	/** Dano máximo do Vermelho num alvo (marca do Azul consumida + choque na parede), em múltiplos do dano. */
+	public static float redTotalMultiplier() {
+		return RED_ON_BLUE_MULT + WALL_MULT;
 	}
 
 	/** Puxão do Azul (comum ou Máximo) a {@code dist} blocos do centro. */

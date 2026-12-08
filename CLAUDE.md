@@ -15,7 +15,7 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - `quest/` — eventos/mundo/NPCs/Sparring/Cortina das missões principais e secundárias (QuestEvents, QuestWorld, QuestNpcEntity, SparringEntity, SparringEvents, CurtainEvents, QuestBossBars)
 - `world/` — Escola Jujutsu, bioma Cidade Moderna (`sorcerers:cursed_city`), Santuários Selados e `WorldSitesData`
 - `player/` — attachment do jogador, eventos, regras de raça/clã/classe, graus de mobs, invocações (OriginRules, MobGradeEvents, Summons, ServerEvents)
-- `item/` — 10 ferramentas amaldiçoadas (CursedTools), Uniforme Jujutsu, ArsenalEvents e itens de admin
+- `item/` — 10 ferramentas amaldiçoadas (CursedTools; a Lança é `GeoCursedToolItem`), Uniforme Jujutsu, Venda do Gojo (GeckoLib), ArsenalEvents e itens de admin
 - `net/` — payloads (Action C2S; Sheet/Energy/Fx/Domain/SkillTree/Banner/Curtain S2C); PROTOCOL_VERSION em ModNetworking
 - `command/` — comandos `/sc` de teste
 - `mixin/` — mixins de servidor; `client/mixin/` — de cliente
@@ -52,6 +52,15 @@ Mod RPG inspirado em Jujutsu Kaisen (sem transformações), com progressão no e
 - Todo SFX tem no mínimo 3 camadas; impacto sempre com camada grave (sub com queda de pitch e saturação). Carga termina no auge; laço fecha sem emenda.
 - Sons sintetizados: `tools/sfx_producer/` (presets em `presets_jjk.py`; `python tools/sfx_producer/export_minecraft.py [nome] [--wav pasta]`). O export grava o `.ogg`, garante a linha em `tools/gen_asset_pipeline.py` (fonte única de `AssetCatalog.SND_*` e do registro em `ModSounds`) e funde o `sounds.json` sem apagar entradas.
 - Tocar sempre pelos índices `AssetCatalog.SND_*`: `Sfx.play` no servidor (pitch variado por tipo e anti-repetição via `SfxLogic`), `VfxFeel.impact` no cliente (já soma o grave), `EntityLoopSound` para laço preso a entidade. Nunca `new SoundEvent` nem string de som no tick.
+## Texturas e modelos 3D (GeckoLib)
+- Produção sempre por `tools/asset_producer/` (Python, Pillow + numpy): `geckolib_builder.py` (ossos, pivôs, cubos, UV automático, templates de GeoItem e de armadura, `.animation.json` base), `pixel_art_core.py` (pintura NEAREST, hue-shift, auto-outline, metal, bandagens, tecido de uniforme, botões em espiral, glowmask, prévia) e presets em `presets_jjk.py`. Rodar `python tools/asset_producer/export_minecraft.py [nome] [--check]`; ele valida antes de gravar e salva a prévia ampliada em `tools/asset_producer/previews/<id>_preview.png` (confira antes de levar ao jogo). Todo id novo entra em `logic/GeoAssets.java` (o `GeoAssetsTest` confere todos).
+- Caminhos: `geo/<tipo>/<id>.geo.json`, `animations/<tipo>/<id>.animation.json`, `textures/<tipo>/<id>.png` + `<id>_glowmask.png` na mesma pasta, com `<tipo>` = `item` | `armor`; ícone 2D de armadura em `textures/item/<id>.png`.
+- **Textura (pixel art fiel ao anime):** 32×32, ou 64×64 de UV para modelo GeckoLib complexo/armadura, com densidade de texel constante (2 texels por unidade). PROIBIDO cor chapada: paleta do anime em rampas com **hue-shifting** (sombra puxa para azul/roxo, luz para amarelo/ciano), gradiente metálico em lâminas e contorno externo escuro de 1 texel, nunca preto puro `#000000`. Nenhuma face com furo.
+- **Modelo:** armas icônicas e itens especiais são `GeoItem` com `.geo.json` formato `1.12.0` e `display` calibrado para mão/GUI/chão (pegada em y = 8, centro do bloco). Uniformes e acessórios são armadura GeckoLib (`ArmorItem` + `GeoItem` + `GeoArmorRenderer`; o GeckoLib 4 não tem classe `GeoArmorItem`) com os ossos padrão `armorHead`, `armorBody`, `armorRightArm`, `armorLeftArm`, `armorRightLeg`, `armorLeftLeg`, `armorRightBoot`, `armorLeftBoot` (template `armor_model`); peças de cabeça por fora da camada de chapéu (≥ 4,5). Só cubos sem rotação (curvas em degraus), rotação só de osso; UV por face; até 64 cubos e textura até 128×128. Item existente migra no mesmo registro (nunca duplicar id).
+- **Camada emissiva:** arma com energia amaldiçoada, olhos (Seis Olhos) e selos usam `AutoGlowingGeoLayer` no renderer e um `<id>_glowmask.png` pareado (mesmo tamanho, fundo 100% transparente, só os pixels que brilham). O GeckoLib copia a cor da base com o alfa do glowmask e apaga o pixel da base: pinte a cor da luz na própria base, use alfa 255, nunca marque pixel transparente; glowmask vazio quebra o carregamento.
+- Animação: `animation.<id>.idle` em laço (balanço sutil ou energia pulsando), só osso, sempre com easing.
+- Java: o item comum pede o renderer por `GeoItemHooks` (o cliente registra em `client/geo/GeoItemRenderers`); renderer criado uma vez, `FixedGeoModel` com `ResourceLocation` resolvidos no construtor.
+
 <!-- SHARED:END -->
 
 ## Regras de trabalho (economia de tokens)

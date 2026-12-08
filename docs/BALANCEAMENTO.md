@@ -642,6 +642,7 @@ Ids: 4 + família × 5 + habilidade (15 famílias, 79 técnicas). NBT formato 6,
 - **Espíritos Amaldiçoados (`CursedSpiritEntity`):** 4 variantes — *Errante*, *Elite Marcada*, *Portador de Dedo* e *Mahito*.
 - **Sistema de Dinheiro — Ienes (`¥`, `SorcererData.yen`):** Mission Board (`{250..12000}` ¥ + bônus diário `×1,5`), Side-Quests (`350–2500 ¥`), Sparring (`160–700 ¥`), Eventos de Cortina (`800+400g ¥`), Santuários Selados (`350–800 ¥`) e Capítulo 2 (`2.000 ¥`).
 - **Uniforme da Escola Jujutsu (`UniformBonus`):** Faixa `¥ 450`, Casaco `¥ 900`, Calça `¥ 750`, Botas `¥ 500`. Bônus: **2+ peças** `+12%` regen EA; **4 peças** `+10%` Estamina máx. e `-10%` dano mágico recebido.
+- **Venda do Gojo (`gojo_blindfold`, capacete GeckoLib):** cosmético; defesa `1`, tenacidade `0`, encantabilidade `15`, durabilidade de capacete base `15` (165), reparo com lã preta, sem bônus de conjunto. Não está na loja nem no loot (só criativo) até a decisão de onde obtê-la.
 - **Eventos de Cortina (`CurtainEvents`) e Santuários Selados (`SealedShrineBlock`):** Cortina na Cidade Amaldiçoada (cúpula negra r24, recarga natural 8 min); 2 Santuários Selados nas bordas da Cidade (`350–800 ¥`, `40–90 TP`, relíquia rara e 50% de emboscada).
 
 ### Cidade Amaldiçoada 256×256 (Fase 5 Bloco 2, etapa 1)
@@ -921,6 +922,14 @@ Se o pitch sortear quase o mesmo valor da reprodução anterior do mesmo som (me
 
 Todos: Vorbis mono 44100 Hz, pico -1 dBFS, ≥3 camadas, sem silêncio no início.
 
+### Sons por técnica (`logic/TechSounds`)
+
+| Item | Valor |
+|---|---|
+| Conjuração | 1 som por (família, habilidade), no peito do conjurador (y + 0,6), volume do tipo; Azul, Vermelho, Azul Máximo, Roxo, Supernova, Fuga e Meteoro ficam com o som da própria entidade |
+| Impacto | 1 som por técnica e tick no alvo (área com 10 alvos não empilha), volume × 0,8; famílias com impacto próprio: Fala, Projeção, Sangue, Boneco de Palha e Plantas |
+| Produção | 39 presets de família em `tools/sfx_producer/presets_families.py` (46 sons no total, mono 44,1 kHz, pico ≈ −1 dBFS) |
+
 ## Treino guiado no Boneco (Fase 6B)
 
 | Desafio | Meta | Tempo limite | S / A / B (s) | TP (1ª vez) |
@@ -980,7 +989,7 @@ Todos: Vorbis mono 44100 Hz, pico -1 dBFS, ≥3 camadas, sem silêncio no iníci
 | Carga | 30 ticks a 3 blocos dos olhos, seguindo a mira; Lentidão II leve (amplificador 1, −30%) no conjurador |
 | Voo | 100 ticks a 0,9 bloco/tick (90 blocos), linha reta na mira do fim da carga |
 | Hitbox | 5×5×5 (raio 2,5 a partir do centro) |
-| Dano | pulso a cada 4 ticks: 1,0 × dano da técnica (área), em quem estiver na hitbox (era 0,6) |
+| Dano | pulso a cada 2 ticks: 0,4167 × dano da técnica (área) = `TELEGRAPH_MULT / 3`; no máximo 3 pulsos por alvo (`MAX_HITS_PER_TARGET`, até 48 alvos por disparo), total 1,25 × dano. Antes: 1,0 a cada 4 ticks sem teto (5 a 8 pulsos num alvo lento = 5× a 8×) |
 | Túnel | esfera de raio 3; só a casca frontal (dentro da esfera atual e fora da anterior); `setBlock(AIR, 2)`, sem drop; pula ar e indestrutíveis; teto 256 blocos/tick; some se a frente entrar em chunk não carregado; nunca quebra dentro da Escola Jujutsu nem da Pista (vale também para o Vermelho) |
 | Visual (cliente) | raio 2,6 com easeOutBack ao nascer e easeInQuad nos 10 ticks finais; tremor 3,5 no disparo e 1,1 a cada 2 ticks de voo, zerando a 48 blocos |
 
@@ -995,18 +1004,33 @@ Todos: Vorbis mono 44100 Hz, pico -1 dBFS, ≥3 camadas, sem silêncio no iníci
 | Vermelho: carga | 15 ticks presa à frente da mão (1,1 à frente, 0,35 à direita) |
 | Vermelho: voo | 2,4 blocos/tick, até 40 ticks; colisão amostrada a cada 0,5 bloco (blocos sólidos e hostis, folga 0,6) |
 | Vermelho: explosão | 1 × dano (×1,4 se consumir a marca do Azul) em raio 5; empurrão 2,2 na origem (metade na borda) + 0,45 para cima; blocos em raio 4 (`setBlock(AIR, 2)`, sem drop) |
-| Vermelho: parede | até 12 ticks depois do empurrão, bater numa parede dá 0,6 × dano (uma vez por alvo) |
+| Vermelho: parede | até 12 ticks depois do empurrão, bater numa parede dá 0,4 × dano (uma vez por alvo; era 0,6) |
 | Visual (cliente) | Azul: tremor 2,2 na implosão; Vermelho: FOV kick 2,5 na carga e 5 no disparo, tremor 5 no impacto (alcance 44) e 3 anéis de choque escalonados em 2 ticks |
 
 ## Técnicas máximas físicas (`logic/CataclysmLogic`, `LimitlessOrbLogic`, entidades em `technique/`)
 
 | Item | Valor |
 |---|---|
-| Azul Máximo (`BlueOrbEntity`, Máximo) | ponto da mira (16 × alcance), 1,5 acima; 60 ticks; atração em raio 14 (puxão 0,06 → 0,7); núcleo 4,5 esmaga a cada 10 ticks com 1,0 × o dano do pulso; implosão no tick 54: 2,0 × pulso em raio 6 e cratera de raio 3; visual ×2,2 |
+| Azul Máximo (`BlueOrbEntity`, Máximo) | ponto da mira (16 × alcance), 1,5 acima; 60 ticks; atração em raio 14 (puxão 0,06 → 0,7); núcleo 4,5 esmaga a cada 10 ticks com 0,75 × o dano do pulso (era 1,0); implosão no tick 54: 2,0 × pulso em raio 6 e cratera de raio 3; visual ×2,2 |
 | Meteoro (`MeteorEntity`) | nasce 28 blocos acima e 10 atrás do ponto mirado; cai em 30 ticks (easeInQuad); explosão igual à antiga (raio 6, ×1,25, +2 Calor) e cratera de raio 3,5 |
 | Fuga (`FugaArrowEntity`) | carga de 15 ticks na mão; flecha a 2,5 blocos/tick até o ponto mirado (teto 24 ticks), colisão a cada 0,5 bloco (folga 0,5); explosão igual à antiga (raio 5,5, ×1,25, fogo 5 s); não quebra blocos |
 | Supernova (`SupernovaEntity`) | 6 orbes giram em volta do conjurador por 10 ticks e explodem onde ele estiver: dano × (1,35 se comprimido) em raio 5 × alcance, 3 de Sangramento |
 | Visual (cliente) | Meteoro: tremor crescendo nos últimos 10 ticks, tremor 6 e FOV 9 no impacto (alcance 56); Fuga: FOV 2 na carga, 5 no disparo, tremor 4,5 no impacto; Supernova: tremor 3,2; Azul Máximo: tremor 4,5 e FOV 7 na implosão |
+
+## Revisão do balanceamento 6B (`PvpBalanceTest.physicalTechniquesStayOnTheCurve`)
+
+Dano total de um alvo que recebe a técnica inteira, em múltiplos do dano base da técnica (Maestria e atributos à parte). A regra da curva: finalizadoras (habilidade 5) ≤ 18 e a maior no máximo 1,25 × a menor; Azul ≤ 8, Vermelho ≤ 13, Azul Máximo ≤ 14.
+
+| Técnica | Antes | Agora | Mudança |
+|---|---|---|---|
+| Vazio Roxo | 14 × N pulsos, sem teto | 17,5 (1,25 × 14) | pulso a cada 2 ticks, 0,4167× por pulso, 3 pulsos por alvo |
+| Meteoro | 16,25 | 16,25 | nenhuma |
+| Fuga | 16,25 | 16,25 | nenhuma |
+| Supernova | ≈ 15,75 (12,15 + Sangramento 3,6) | ≈ 15,75 | nenhuma |
+| Azul Máximo | 16,0 (6 × 1,0 + 2,0) × 2 | 13,0 (6 × 0,75 + 2,0) × 2 | esmagamento do núcleo 1,0 → 0,75 × pulso |
+| Azul | 7,6 | 7,6 | nenhuma |
+| Vermelho | 14,0 ((1,4 + 0,6) × 7) | 12,6 ((1,4 + 0,4) × 7) | parede 0,6 → 0,4 × dano |
+| Convergência | dentro da curva | dentro da curva | nenhuma (o problema era o crash) |
 
 ## Regra de servidor e desempenho
 

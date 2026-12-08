@@ -74,7 +74,9 @@ public final class WorldSitesGameTests implements FabricGameTest {
 		try {
 			// O NPC precisa nascer dentro da área do teste (chunk com entidades carregadas); senão o ensure adia e
 			// devolve null de forma intermitente. A base da Escola é calculada a partir do ponto do NPC.
-			BlockPos npcAt = helper.absolutePos(new BlockPos(3, 2, 3));
+			// Centro do chunk que contém a área do teste: a folga do ponto fixo nunca cai num chunk sem entidades.
+			BlockPos inside = helper.absolutePos(new BlockPos(3, 2, 3));
+			BlockPos npcAt = new BlockPos((inside.getX() & ~15) + 8, inside.getY(), (inside.getZ() & ~15) + 8);
 			BlockPos base = npcAt.offset(-SiteLayout.npcOffsetX(Quests.NPC_MENTOR), 0, -SiteLayout.npcOffsetZ(Quests.NPC_MENTOR));
 			data.instituteLocated = true;
 			data.instituteX = base.getX();

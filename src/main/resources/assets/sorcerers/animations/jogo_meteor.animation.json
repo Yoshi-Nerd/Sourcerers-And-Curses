@@ -3,23 +3,38 @@
   "animations": {
     "animation.jogo_meteor.idle": {
       "loop": true,
-      "animation_length": 2.0,
+      "animation_length": 3.0,
       "bones": {
         "root": {
           "rotation": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "2.0": [
-              0,
-              360,
-              0
-            ]
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1.5": {
+              "vector": [
+                180,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "3.0": {
+              "vector": [
+                360,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
           }
         }
       }
     }
-  }
+  },
+  "geckolib_format_version": 2
 }

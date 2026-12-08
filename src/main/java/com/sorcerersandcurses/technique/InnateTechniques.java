@@ -98,6 +98,10 @@ public final class InnateTechniques {
 			TechIndicators.pop(prevCaster, prevTech);
 			com.sorcerersandcurses.player.Vfx.end(prevVfx);
 		}
+		int castSnd = com.sorcerersandcurses.logic.TechSounds.cast(family, ability);
+		if (castSnd >= 0) {
+			com.sorcerersandcurses.audio.Sfx.play(p.level(), p.getX(), p.getY(0.6), p.getZ(), castSnd);
+		}
 		if (hits > 0) {
 			PlayerTechniques.grantMastery(p, tech, Techniques.xpPerHit(tech), pvpHit);
 		}
@@ -1156,13 +1160,6 @@ public final class InnateTechniques {
 					if (e.isAlive()) {
 						addHeat(owner, d, e, 0, now, Techniques.innateTech(Origins.DISASTER_FLAMES, 3));
 					}
-				} else if (kind == Zones.VORTEX && e.isAlive()) {
-					double dx = x - e.getX(), dz = z - e.getZ();
-					double len = Math.sqrt(dx * dx + dz * dz);
-					if (len > 0.5) {
-						e.push(dx / len * InnateKits.MAX_BLUE_PULL, 0.05, dz / len * InnateKits.MAX_BLUE_PULL);
-						e.hurtMarked = true;
-					}
 				} else if (kind == Zones.CALTROPS) {
 					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
 				} else if (kind == Zones.GROVE) {
@@ -1173,7 +1170,7 @@ public final class InnateTechniques {
 		}
 		boolean pvpHit = lastCastPvpOrSparring;
 		lastCastPvpOrSparring = prevPvp;
-		PlayerTechniques.fx(level, kind == Zones.FLAME ? FxPayload.FLAME_ZONE : kind == Zones.VORTEX ? FxPayload.VORTEX
+		PlayerTechniques.fx(level, kind == Zones.FLAME ? FxPayload.FLAME_ZONE
 				: kind == Zones.THORN ? FxPayload.THREAD : kind == Zones.CALTROPS ? FxPayload.IRON_BURST : FxPayload.DIRGE, x, y, z);
 		if (hits > 0 && d.innate >= 0) {
 			PlayerTechniques.grantMastery(owner, Techniques.innateTech(d.innate, 0), 4, pvpHit);

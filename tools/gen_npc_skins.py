@@ -775,9 +775,17 @@ def toge(s):
     hair(s, hc, bangs=[3, 2, 3, 3, 2, 3, 2, 3], side=[4, 4, 4, 4, 5, 5, 5, 5], back=6,
          ov_bangs=[3, 1, 3, 2, 1, 3, 1, 3], ov_side=[3, 2, 3, 2, 3, 2, 2, 3], ov_back=4, shine=1)
     tokyo_uniform(s, sk, collar_rows=3)
-    # gola fechada cobrindo a boca, com zíper
+    # Gola alta do uniforme subindo até o nariz (camada externa da cabeça), como no anime: cobre a boca e o selo
+    # de serpente e presas do clã Inumaki; o selo aparece só de leve na lateral da bochecha, por cima da gola.
+    for face_name in ("right", "front", "left", "back"):
+        for fx in range(8):
+            for fy in (5, 6, 7):
+                s.shade("head", 1, face_name, fx, fy, TOKYO, "cloth", 0.5 if fy == 5 else (-0.1 if fy == 6 else -0.5))
     for fy in (5, 6, 7):
         s.dot("head", 1, "front", 4, fy, tone(SILVER, 0.2 if fy % 2 else -0.4))
+    seal = (120, 70, 150)
+    for fx, fy in ((1, 4), (6, 4)):
+        s.dot("head", 0, "front", fx, fy, mix(tone(sk, -0.4), seal, 0.5))
 
 
 def panda(s):
@@ -967,6 +975,13 @@ def mai(s):
         s.dot("body", 0, "front", 4, fy, (186, 60, 80))
     arms(s, KYOTO, sk, cuff=(150, 46, 66))
     skirt(s, (36, 30, 36), (26, 22, 28), (30, 24, 26))
+    # coldre do revólver na coxa direita (camada externa), com a coronha de madeira aparecendo
+    holster = (58, 36, 26)
+    for fy in range(5, 9):
+        for fx in (0, 1):
+            s.shade("rleg", 1, "right", fx, fy, holster, "leather", 0.3 - 0.15 * (fy - 5))
+    s.dot("rleg", 1, "right", 1, 4, (122, 62, 30))
+    s.dot("rleg", 1, "right", 0, 4, (92, 48, 26))
 
 
 def kamo(s):

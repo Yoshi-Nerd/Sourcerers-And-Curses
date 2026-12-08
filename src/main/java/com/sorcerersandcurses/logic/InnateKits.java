@@ -194,9 +194,8 @@ public final class InnateKits {
 	/** Azul marca por 3 s; Vermelho num alvo marcado faz ×1,4 e consome. */
 	public static final int BLUE_MARK_TICKS = 60;
 	public static final float RED_ON_BLUE_MULT = 1.4f;
-	/** Azul Máximo: vórtice de 3 s que puxa a cada pulso. */
+	/** Azul Máximo: duração base de 3 s (a física fica em LimitlessOrbLogic). */
 	public static final int MAX_BLUE_TICKS = 60;
-	public static final double MAX_BLUE_PULL = 0.35;
 
 	/** EA (centésimos) que o Infinito gasta para bloquear {@code blockedHp} de vida. */
 	public static int infinityDrain(float blockedHp, boolean passive) {

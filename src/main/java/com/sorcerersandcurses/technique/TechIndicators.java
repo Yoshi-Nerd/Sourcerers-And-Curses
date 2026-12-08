@@ -20,6 +20,9 @@ public final class TechIndicators {
 	private static final int[] RING_TECH = new int[RING];
 	private static final long[] RING_TICK = new long[RING];
 	private static int ringNext;
+	/** Um som de impacto por técnica e tick (área com 10 alvos não empilha 10 sons). */
+	private static long hitSndTick = -1;
+	private static int hitSndTech = -1;
 
 	private static int tech = -1;
 	private static ServerPlayer caster;
@@ -69,6 +72,14 @@ public final class TechIndicators {
 		RING_TECH[ringNext] = t;
 		RING_TICK[ringNext] = now;
 		ringNext = (ringNext + 1) % RING;
+		if (now != hitSndTick || t != hitSndTech) {
+			hitSndTick = now;
+			hitSndTech = t;
+			int snd = com.sorcerersandcurses.logic.TechSounds.hit(Techniques.family(t));
+			if (snd >= 0) {
+				com.sorcerersandcurses.audio.Sfx.play(target.level(), target.getX(), target.getY(0.5), target.getZ(), snd, 0.8f);
+			}
+		}
 		TechHitPayload payload = new TechHitPayload(id, (short) t, (short) 0);
 		send(owner, payload);
 		if (target instanceof ServerPlayer sp) {

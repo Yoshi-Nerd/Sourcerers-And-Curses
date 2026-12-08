@@ -22,6 +22,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 public final class SorcerersClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Itens GeckoLib (Lança Invertida do Céu, Venda do Gojo): renderers criados só na primeira renderização.
+		com.sorcerersandcurses.client.geo.GeoItemRenderers.init();
 		// Handlers já rodam na thread do cliente no 1.21.
 		ClientPlayNetworking.registerGlobalReceiver(SheetPayload.TYPE, (payload, context) -> ClientSorcererState.applySheet(payload));
 		ClientPlayNetworking.registerGlobalReceiver(EnergyPayload.TYPE, (payload, context) -> ClientSorcererState.applyEnergy(payload));

@@ -3,23 +3,38 @@
   "animations": {
     "animation.ratio_line_marker.idle": {
       "loop": true,
-      "animation_length": 2.0,
+      "animation_length": 1.0,
       "bones": {
         "root": {
-          "rotation": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "2.0": [
-              0,
-              360,
-              0
-            ]
+          "scale": {
+            "0.0": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [
+                1.1,
+                1.02,
+                1
+              ],
+              "easing": "easeOutBack"
+            },
+            "1.0": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutSine"
+            }
           }
         }
       }
     }
-  }
+  },
+  "geckolib_format_version": 2
 }

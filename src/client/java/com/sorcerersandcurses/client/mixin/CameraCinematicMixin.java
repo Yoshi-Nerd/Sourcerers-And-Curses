@@ -29,7 +29,7 @@ public abstract class CameraCinematicMixin {
 		if (entity != Minecraft.getInstance().player || !DomainCinematic.active()) {
 			return;
 		}
-		DomainCinematic.compute();
+		DomainCinematic.compute(level);
 		this.detached = true;
 		setRotation(DomainCinematic.camYaw, DomainCinematic.camPitch);
 		setPosition(DomainCinematic.camX, DomainCinematic.camY, DomainCinematic.camZ);
