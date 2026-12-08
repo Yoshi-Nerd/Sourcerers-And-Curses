@@ -81,11 +81,11 @@
   "attribute.sorcerers.rsv.name": "Reserva",
   "attribute.sorcerers.ctl.name": "Controle",
   "attribute.sorcerers.per.name": "Percepção",
-  "attribute.sorcerers.for.desc": "Dano corpo a corpo e com ferramentas amaldiçoadas.",
+  "attribute.sorcerers.for.desc": "Dano corpo a corpo, ferramentas amaldiçoadas, Punho Divergente e técnicas físicas (Proporção, Boogie Woogie, Projeção).",
   "attribute.sorcerers.res.desc": "Vida máxima, armadura, resistência a repulsão e regeneração de vida fora de combate.",
-  "attribute.sorcerers.agi.desc": "Velocidade de movimento e ritmo de ataque.",
+  "attribute.sorcerers.agi.desc": "Velocidade de movimento, ritmo de ataque e técnicas físicas (principal na Projeção).",
   "attribute.sorcerers.rsv.desc": "Tamanho da reserva de energia amaldiçoada (+12 por ponto).",
-  "attribute.sorcerers.ctl.desc": "Aumenta a potência das técnicas, a janela do Impacto Ressonante e acelera a regeneração de EA.",
+  "attribute.sorcerers.ctl.desc": "Aumenta a potência das técnicas mágicas, a janela do Impacto Ressonante e acelera a regeneração de EA.",
   "attribute.sorcerers.per.desc": "Chance crítica e leitura de energia (detectar maldições).",
   "key.sorcerers.dodge": "Esquiva Amaldiçoada",
   "key.sorcerers.slot_1": "Técnica: slot 1",
@@ -238,7 +238,7 @@
   "technique.sorcerers.ash_wave.short": "MARÉ",
   "technique.sorcerers.ash_storm.short": "TEMP",
   "technique.sorcerers.pulse.desc": "Projétil curto de energia bruta (~16 blocos). Dano: 5 + 0,2 × Controle + 0,05 × Reserva.",
-  "technique.sorcerers.divergent_fist.desc": "Prepara o próximo soco: 6 ticks depois chega um segundo impacto de energia (80% do dano de ataque, +1% por ponto de Controle).",
+  "technique.sorcerers.divergent_fist.desc": "Prepara o próximo soco: 6 ticks depois chega um segundo impacto de energia (80% do dano de ataque, +1,5% por ponto de Força).",
   "technique.sorcerers.thread_bind.desc": "Fio na mira (16 blocos): pequeno dano, prende por 2 s e liga o alvo por 8 s.",
   "technique.sorcerers.thread_trap.desc": "Teia no chão mirado (até 3, duram 15 s). Quando uma maldição pisa, prende e liga todos num raio de 3.",
   "technique.sorcerers.thread_pull.desc": "Puxa todos os alvos ligados para perto de você, com dano e um breve atordoamento.",
@@ -2569,5 +2569,6 @@
   "item.sorcerers.fortune_talisman": "Talismã da Fortuna",
   "item.sorcerers.fortune_talisman.tooltip": "Usar: XP ×2 por 10 min. O tempo acumula e só corre com você no mundo.",
   "advancement.sorcerers.fortune_used.title": "Sorte de Feiticeiro",
-  "advancement.sorcerers.fortune_used.desc": "Use um Talismã da Fortuna."
+  "advancement.sorcerers.fortune_used.desc": "Use um Talismã da Fortuna.",
+  "screen.sorcerers.rec_level": "Nv. rec. %s"
 }

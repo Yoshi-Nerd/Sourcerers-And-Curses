@@ -113,7 +113,7 @@ public final class Quests {
 	/** Tolerância vertical para considerar que o jogador chegou à área. */
 	public static final int ANCHOR_HEIGHT = 16;
 	/** Maldições menores que aparecem no prédio (cap. 1, missão 4). */
-	public static final int CURSES_SPAWNED = 5;
+	public static final int CURSES_SPAWNED = 4;
 	/** Nível exigido para a promoção a Grau 3 no fim do capítulo 1. */
 	public static final int PROMOTION_LEVEL = 6;
 	/** Nível exigido para a promoção a Grau 2 no fim do capítulo 2. */

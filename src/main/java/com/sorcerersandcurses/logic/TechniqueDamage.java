@@ -7,22 +7,25 @@ package com.sorcerersandcurses.logic;
  * Escalas:
  * <ul>
  *   <li>mágica (técnicas inatas): 1 + CTL × 0,045 + RSV × 0,008</li>
- *   <li>física (Sementes de Ferro): 1 + FOR × 0,015 + CTL × 0,006</li>
+ *   <li>física (Proporção, Boogie Woogie): 1 + FOR × 0,035 + AGI × 0,012 — sem termo de CTL</li>
+ *   <li>física da Projeção: 1 + FOR × 0,025 + AGI × 0,022</li>
  *   <li>Pulso: 5 + 0,3 × CTL + 0,05 × RSV</li>
- *   <li>Punho Divergente: segundo impacto = 80% do dano de ataque × (1 + CTL × 0,015)</li>
+ *   <li>Punho Divergente: segundo impacto = 80% do dano de ataque × (1 + FOR × 0,015)</li>
  * </ul>
  * Os valores efetivos já trazem raça, clã e reforço (recomputeDerived).
  */
 public final class TechniqueDamage {
 	public static final float MAGIC_PER_CTL = 0.045f;
 	public static final float MAGIC_PER_RSV = 0.008f;
-	public static final float PHYS_PER_FOR = 0.015f;
-	public static final float PHYS_PER_CTL = 0.006f;
+	public static final float PHYS_PER_FOR = 0.035f;
+	public static final float PHYS_PER_AGI = 0.012f;
+	public static final float PROJ_PER_FOR = 0.025f;
+	public static final float PROJ_PER_AGI = 0.022f;
 	public static final float PULSE_BASE = 5f;
 	public static final float PULSE_PER_CTL = 0.3f;
 	public static final float PULSE_PER_RSV = 0.05f;
-	public static final float FIST_PER_CTL = 0.015f;
-	/** Custo de EA cresce com a escala de dano e com Controle: 1 + (escala − 1) × 0,85 + CTL × 0,02, teto ×3,5. */
+	public static final float FIST_PER_FOR = 0.015f;
+	/** Custo de EA cresce com a escala de dano e com o atributo de escala: 1 + (escala − 1) × 0,85 + atributo × 0,02, teto ×3,5. */
 	public static final float COST_PER_SCALE = 0.85f;
 	public static final float COST_PER_CTL = 0.02f;
 	public static final float COST_SCALE_CAP = 3.5f;
@@ -115,16 +118,30 @@ public final class TechniqueDamage {
 
 	/** Escala usada pela técnica: Projeção, Proporção e Boogie Woogie são físicas; demais são mágicas. */
 	public static byte scaling(int tech) {
-		int f = Techniques.family(tech);
-		return f == Origins.PROJECTION || f == Origins.RATIO || f == Origins.BOOGIE_WOOGIE ? PHYSICAL : MAGIC;
+		return physicalFamily(Techniques.family(tech)) ? PHYSICAL : MAGIC;
+	}
+
+	public static boolean physicalFamily(int family) {
+		return family == Origins.PROJECTION || family == Origins.RATIO || family == Origins.BOOGIE_WOOGIE;
+	}
+
+	/** Atributo que escala a família: AGI na Projeção, FOR nas outras físicas, CTL nas mágicas (custo e Refinamento). */
+	public static int scalingAttr(int family) {
+		if (family == Origins.PROJECTION) {
+			return Attr.AGI;
+		}
+		return physicalFamily(family) ? Attr.FOR : Attr.CTL;
 	}
 
 	public static float magic(SorcererData d) {
 		return 1f + d.effective[Attr.CTL] * MAGIC_PER_CTL + d.effective[Attr.RSV] * MAGIC_PER_RSV;
 	}
 
-	public static float physical(SorcererData d) {
-		return 1f + d.effective[Attr.FOR] * PHYS_PER_FOR + d.effective[Attr.CTL] * PHYS_PER_CTL;
+	public static float physical(SorcererData d, int family) {
+		if (family == Origins.PROJECTION) {
+			return 1f + d.effective[Attr.FOR] * PROJ_PER_FOR + d.effective[Attr.AGI] * PROJ_PER_AGI;
+		}
+		return 1f + d.effective[Attr.FOR] * PHYS_PER_FOR + d.effective[Attr.AGI] * PHYS_PER_AGI;
 	}
 
 	public static float pulse(SorcererData d, float potency) {
@@ -137,12 +154,12 @@ public final class TechniqueDamage {
 			return pulse(d, 1f) / PULSE_BASE;
 		}
 		if (tech == Techniques.DIVERGENT_FIST) {
-			return 1f + d.effective[Attr.CTL] * FIST_PER_CTL;
+			return 1f + d.effective[Attr.FOR] * FIST_PER_FOR;
 		}
 		if (!Techniques.isInnate(tech) || mode(tech) == NONE) {
 			return 1f;
 		}
-		return scaling(tech) == PHYSICAL ? physical(d) : magic(d);
+		return scaling(tech) == PHYSICAL ? physical(d, Techniques.family(tech)) : magic(d);
 	}
 
 	/** Fator do custo de EA: técnicas escalam com o dano e com o Controle (exceto Reforço e Esquiva). */
@@ -152,13 +169,15 @@ public final class TechniqueDamage {
 		}
 		float s = attrScale(d, tech);
 		float scaleExtra = s > 1f ? (s - 1f) * COST_PER_SCALE : 0f;
-		float ctlExtra = d.effective[Attr.CTL] * COST_PER_CTL;
-		return Math.min(COST_SCALE_CAP, 1f + scaleExtra + ctlExtra);
+		int attr = Techniques.isInnate(tech) ? scalingAttr(Techniques.family(tech))
+				: tech == Techniques.DIVERGENT_FIST ? Attr.FOR : Attr.CTL;
+		float attrExtra = d.effective[attr] * COST_PER_CTL;
+		return Math.min(COST_SCALE_CAP, 1f + scaleExtra + attrExtra);
 	}
 
 	/** Fração do dano de ataque que o segundo impacto do Punho Divergente causa. */
 	public static float fistRatio(SorcererData d) {
-		return Techniques.FIST_RATIO * (1f + d.effective[Attr.CTL] * FIST_PER_CTL);
+		return Techniques.FIST_RATIO * (1f + d.effective[Attr.FOR] * FIST_PER_FOR);
 	}
 
 	/** Força da Semente de Ferro plantada pelo soco. */
@@ -200,7 +219,7 @@ public final class TechniqueDamage {
 		if (b <= 0f) {
 			return 0f;
 		}
-		float scale = scaling(tech) == PHYSICAL ? physical(d) : magic(d);
+		float scale = scaling(tech) == PHYSICAL ? physical(d, Techniques.family(tech)) : magic(d);
 		return b * scale * potency * outgoing(d, tech);
 	}
 

@@ -494,8 +494,8 @@ public final class ActiveDomains {
 				}
 			}
 			case DomainLogic.BOSS_DOMAIN_MAHITO -> {
-				// Auto-Encarnação da Perfeição (Mahito): dano espiritual + Wither e fraqueza
-				target.addEffect(new MobEffectInstance(MobEffects.WITHER, 35, 1, false, true));
+				// Auto-Encarnação da Perfeição (Mahito): dano espiritual + Wither I e fraqueza
+				target.addEffect(new MobEffectInstance(MobEffects.WITHER, 35, com.sorcerersandcurses.logic.EnemyStats.MAHITO_DOMAIN_WITHER_AMP, false, true));
 				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 35, 2, false, true));
 				dealSureHit(e, owner, ownerData, target, dmg * 1.15f);
 			}

@@ -26,7 +26,7 @@ class PvpBalanceTest {
 			else if (v > c) { c = v; }
 		}
 		int sample = Techniques.innateTech(family, 0);
-		float scale = TechniqueDamage.scaling(sample) == TechniqueDamage.PHYSICAL ? TechniqueDamage.physical(d) : TechniqueDamage.magic(d);
+		float scale = TechniqueDamage.scaling(sample) == TechniqueDamage.PHYSICAL ? TechniqueDamage.physical(d, family) : TechniqueDamage.magic(d);
 		return (a + b + c) * scale * TechniqueTree.potency(TechniqueTree.MAX_LEVEL);
 	}
 
@@ -82,6 +82,21 @@ class PvpBalanceTest {
 		assertTrue(maxBlue <= 14f, "Azul Máximo " + maxBlue);
 		assertTrue(blue <= 8f, "Azul " + blue);
 		assertTrue(red <= 13f, "Vermelho " + red);
+
+		// Fase Final: a escala física vem de FOR/AGI, sem CTL, e fica na faixa da mágica para um Grau 2.
+		SorcererData d = grade2();
+		d.effective[Attr.AGI] = 20;
+		float ratio = TechniqueDamage.physical(d, Origins.RATIO);
+		float proj = TechniqueDamage.physical(d, Origins.PROJECTION);
+		float magic = TechniqueDamage.magic(d);
+		d.effective[Attr.CTL] = 0;
+		assertEquals(ratio, TechniqueDamage.physical(d, Origins.RATIO), 1e-6f, "física não escala com CTL");
+		assertEquals(proj, TechniqueDamage.physical(d, Origins.PROJECTION), 1e-6f, "Projeção não escala com CTL");
+		assertTrue(ratio <= magic && proj <= magic, "física " + ratio + "/" + proj + " passa da mágica " + magic);
+		assertTrue(ratio >= magic * 0.85f && proj >= magic * 0.75f, "física ficou fraca: " + ratio + "/" + proj);
+		assertEquals(Attr.AGI, TechniqueDamage.scalingAttr(Origins.PROJECTION));
+		assertEquals(Attr.FOR, TechniqueDamage.scalingAttr(Origins.BOOGIE_WOOGIE));
+		assertEquals(Attr.CTL, TechniqueDamage.scalingAttr(Origins.LIMITLESS));
 	}
 
 	@Test

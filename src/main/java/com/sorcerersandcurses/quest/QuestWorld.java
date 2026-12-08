@@ -51,20 +51,21 @@ public final class QuestWorld {
 	public static final double NPC_SEARCH = 48;
 
 	// Chefe do Centro de Detenção e Chefe do Capítulo 2: Mahito (números em docs/BALANCEAMENTO.md).
-	public static final double BOSS_HEALTH = 220;
-	public static final double BOSS_DAMAGE = 11;
+	// Números dos chefes em logic/EnemyStats (fonte única com o Nível Recomendado).
+	public static final double BOSS_HEALTH = com.sorcerersandcurses.logic.EnemyStats.BEARER_HEALTH;
+	public static final double BOSS_DAMAGE = com.sorcerersandcurses.logic.EnemyStats.BEARER_DAMAGE;
 	public static final double BOSS_SCALE = 1.8;
 	public static final double BOSS_KB_RESIST = 0.6;
-	public static final double BOSS_SPEED = 0.26;
-	public static final double MAHITO_HEALTH = 480;
-	public static final double MAHITO_DAMAGE = 15;
-	public static final double MAHITO_ARMOR = 10;
+	public static final double BOSS_SPEED = com.sorcerersandcurses.logic.EnemyStats.BEARER_SPEED;
+	public static final double MAHITO_HEALTH = com.sorcerersandcurses.logic.EnemyStats.MAHITO_HEALTH;
+	public static final double MAHITO_DAMAGE = com.sorcerersandcurses.logic.EnemyStats.MAHITO_DAMAGE;
+	public static final double MAHITO_ARMOR = com.sorcerersandcurses.logic.EnemyStats.MAHITO_ARMOR;
 	public static final double MAHITO_KB_RESIST = 0.7;
 	public static final double MAHITO_SPEED = 0.30;
 	// Chefe do Capítulo 3: Hanami [Grau Especial] (números em docs/BALANCEAMENTO.md).
-	public static final double HANAMI_HEALTH = 620;
-	public static final double HANAMI_DAMAGE = 16;
-	public static final double HANAMI_ARMOR = 8;
+	public static final double HANAMI_HEALTH = com.sorcerersandcurses.logic.EnemyStats.HANAMI_HEALTH;
+	public static final double HANAMI_DAMAGE = com.sorcerersandcurses.logic.EnemyStats.HANAMI_DAMAGE;
+	public static final double HANAMI_ARMOR = com.sorcerersandcurses.logic.EnemyStats.HANAMI_ARMOR;
 	public static final double HANAMI_KB_RESIST = 0.8;
 	public static final double HANAMI_SPEED = 0.28;
 
@@ -294,9 +295,9 @@ public final class QuestWorld {
 				CursedSpiritEntity c = spawnCurse(level, p, cx + Math.cos(a) * 4, prefY, cz + Math.sin(a) * 4, cx, cz, false);
 				if (c != null && ch2) {
 					boolean ch3 = Quests.isChapter3(d.quest);
-					base(c, Attributes.MAX_HEALTH, ch3 ? 85.0 : 65.0);
-					base(c, Attributes.ATTACK_DAMAGE, ch3 ? 10.0 : 8.5);
-					base(c, Attributes.ARMOR, ch3 ? 5.0 : 4.0);
+					base(c, Attributes.MAX_HEALTH, ch3 ? com.sorcerersandcurses.logic.EnemyStats.CH3_WAVE_HEALTH : com.sorcerersandcurses.logic.EnemyStats.CH2_WAVE_HEALTH);
+					base(c, Attributes.ATTACK_DAMAGE, ch3 ? com.sorcerersandcurses.logic.EnemyStats.CH3_WAVE_DAMAGE : com.sorcerersandcurses.logic.EnemyStats.CH2_WAVE_DAMAGE);
+					base(c, Attributes.ARMOR, ch3 ? com.sorcerersandcurses.logic.EnemyStats.CH3_WAVE_ARMOR : com.sorcerersandcurses.logic.EnemyStats.CH2_WAVE_ARMOR);
 					c.setHealth(c.getMaxHealth());
 					com.sorcerersandcurses.player.MobGradeEvents.assign(c, ch3 && i % 3 == 0 ? Grade.GRADE_1 : Grade.GRADE_2, false);
 				}
@@ -318,8 +319,8 @@ public final class QuestWorld {
 	}
 
 	/** Chefe do ginásio da Escola Abandonada (jp_q05): conta como TARGET_BOSS. Números em docs/BALANCEAMENTO.md. */
-	public static final double GYM_BOSS_HEALTH = 320;
-	public static final double GYM_BOSS_DAMAGE = 13;
+	public static final double GYM_BOSS_HEALTH = com.sorcerersandcurses.logic.EnemyStats.GYM_HEALTH;
+	public static final double GYM_BOSS_DAMAGE = com.sorcerersandcurses.logic.EnemyStats.GYM_DAMAGE;
 	private static final Component GYM_BOSS_NAME = Component.translatable("entity.sorcerers.quest_gym_boss");
 
 	public static CursedSpiritEntity spawnGymBoss(ServerLevel level, ServerPlayer target, double x, int preferredY, double z) {

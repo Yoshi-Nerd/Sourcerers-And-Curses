@@ -112,7 +112,7 @@ public final class InnateTechniques {
 			float potency, float range, long now) {
 		ServerLevel level = p.serverLevel();
 		float base = TechniqueDamage.base(tech);
-		float scale = TechniqueDamage.scaling(tech) == TechniqueDamage.PHYSICAL ? physical(d) : magic(d);
+		float scale = TechniqueDamage.scaling(tech) == TechniqueDamage.PHYSICAL ? TechniqueDamage.physical(d, family) : magic(d);
 		float dmg = Math.max(1f, base) * scale * potency;
 		boolean area = TechniqueDamage.area(tech);
 		int hits = 0;
@@ -1192,9 +1192,6 @@ public final class InnateTechniques {
 		return TechniqueDamage.magic(d);
 	}
 
-	static float physical(SorcererData d) {
-		return TechniqueDamage.physical(d);
-	}
 
 	public static int hurt(ServerPlayer p, SorcererData d, LivingEntity target, float amount, boolean area) {
 		if (!target.isAlive() || target == p) {

@@ -37,6 +37,9 @@ public final class QuestJournalScreen extends SorcererTabs {
 	private final List<Integer> objectiveColors = new ArrayList<>();
 	private Component name = Component.empty();
 	private Component status = Component.empty();
+	private Component recText = Component.empty();
+	private int recLevel = 1;
+	private int statusWidth;
 	private int statusColor;
 	private Component reward = Component.empty();
 	private Component chapterBanner = Component.empty();
@@ -196,6 +199,9 @@ public final class QuestJournalScreen extends SorcererTabs {
 		statusColor = color(selected);
 		status = Component.translatable(isDone ? "screen.sorcerers.journal.done"
 				: active ? "screen.sorcerers.journal.active" : "screen.sorcerers.journal.locked");
+		recLevel = RecLevelLabel.story(selected);
+		recText = RecLevelLabel.text(recLevel);
+		statusWidth = font.width(status);
 		reward = Component.translatable("screen.sorcerers.journal.reward", def.xp);
 		if (!isDone && !active) {
 			return;
@@ -257,6 +263,7 @@ public final class QuestJournalScreen extends SorcererTabs {
 		g.drawString(font, name, x, y, ACTIVE_COLOR);
 		y += 11;
 		g.drawString(font, status, x, y, statusColor);
+		g.drawString(font, recText, x + statusWidth + 8, y, RecLevelLabel.color(recLevel));
 		y += 14;
 		for (int i = 0; i < desc.size(); i++) {
 			g.drawString(font, desc.get(i), x, y, 0xFFCFC6D8);

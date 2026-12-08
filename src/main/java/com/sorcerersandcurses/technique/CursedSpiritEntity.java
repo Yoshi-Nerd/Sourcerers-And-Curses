@@ -185,8 +185,10 @@ public final class CursedSpiritEntity extends Monster {
 			addEffect(new MobEffectInstance(MobEffects.GLOWING, 16, 0, false, false));
 			sl.playSound(null, blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.55f, 1.6f);
 		} else if ((v == VARIANT_FINGER_BEARER || v == VARIANT_MAHITO || v == VARIANT_HANAMI) && distSq <= 256.0) {
-			telegraphTicks = v == VARIANT_MAHITO ? 14 : (v == VARIANT_HANAMI ? 15 : 16);
-			specialCooldown = v == VARIANT_MAHITO ? 85 : (v == VARIANT_HANAMI ? 80 : 100);
+			telegraphTicks = v == VARIANT_MAHITO ? 14 : (v == VARIANT_HANAMI ? 15 : com.sorcerersandcurses.logic.EnemyStats.BEARER_TELEGRAPH);
+			specialCooldown = v == VARIANT_MAHITO ? com.sorcerersandcurses.logic.EnemyStats.MAHITO_SPECIAL_COOLDOWN
+					: (v == VARIANT_HANAMI ? com.sorcerersandcurses.logic.EnemyStats.HANAMI_SPECIAL_COOLDOWN
+							: com.sorcerersandcurses.logic.EnemyStats.BEARER_SPECIAL_COOLDOWN);
 			addEffect(new MobEffectInstance(MobEffects.GLOWING, 20, 0, false, false));
 			sl.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 0.55f, 1.5f);
 		}
@@ -196,8 +198,9 @@ public final class CursedSpiritEntity extends Monster {
 	public boolean tryExpandHanamiDomain(ServerLevel sl) {
 		long now = sl.getGameTime();
 		ActiveDomains.Entry e = ActiveDomains.expandEntityOrTest(sl, this, Origins.DISASTER_PLANTS,
-				getX(), getY(), getZ(), 16f, 220, 6.0f, 5.0f, now);
-		domainCooldown = 380;
+				getX(), getY(), getZ(), 16f, com.sorcerersandcurses.logic.EnemyStats.HANAMI_DOMAIN_DURATION, 6.0f,
+				com.sorcerersandcurses.logic.EnemyStats.HANAMI_DOMAIN_DAMAGE, now);
+		domainCooldown = com.sorcerersandcurses.logic.EnemyStats.HANAMI_DOMAIN_COOLDOWN;
 		if (e == null) {
 			return false;
 		}
@@ -217,8 +220,9 @@ public final class CursedSpiritEntity extends Monster {
 	public boolean tryExpandMahitoDomain(ServerLevel sl) {
 		long now = sl.getGameTime();
 		ActiveDomains.Entry e = ActiveDomains.expandEntityOrTest(sl, this, com.sorcerersandcurses.logic.DomainLogic.BOSS_DOMAIN_MAHITO,
-				getX(), getY(), getZ(), 14f, 200, 5.5f, 4.5f, now);
-		domainCooldown = 360;
+				getX(), getY(), getZ(), 14f, com.sorcerersandcurses.logic.EnemyStats.MAHITO_DOMAIN_DURATION, 5.5f,
+				com.sorcerersandcurses.logic.EnemyStats.MAHITO_DOMAIN_DAMAGE, now);
+		domainCooldown = com.sorcerersandcurses.logic.EnemyStats.MAHITO_DOMAIN_COOLDOWN;
 		if (e == null) {
 			return false;
 		}
@@ -274,7 +278,7 @@ public final class CursedSpiritEntity extends Monster {
 			// Onda de choque amaldiçoada em curta distância
 			PlayerTechniques.fx(sl, FxPayload.EXORCISE, getX(), getY(0.5), getZ());
 			sl.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.7f, 1.15f);
-			target.hurt(damageSources().mobAttack(this), atk * 1.15f);
+			target.hurt(damageSources().mobAttack(this), atk * com.sorcerersandcurses.logic.EnemyStats.BEARER_WAVE_MULT);
 			double dx = target.getX() - getX();
 			double dz = target.getZ() - getZ();
 			double len = Math.max(0.01, Math.hypot(dx, dz));
@@ -284,7 +288,7 @@ public final class CursedSpiritEntity extends Monster {
 		}
 		// Rajada de Energia Amaldiçoada telegrafada à distância
 		if (distSq <= 289.0 && hasLineOfSight(target)) {
-			float dmg = v == VARIANT_FINGER_BEARER ? atk * 1.1f : atk * 0.85f;
+			float dmg = v == VARIANT_FINGER_BEARER ? atk * com.sorcerersandcurses.logic.EnemyStats.BEARER_BLAST_MULT : atk * 0.85f;
 			PlayerTechniques.fx(sl, FxPayload.PULSE_HIT, target.getX(), target.getY(0.6), target.getZ());
 			sl.playSound(null, blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.8f, 0.75f);
 			target.hurt(damageSources().indirectMagic(this, this), dmg);

@@ -26,6 +26,8 @@ class TechniqueDamageTest {
 	void pulseAndFistFormulas() {
 		SorcererData d = plain(10, 20);
 		assertEquals(5f + 3f + 1f, TechniqueDamage.pulse(d, 1f), 1e-5);
+		assertEquals(Techniques.FIST_RATIO, TechniqueDamage.fistRatio(d), 1e-5, "Punho Divergente não escala com CTL");
+		d.effective[Attr.FOR] = 10;
 		assertEquals(Techniques.FIST_RATIO * 1.15f, TechniqueDamage.fistRatio(d), 1e-5);
 		assertEquals(0.8f, Techniques.FIST_RATIO, 1e-6);
 	}

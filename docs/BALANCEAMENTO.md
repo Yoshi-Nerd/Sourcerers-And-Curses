@@ -266,7 +266,7 @@ O gráfico da criação mostra raça + clã escolhido.
 
 ### Técnicas inatas
 
-Multiplicadores: mágico = 1 + CTL × 0,045 + RSV × 0,008; físico = 1 + FOR × 0,015 + CTL × 0,006 (fórmulas em `logic/TechniqueDamage.java`). Potência = maestria da família × Ímpeto consumido. As habilidades são **descobertas** pela maestria da família (ver "Descoberta" abaixo). A maestria é única por família.
+Multiplicadores: mágico = 1 + CTL × 0,045 + RSV × 0,008; físico = 1 + FOR × 0,035 + AGI × 0,012 (Projeção: 1 + FOR × 0,025 + AGI × 0,022; Fase Final, sem CTL) (fórmulas em `logic/TechniqueDamage.java`). Potência = maestria da família × Ímpeto consumido. As habilidades são **descobertas** pela maestria da família (ver "Descoberta" abaixo). A maestria é única por família.
 
 | Família | Base 1 | Base 2 | Base 3 | Ext. IV | Ext. V |
 |---|---|---|---|---|---|
@@ -296,9 +296,9 @@ Fonte única em `logic/TechniqueDamage.java`, usada pelo servidor (dano real) e 
 | O quê | Fórmula |
 |---|---|
 | Multiplicador mágico (técnicas inatas) | 1 + CTL × 0,045 + RSV × 0,008 |
-| Multiplicador físico (Sementes de Ferro) | 1 + FOR × 0,015 + CTL × 0,006 |
+| Multiplicador físico (Proporção, Boogie Woogie) | 1 + FOR × 0,035 + AGI × 0,012 (Projeção: 1 + FOR × 0,025 + AGI × 0,022) |
 | Pulso | (5 + 0,3 × CTL + 0,05 × RSV) × potência × classe (Atirador ×1,25, árvore) |
-| Punho Divergente (2º impacto) | dano de ataque × 0,8 × (1 + CTL × 0,015) × potência |
+| Punho Divergente (2º impacto) | dano de ataque × 0,8 × (1 + FOR × 0,015) × potência |
 | Custo de EA (hotfix 2) | custo com descontos × mín(2, 1 + (escala de dano dos atributos − 1) × 0,5); escala = multiplicador acima (Pulso: dano ÷ 5). Reforço e esquiva sem escala |
 | Saída das inatas | × (1 + dano das técnicas da árvore); em área também × Hibana e × dano em área da árvore |
 
@@ -1038,3 +1038,75 @@ Dano total de um alvo que recebe a técnica inteira, em múltiplos do dano base 
 |---|---|
 | `/gamerule sorcerersBlockBreaking` | padrão `true`; `false` desliga toda quebra de blocos das técnicas (túnel do Roxo, crateras do Vermelho, Meteoro e Azul Máximo) |
 | Orçamento da arena (GameTest) | 4 Gojos com Azul + Vermelho + Roxo e 40 zumbis: média de tick < 50 ms (medido: 10 a 17 ms com os outros testes rodando juntos) |
+
+## Fase Final — Etapa 1
+
+### Lote A: HUD e sons
+| Item | Valor |
+|---|---|
+| Título de região (`WorldSites.REGION_TITLE_COOLDOWN`) | 600 ticks (30 s) por região; em combate só a linha da action bar |
+| Histerese ao sair da Escola (`SiteLayout.INSTITUTE_EXIT_MARGIN`) | 3 blocos |
+| Som do desafio concluído | toast só em missão que promove (`grade != NONE`); secundárias, Quadro, Cortina e Sparring usam o som leve (orbe de XP) |
+| Pilha vertical sob a mira (`HudAnchor`) | Kokusen +19, Perigo +27, Lock-on +36 px |
+
+### Lote B e C: XP, dificuldade e Talismã
+| Dificuldade (`Difficulty`) | XP | Yen (ganhos) | Fama | Vida inimiga | Dano inimigo | Itens do mod |
+|---|---|---|---|---|---|---|
+| Calouro | ×1,5 | ×1,5 | ×1,25 | ×0,7 | ×0,6 | ×1,5 |
+| Feiticeiro (padrão) | ×1,0 | ×1,0 | ×1,0 | ×1,0 | ×1,0 | ×1,0 |
+| Veterano | ×0,8 | ×0,75 | ×0,85 | ×1,4 | ×1,35 | ×0,75 |
+| O Mais Honrado | ×0,8 | ×0,75 | ×0,85 | ×1,4 | ×1,35 | ×0,75 + Permadeath |
+
+- Pontos de atributo da história: ×1 em todas as dificuldades. Itens: a fração vira chance (`Difficulty.scaleCount`), mínimo 1.
+- XP final = `max(1, round(base × XP da dificuldade × 2 com o Talismã ativo))` (`Progression.grantXp`).
+- Talismã da Fortuna (`FortuneLogic`): +12.000 ticks (10 min) de XP ×2 por uso, acumula, só corre com o jogador no mundo. Fontes: Mahito e Hanami (1 vez cada) e o Quadro (2% Grau 2 ou menor, 3% Grau 1, 4% Semi-Especial+).
+- Tempo de campanha: `campaignTicks` somado a cada passo de 5 ticks; mostrado na Ficha em HH:MM:SS.
+
+### Lote D: nível recomendado (`logic/RecommendedLevel`)
+Nível recomendado = menor L com **TTD ≥ 1,5 × TTK**. Tabela calculada uma vez na carga da classe (4 dificuldades × história, side-quests e graus do Quadro).
+
+| Modelo | Valor |
+|---|---|
+| Pontos do jogador de referência | `defaultPoints(L, grau) + pontos de história anteriores`, ÷3 em FOR/RES/AGI (com retornos decrescentes) |
+| Vida / armadura | 20 + RES × 1,5 / 2 + 4 × grau + RES × 0,15 |
+| Golpe | arma 6 + 4 × grau + FOR × 0,22, ritmo 1,6 × (1 + AGI × 0,014), 80% de acerto |
+| Técnica de referência | 10 × escala física, a cada 4 s |
+| Inimigo | 15% dos golpes acertam (até 3 ao mesmo tempo); especial telegrafado 50%; Domínio = dano × duração / (duração + recarga) |
+| Ondas | dano em área: DPS do jogador ×1,5 |
+| Hostis naturais | zumbi 20 HP / 3 ATQ / 2 armadura × grau (`MobGrades`) × `levelHealthScale`/`levelDamageScale` |
+| Missão sem combate | herda a anterior na história ou o objetivo LEVEL; side-quest usa o nível mínimo dela; Quadro usa o nível em que a história dá o grau |
+| Cor do rótulo | verde ≥ recomendado; amarelo até 3 abaixo; vermelho abaixo disso |
+
+| Missão (Feiticeiro) | Nv. rec. | Calouro | Veterano/Honrado |
+|---|---|---|---|
+| ch1_q04 (4 maldições) | 1 | 1 | 5 |
+| ch1_q05 Portador de Dedo | 5 | 1 | 13 |
+| ch1_q06 Promoção Grau 3 | 6 | 6 | 13 |
+| ch2_q02 / q05 / q08 (ondas) | 11 / 13 / 14 | 6 | 24 / 26 / 28 |
+| ch2_q10 Mahito | 18 | 6 | 35 |
+| ch2_q12 Promoção Grau 2 | 20 | 20 | 35 |
+| jp_q05 ginásio | 20 | 20 | 50 |
+| ch3_q09 Hanami | 28 | 20 | 71 |
+| ch3_q10 Promoção Grau 1 | 30 | 30 | 71 |
+| Quadro Grau 4 / 3 / 2 / 1 / Semi / Especial | 1 / 6 / 20 / 30 / 70 / 90 | igual | 1 / 13 / 35 / 71 / 71 / 90 |
+
+### Lote D: chefes (`logic/EnemyStats`, fonte única com `QuestWorld`)
+| Chefe | Antes | Agora |
+|---|---|---|
+| Portador de Dedo (`ch1_q05`) | 220 HP / 11 ATQ / vel. 0,26; onda ×1,15; aviso 16 ticks | **150 HP / 7 ATQ / vel. 0,23; onda de choque ×0,9; aviso 21 ticks (+30%)**; rajada ×1,1 mantida |
+| `ch1_q04` | 5 maldições | **4 maldições** (`Quests.CURSES_SPAWNED`) |
+| Mahito (`ch2_q10`) | 480 HP; Domínio 4,5 dano, 200 ticks, Wither II, recarga 360 | **380 HP; Domínio 3,0 dano, 140 ticks, Wither I, recarga 600** |
+| Chefe do ginásio (`jp_q05`) | 320 HP / 13 ATQ | **760 HP / 22 ATQ** (ajustado à trava de nível 20 que vem antes dele) |
+| Hanami (`ch3_q09`) | 620 HP / 16 ATQ | **860 HP / 18 ATQ** |
+
+- A Cortina reaproveita a variante do Portador (vida 90 + 45 × grau, dano 6 + 2 × grau): ganhou o aviso de 21 ticks e a onda de choque ×0,9.
+
+### Lote D: escala física e XP das side-quests
+| Item | Antes | Agora |
+|---|---|---|
+| Proporção e Boogie Woogie | 1 + FOR × 0,015 + CTL × 0,006 | **1 + FOR × 0,035 + AGI × 0,012** |
+| Projeção | idem | **1 + FOR × 0,025 + AGI × 0,022** |
+| Custo de EA das físicas | + CTL × 0,02 | + atributo de escala × 0,02 (FOR; AGI na Projeção) |
+| Punho Divergente | + CTL × 0,015 | **+ FOR × 0,015** (`FIST_PER_FOR`) |
+| Refinamento do Domínio (famílias físicas) | CTL / 25 | atributo de escala / 25 |
+| XP das side-quests (`MentorQuests.REWARD_XP`) | — | **×1,75**, arredondado a 5 (Nezumi 1 = 795 para o caminho renegado pagar igual ao heroico) |

@@ -81,11 +81,11 @@
   "attribute.sorcerers.rsv.name": "Reserve",
   "attribute.sorcerers.ctl.name": "Control",
   "attribute.sorcerers.per.name": "Perception",
-  "attribute.sorcerers.for.desc": "Melee and cursed tool damage.",
+  "attribute.sorcerers.for.desc": "Melee, cursed tools, Divergent Fist and physical techniques (Ratio, Boogie Woogie, Projection).",
   "attribute.sorcerers.res.desc": "Max health, armor, knockback resistance and out-of-combat health regeneration.",
-  "attribute.sorcerers.agi.desc": "Movement speed and attack rate.",
+  "attribute.sorcerers.agi.desc": "Movement speed, attack rate and physical techniques (main stat for Projection).",
   "attribute.sorcerers.rsv.desc": "Size of the cursed energy reserve (+12 per point).",
-  "attribute.sorcerers.ctl.desc": "Increases technique power, Resonant Impact window, and CE regeneration.",
+  "attribute.sorcerers.ctl.desc": "Increases magic technique power, Resonant Impact window, and CE regeneration.",
   "attribute.sorcerers.per.desc": "Critical chance and energy reading (sensing curses).",
   "key.sorcerers.dodge": "Cursed Dodge",
   "key.sorcerers.slot_1": "Technique: slot 1",
@@ -238,7 +238,7 @@
   "technique.sorcerers.ash_wave.short": "TIDE",
   "technique.sorcerers.ash_storm.short": "STORM",
   "technique.sorcerers.pulse.desc": "Short raw energy projectile (~16 blocks). Damage: 5 + 0.2 × Control + 0.05 × Reserve.",
-  "technique.sorcerers.divergent_fist.desc": "Primes your next punch: 6 ticks later a second energy impact lands (80% of attack damage, +1% per Control point).",
+  "technique.sorcerers.divergent_fist.desc": "Primes your next punch: 6 ticks later a second energy impact lands (80% of attack damage, +1.5% per Strength point).",
   "technique.sorcerers.thread_bind.desc": "Thread at the aimed target (16 blocks): small damage, roots for 2 s and links the target for 8 s.",
   "technique.sorcerers.thread_trap.desc": "Web on the aimed ground (up to 3, last 15 s). When a curse steps on it, roots and links everyone within 3 blocks.",
   "technique.sorcerers.thread_pull.desc": "Pulls every linked target towards you, with damage and a brief stun.",
@@ -2569,5 +2569,6 @@
   "item.sorcerers.fortune_talisman": "Fortune Talisman",
   "item.sorcerers.fortune_talisman.tooltip": "Use: XP ×2 for 10 min. Time stacks and only runs while you are in the world.",
   "advancement.sorcerers.fortune_used.title": "Sorcerer's Luck",
-  "advancement.sorcerers.fortune_used.desc": "Use a Fortune Talisman."
+  "advancement.sorcerers.fortune_used.desc": "Use a Fortune Talisman.",
+  "screen.sorcerers.rec_level": "Rec. Lv. %s"
 }

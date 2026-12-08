@@ -40,6 +40,9 @@ public final class MissionBoardScreen extends SorcererTabs {
 	private final FlatButton[] rerollBtn = new FlatButton[MissionBoard.OFFERS];
 	private FlatButton resetDiamondBtn;
 	private final Component[] gradeLabels = new Component[MissionBoard.OFFERS];
+	private final Component[] recLabels = new Component[MissionBoard.OFFERS];
+	private final int[] recLevels = new int[MissionBoard.OFFERS];
+	private final int[] gradeWidths = new int[MissionBoard.OFFERS];
 	private final Component[] typeLabels = new Component[MissionBoard.OFFERS];
 	private final Component[] rewardLabels = new Component[MissionBoard.OFFERS];
 	private final Component[] statusLabels = new Component[MissionBoard.OFFERS];
@@ -174,6 +177,9 @@ public final class MissionBoardScreen extends SorcererTabs {
 			byte st = ClientBoardState.state[i];
 			boolean isAct = ClientBoardState.active == i;
 			gradeLabels[i] = ClientBoardState.gradeName(i);
+			recLevels[i] = RecLevelLabel.board(ClientBoardState.grade[i]);
+			recLabels[i] = RecLevelLabel.text(recLevels[i]);
+			gradeWidths[i] = font.width(gradeLabels[i]);
 			typeLabels[i] = ClientBoardState.typeName(i);
 			rewardLabels[i] = ClientBoardState.rewardText(i);
 			belowGrade[i] = ClientBoardState.grade[i] < ClientSorcererState.grade;
@@ -263,6 +269,9 @@ public final class MissionBoardScreen extends SorcererTabs {
 			int tx = cx + 8;
 			int gColor = GRADE_COLORS[Grade.clamp(ClientBoardState.grade[i])];
 			g.drawString(font, gradeLabels[i], tx, cy + 6, gColor);
+			if (recLabels[i] != null) {
+				g.drawString(font, recLabels[i], tx + gradeWidths[i] + 6, cy + 6, RecLevelLabel.color(recLevels[i]));
+			}
 			if (!statusLabels[i].getString().isEmpty()) {
 				int sw = font.width(statusLabels[i]);
 				g.drawString(font, statusLabels[i], cx + CARD_W - 7 - sw, cy + 6, statusColors[i]);

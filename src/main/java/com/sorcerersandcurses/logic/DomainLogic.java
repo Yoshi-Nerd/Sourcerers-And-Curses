@@ -78,11 +78,12 @@ public final class DomainLogic {
 
 	/**
 	 * Pontuação de Refinamento usada no Choque de Domínios:
-	 * Maestria (1..5) + CTL efetivo / 25 + bônus DOMAIN_CLASH × 4 + Ímpeto / 1000.
+	 * Maestria (1..5) + atributo de escala efetivo / 25 + bônus DOMAIN_CLASH × 4 + Ímpeto / 1000.
+	 * O atributo é CTL nas famílias mágicas, FOR em Proporção/Boogie Woogie e AGI na Projeção.
 	 */
 	public static float refinement(SorcererData d) {
 		int mastery = Techniques.masteryLevel(d, Techniques.DOMAIN_EXPANSION);
-		return mastery + d.effective[Attr.CTL] / 25.0f
+		return mastery + d.effective[TechniqueDamage.scalingAttr(d.innate)] / 25.0f
 				+ d.skillBonus[SkillTree.DOMAIN_CLASH] * 4.0f
 				+ d.momentum / 1000.0f;
 	}

@@ -33,6 +33,9 @@ public final class QuestHud implements HudRenderCallback {
 	private Component title = Component.empty();
 	private Component line = Component.empty();
 	private int titleWidth;
+	private Component recText = Component.empty();
+	private int recLevel = 1;
+	private int titleRowWidth;
 	private int lineWidth;
 	private int cachedStoryDist = -1;
 	private int cachedStoryDir = -1;
@@ -143,7 +146,7 @@ public final class QuestHud implements HudRenderCallback {
 					storyDistWidth = font.width(storyDistLine);
 				}
 			}
-			int width = Math.max(titleWidth, lineWidth);
+			int width = Math.max(titleRowWidth, lineWidth);
 			if (showDist) {
 				width = Math.max(width, storyDistWidth);
 			}
@@ -153,6 +156,7 @@ public final class QuestHud implements HudRenderCallback {
 			int extra = (showDist ? 10 : 0) + (isLast ? 10 : 0);
 			int bottom = y + 22 + extra;
 			HudStyle.box(g, right - width - 4, y - 3, right + 3, bottom, BG, TITLE_COLOR);
+			g.drawString(font, recText, right - titleRowWidth, y, RecLevelLabel.color(recLevel));
 			g.drawString(font, title, right - titleWidth, y, TITLE_COLOR);
 			g.drawString(font, line, right - lineWidth, y + 11, TEXT_COLOR);
 			int ny = y + 22;
@@ -396,6 +400,9 @@ public final class QuestHud implements HudRenderCallback {
 		line = ClientQuestState.objectiveText(q, o, ClientQuestState.progress[o]);
 		titleWidth = font.width(title);
 		lineWidth = font.width(line);
+		recLevel = RecLevelLabel.story(q);
+		recText = RecLevelLabel.text(recLevel);
+		titleRowWidth = titleWidth + 6 + font.width(recText);
 	}
 
 	private void rebuildBoard(Font font) {

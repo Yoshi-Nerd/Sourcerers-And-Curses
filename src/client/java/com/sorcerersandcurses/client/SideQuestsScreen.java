@@ -70,6 +70,9 @@ public final class SideQuestsScreen extends SorcererTabs {
 	private Component categoryText = Component.empty();
 	private int categoryColor = BLUE_AVAIL;
 	private Component statusText = Component.empty();
+	private Component recText = Component.empty();
+	private int recLevel = 1;
+	private int statusWidth;
 	private int statusColor = LOCKED_COLOR;
 	private Component progressText = Component.empty();
 	private float progressRatio;
@@ -389,6 +392,9 @@ public final class SideQuestsScreen extends SorcererTabs {
 			case MentorQuests.TALK_ALREADY -> "screen.sorcerers.side.status_done";
 			default -> "screen.sorcerers.side.status_locked";
 		});
+		recLevel = RecLevelLabel.side(id);
+		recText = RecLevelLabel.text(recLevel);
+		statusWidth = font.width(statusText);
 
 		showProgressBar = (st == MentorQuests.TALK_PROGRESS || st == MentorQuests.TALK_COMPLETED || st == MentorQuests.TALK_ALREADY);
 		progressRatio = goal > 0 ? Math.min(1f, prog / (float) goal) : 1f;
@@ -502,6 +508,7 @@ public final class SideQuestsScreen extends SorcererTabs {
 		g.drawString(font, titleText, x, y, Ui.TEXT);
 		y += 12;
 		g.drawString(font, statusText, x, y, statusColor);
+		g.drawString(font, recText, x + statusWidth + 8, y, RecLevelLabel.color(recLevel));
 		y += 13;
 		Ui.scaledText(g, font, locationLine, x, y, 0.85f, 0xFF7AD7F0, false);
 		y += 13;
