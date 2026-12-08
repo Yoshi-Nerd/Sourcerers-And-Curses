@@ -238,6 +238,12 @@ public final class SorcererKeys {
 	private static void onClientTick(Minecraft client) {
 		ClientSorcererState.clientTick++;
 		LocalPlayer player = client.player;
+		if (player != null && !client.isPaused()) {
+			ClientSorcererState.campaignTicks++;
+			if (ClientSorcererState.xpBoostTicks > 0) {
+				ClientSorcererState.xpBoostTicks--;
+			}
+		}
 		if (player == null) {
 			wasConcentrating = false;
 			wasBlocking = false;

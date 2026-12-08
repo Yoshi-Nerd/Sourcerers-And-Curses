@@ -46,6 +46,63 @@ public final class FinalPhaseGameTests implements FabricGameTest {
 	}
 
 	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void difficultyPermadeathResetsOnlyTheDeadCharacter(GameTestHelper helper) {
+		net.minecraft.server.level.ServerLevel level = helper.getLevel();
+		com.sorcerersandcurses.world.WorldSitesData data = com.sorcerersandcurses.world.WorldSitesData.get(level.getServer().overworld());
+		com.sorcerersandcurses.world.WorldSitesData saved = data.copy();
+		try {
+			ServerPlayer p = helper.makeMockServerPlayerInLevel();
+			SorcererData d = SorcererAttachments.get(p);
+			d.setFlag(com.sorcerersandcurses.logic.StoryFlags.ORIGIN_CHOSEN, true);
+			d.level = 12;
+			d.yen = 5000;
+			d.xpBoostTicks = 1000;
+			d.campaignTicks = 72_000L;
+			// 1) Dificuldade grava, trava e chega ao cache do jogador.
+			com.sorcerersandcurses.player.DifficultyRules.set(level.getServer(), com.sorcerersandcurses.logic.Difficulty.HONORED);
+			check(data.difficultyChosen && data.difficulty == com.sorcerersandcurses.logic.Difficulty.HONORED, "dificuldade salva");
+			check(Math.abs(d.diffXpMult - 0.8f) < 1e-4 && d.worldDifficulty == com.sorcerersandcurses.logic.Difficulty.HONORED, "cache aplicado");
+			check(!d.canChooseDifficulty, "travada para quem já tem origem");
+			// 2) Tempo de campanha e bônus vão e voltam do NBT.
+			SorcererData loaded = com.sorcerersandcurses.player.SorcererDataNbt.read(com.sorcerersandcurses.player.SorcererDataNbt.write(d));
+			check(loaded.xpBoostTicks == 1000 && loaded.campaignTicks == 72_000L, "xpBoost e campaignTicks salvos");
+			// 3) Vida dos hostis ×1,4 e dano recebido ×1,35.
+			net.minecraft.world.phys.Vec3 pos = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 2.0, 4.5));
+			net.minecraft.world.entity.monster.Husk husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+			check(husk != null, "husk");
+			husk.moveTo(pos.x, pos.y, pos.z);
+			husk.addTag(com.sorcerersandcurses.quest.QuestWorld.CURSE_TAG);
+			level.addFreshEntity(husk);
+			check(husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
+					.getModifier(com.sorcerersandcurses.player.DifficultyRules.HP_MOD) != null, "modificador de vida aplicado");
+			check(Math.abs(com.sorcerersandcurses.player.DifficultyRules.damageTakenMult(level.damageSources().mobAttack(husk)) - 1.35f) < 1e-4,
+					"dano hostil ×1,35");
+			check(com.sorcerersandcurses.player.DifficultyRules.damageTakenMult(level.damageSources().fall()) == 1f, "queda não muda");
+			// 4) Permadeath: ficha nova, inventário limpo, mobs de missão dele descartados, dificuldade liberada.
+			d.questAnchorSet = true;
+			d.questAnchorX = (int) pos.x;
+			d.questAnchorY = (int) pos.y;
+			d.questAnchorZ = (int) pos.z;
+			p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+			check(com.sorcerersandcurses.player.DifficultyRules.onRespawnAfterDeath(p), "Permadeath aplicado");
+			check(d.level == 1 && d.yen == 0 && !d.hasFlag(com.sorcerersandcurses.logic.StoryFlags.ORIGIN_CHOSEN), "ficha zerada");
+			check(d.xpBoostTicks == 0 && d.campaignTicks == 0L, "bônus e tempo zerados");
+			check(p.getInventory().isEmpty(), "inventário limpo");
+			check(husk.isRemoved(), "mob de missão descartado");
+			com.sorcerersandcurses.player.DifficultyRules.applyTo(p, d);
+			check(d.canChooseDifficulty, "pode escolher outra dificuldade");
+			check(com.sorcerersandcurses.player.DifficultyRules.choose(p, d, com.sorcerersandcurses.logic.Difficulty.ROOKIE), "escolheu Calouro");
+			check(data.difficulty == com.sorcerersandcurses.logic.Difficulty.ROOKIE, "mundo agora em Calouro");
+			check(!com.sorcerersandcurses.player.DifficultyRules.onRespawnAfterDeath(p), "sem Permadeath fora de O Mais Honrado");
+		} finally {
+			data.copyFrom(saved);
+			com.sorcerersandcurses.player.DifficultyRules.onServerStarted(level.getServer());
+			com.sorcerersandcurses.player.DifficultyRules.applyAll(level.getServer());
+		}
+		helper.succeed();
+	}
+
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void boardRefreshesAvailableOffersOnPromotion(GameTestHelper helper) {
 		ServerPlayer p = helper.makeMockServerPlayerInLevel();
 		SorcererData d = SorcererAttachments.get(p);

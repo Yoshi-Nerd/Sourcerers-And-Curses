@@ -21,7 +21,7 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class SorcererDataNbt {
 	/** Versão do formato salvo, para migrações futuras. */
-	public static final int FORMAT_VERSION = 20;
+	public static final int FORMAT_VERSION = 21;
 
 	public static final Codec<SorcererData> CODEC = CompoundTag.CODEC.xmap(SorcererDataNbt::read, SorcererDataNbt::write);
 
@@ -69,6 +69,8 @@ public final class SorcererDataNbt {
 		t.putIntArray("questAnchor", new int[] {d.questAnchorX, d.questAnchorY, d.questAnchorZ, d.questAnchorSet ? 1 : 0});
 		t.putLong("boardDay", d.boardDay);
 		t.putInt("boardNonce", d.boardNonce);
+		t.putInt("xpBoost", d.xpBoostTicks);
+		t.putLong("campaignTicks", d.campaignTicks);
 		byte[] offers = new byte[MissionBoard.OFFERS * 4];
 		for (int i = 0; i < MissionBoard.OFFERS; i++) {
 			offers[i * 4] = d.boardType[i];
@@ -220,6 +222,9 @@ public final class SorcererDataNbt {
 				d.questAnchorSet = anchor[3] != 0;
 			}
 		}
+		// Formato 21 (Fase Final): bônus do Talismã da Fortuna e tempo de campanha (saves antigos: 0).
+		d.xpBoostTicks = Math.max(0, t.getInt("xpBoost"));
+		d.campaignTicks = Math.max(0L, t.getLong("campaignTicks"));
 		// Formato 8 (Fase 4.5): quadro de missões. Formato anterior fica com boardDay = -1 e sorteia no próximo passo.
 		if (t.contains("boardDay")) {
 			d.boardDay = t.getLong("boardDay");

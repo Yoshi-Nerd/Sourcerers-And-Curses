@@ -30,6 +30,19 @@ public final class GeoItemRenderers {
 					}
 				};
 			}
+			if (item == SorcererItems.FORTUNE_TALISMAN) {
+				return new GeoRenderProvider() {
+					private FortuneTalismanRenderer renderer;
+
+					@Override
+					public BlockEntityWithoutLevelRenderer getGeoItemRenderer() {
+						if (renderer == null) {
+							renderer = new FortuneTalismanRenderer();
+						}
+						return renderer;
+					}
+				};
+			}
 			if (item == SorcererItems.GOJO_BLINDFOLD) {
 				return new GeoRenderProvider() {
 					private GojoBlindfoldRenderer renderer;

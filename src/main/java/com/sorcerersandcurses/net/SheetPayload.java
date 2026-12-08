@@ -43,7 +43,11 @@ public record SheetPayload(
 		boolean cityLocated,
 		int cityX,
 		int cityY,
-		int cityZ) implements CustomPacketPayload {
+		int cityZ,
+		byte difficulty,
+		boolean canChooseDifficulty,
+		int xpBoostTicks,
+		int campaignSeconds) implements CustomPacketPayload {
 
 	public static final Type<SheetPayload> TYPE = new Type<>(SorcerersMod.id("sheet"));
 	public static final StreamCodec<FriendlyByteBuf, SheetPayload> CODEC = StreamCodec.of(SheetPayload::write, SheetPayload::read);
@@ -65,7 +69,8 @@ public record SheetPayload(
 				d.yen, d.purchasedPoints, d.attributes.clone(), d.race, d.clan, d.sorcererClass, d.specialization, d.grade,
 				d.innate, d.storyFlags, d.classLevel, d.treeRanks.clone(), d.karma, d.fame, d.activeVows,
 				d.mentorStage.clone(), d.mentorProgress.clone(), d.trackedSideQuest,
-				ib, ix, iy, iz, cl, cx, cy, cz);
+				ib, ix, iy, iz, cl, cx, cy, cz, d.worldDifficulty, d.canChooseDifficulty, d.xpBoostTicks,
+				(int) Math.min(Integer.MAX_VALUE, d.campaignTicks / 20L));
 	}
 
 	private static void write(FriendlyByteBuf buf, SheetPayload p) {
@@ -110,6 +115,10 @@ public record SheetPayload(
 			buf.writeVarInt(p.cityY);
 			buf.writeVarInt(p.cityZ);
 		}
+		buf.writeByte(p.difficulty);
+		buf.writeBoolean(p.canChooseDifficulty);
+		buf.writeVarInt(p.xpBoostTicks);
+		buf.writeVarInt(p.campaignSeconds);
 	}
 
 	private static SheetPayload read(FriendlyByteBuf buf) {
@@ -154,9 +163,13 @@ public record SheetPayload(
 		int cityX = cityLocated ? buf.readVarInt() : 0;
 		int cityY = cityLocated ? buf.readVarInt() : 0;
 		int cityZ = cityLocated ? buf.readVarInt() : 0;
+		byte difficulty = buf.readByte();
+		boolean canChoose = buf.readBoolean();
+		int boost = buf.readVarInt();
+		int campaignSec = buf.readVarInt();
 		return new SheetPayload(protocol, level, xp, unspent, tp, yen, purchased, attrs, race, clan, cls, spec, grade, innate,
 				flags, classLevel, tree, karma, fame, activeVows, mStage, mProg, trackedSide,
-				instBuilt, instX, instY, instZ, cityLocated, cityX, cityY, cityZ);
+				instBuilt, instX, instY, instZ, cityLocated, cityX, cityY, cityZ, difficulty, canChoose, boost, campaignSec);
 	}
 
 	@Override

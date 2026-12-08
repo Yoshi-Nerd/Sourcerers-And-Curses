@@ -59,7 +59,7 @@ public final class SealedShrineBlock extends Block {
 		SorcererData d = SorcererAttachments.get(sp);
 		Progression.grantXp(d, xp);
 		d.trainingPoints += tp;
-		d.addYen(yen);
+		d.gainYen(yen);
 		d.markSheetDirty();
 		PlayerSorcerer.flush(sp, d, PlayerSorcerer.now(sp));
 
@@ -75,14 +75,12 @@ public final class SealedShrineBlock extends Block {
 		} else {
 			loot = new ItemStack(Items.AMETHYST_SHARD, 3 + r.nextInt(4));
 		}
-		if (!sp.getInventory().add(loot)) {
-			sp.drop(loot, false);
-		}
+		com.sorcerersandcurses.quest.BoardLoot.give(sp, loot);
 
 		PlayerTechniques.fx(sl, FxPayload.EXORCISE, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5);
 		sp.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.85f, 1.15f);
 		ServerPlayNetworking.send(sp, new BannerPayload(BannerPayload.SHRINE_FOUND, yen, 0));
-		sp.sendSystemMessage(Component.translatable("message.sorcerers.shrine_opened", yen, tp));
+		sp.sendSystemMessage(Component.translatable("message.sorcerers.shrine_opened", d.scaledYen(yen), tp));
 
 		// 50% de chance de emboscada por 2 Espíritos Amaldiçoados guardiões!
 		if (r.nextBoolean()) {

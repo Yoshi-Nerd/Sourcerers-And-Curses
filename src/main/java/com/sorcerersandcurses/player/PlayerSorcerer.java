@@ -91,6 +91,11 @@ public final class PlayerSorcerer {
 			d.derivedDirty = true;
 		}
 		d.lowHp = player.getHealth() < player.getMaxHealth() * com.sorcerersandcurses.logic.BindingVows.LOW_HP_THRESHOLD;
+		// Fase Final: tempo de campanha e bônus do Talismã só correm com o jogador no mundo.
+		d.campaignTicks += EnergyLogic.UPDATE_INTERVAL;
+		if (com.sorcerersandcurses.logic.FortuneLogic.tick(d, EnergyLogic.UPDATE_INTERVAL)) {
+			player.displayClientMessage(Component.translatable("message.sorcerers.fortune_expired").withColor(0xFFFFD65A), true);
+		}
 		EnergyLogic.update(d, now);
 		regenerateHealth(player, d, now);
 		OriginRules.update(player, d, now);
@@ -290,6 +295,7 @@ public final class PlayerSorcerer {
 			d.energy = d.maxEnergy; // volta da morte com a reserva cheia
 		}
 		ProgressionAlerts.syncBaseline(d);
+		DifficultyRules.applyTo(player, d);
 		long tick = now(player);
 		flush(player, d, tick);
 		com.sorcerersandcurses.technique.ActiveDomains.syncPlayer(player, tick);

@@ -875,6 +875,7 @@ public final class SorcererHud implements HudRenderCallback {
 		if (flash > 0f) {
 			g.fill(x + 1, by + 1, x + XP_W - 1, by + XP_H - 1, ((int) (150 * flash)) << 24 | 0xFFFFFF);
 		}
+		drawFortuneBoost(g, font, x, y - 24);
 		// "+N XP" logo acima da barra: sobe e some.
 		if (gainAge < GAIN_LIFE_TICKS && !gainText.isEmpty()) {
 			float t = gainAge / GAIN_LIFE_TICKS;
@@ -1225,6 +1226,37 @@ public final class SorcererHud implements HudRenderCallback {
 			staminaText = shown + " / " + shownMax;
 		}
 		Ui.scaledText(g, font, staminaText, x + curW + 4 + ST_H / 2, y, SMALL, broken ? Ui.RED : 0xFFFFD98A, true);
+	}
+
+	/** Talismã da Fortuna ativo: ofuda pequeno (papel, faixas vermelhas, traço dourado) e "×2 MM:SS" em cache. */
+	private static int fortuneShownSec = -1;
+	private static String fortuneText = "";
+
+	private static void drawFortuneBoost(GuiGraphics g, Font font, int x, int y) {
+		int ticks = ClientSorcererState.xpBoostTicks;
+		if (ticks <= 0) {
+			fortuneShownSec = -1;
+			return;
+		}
+		int sec = (ticks + 19) / 20;
+		if (sec != fortuneShownSec) {
+			fortuneShownSec = sec;
+			fortuneText = sec >= 3600
+					? "×2 " + (sec / 3600) + ":" + twoDigits((sec / 60) % 60) + ":" + twoDigits(sec % 60)
+					: "×2 " + (sec / 60) + ":" + twoDigits(sec % 60);
+		}
+		float pulse = (Mth.sin(Util.getMillis() / 300f) + 1f) * 0.5f;
+		g.fill(x - 1, y - 1, x + 8, y + 11, 0xFF3A2A1C);
+		g.fill(x, y, x + 7, y + 10, 0xFFE6D3A8);
+		g.fill(x, y, x + 7, y + 2, 0xFFA8262F);
+		g.fill(x, y + 8, x + 7, y + 10, 0xFFA8262F);
+		g.fill(x + 3, y + 2, x + 4, y + 8, Ui.lerpColor(0xFFC9A227, 0xFFFFE89A, pulse));
+		g.fill(x + 2, y + 4, x + 5, y + 5, Ui.lerpColor(0xFFC9A227, 0xFFFFE89A, pulse));
+		Ui.scaledText(g, font, fortuneText, x + 11, y + 2, SMALL, 0xFFFFD65A, true);
+	}
+
+	private static String twoDigits(int v) {
+		return v < 10 ? "0" + v : Integer.toString(v);
 	}
 
 	/** Janela de Impacto Ressonante (Kokusen): anel pulsante negro-carmesim em volta da mira. */

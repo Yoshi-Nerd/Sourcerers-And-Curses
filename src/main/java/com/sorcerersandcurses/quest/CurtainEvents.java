@@ -175,13 +175,13 @@ public final class CurtainEvents {
 					SorcererData d = SorcererAttachments.get(sp);
 					Progression.grantXp(d, xp);
 					d.trainingPoints += tp;
-					d.addYen(yen);
-					Fame.add(d, fame);
+					d.gainYen(yen);
+					Fame.grant(d, fame);
 					d.markSheetDirty();
 					PlayerSorcerer.flush(sp, d, PlayerSorcerer.now(sp));
 					ServerPlayNetworking.send(sp, banner);
 					sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 0.9f);
-					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", Progression.scaledXp(d, xp), tp, yen, fame));
+					sp.sendSystemMessage(Component.translatable("message.sorcerers.curtain_cleared", Progression.scaledXp(d, xp), tp, d.scaledYen(yen), Fame.scaled(d, fame)));
 				}
 			}
 			clear(level.getServer());

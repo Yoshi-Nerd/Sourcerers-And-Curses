@@ -28,6 +28,67 @@ class FinalPhaseLogicTest {
 	}
 
 	@Test
+	void difficultyMultipliersMatchSpec() {
+		assertArrayEquals(new float[] {1.5f, 1.0f, 0.8f, 0.8f}, Difficulty.XP);
+		assertArrayEquals(new float[] {1.5f, 1.0f, 0.75f, 0.75f}, Difficulty.YEN);
+		assertArrayEquals(new float[] {1.25f, 1.0f, 0.85f, 0.85f}, Difficulty.FAME);
+		assertArrayEquals(new float[] {0.7f, 1.0f, 1.4f, 1.4f}, Difficulty.ENEMY_HP);
+		assertArrayEquals(new float[] {0.6f, 1.0f, 1.35f, 1.35f}, Difficulty.ENEMY_DAMAGE);
+		assertArrayEquals(new float[] {1.5f, 1.0f, 0.75f, 0.75f}, Difficulty.ITEMS);
+		assertEquals(Difficulty.SORCERER, Difficulty.DEFAULT);
+		assertEquals(Difficulty.DEFAULT, Difficulty.clamp(9));
+		assertTrue(Difficulty.permadeath(Difficulty.HONORED));
+		assertFalse(Difficulty.permadeath(Difficulty.VETERAN));
+		SorcererData d = new SorcererData();
+		Difficulty.apply(d, Difficulty.ROOKIE);
+		assertEquals(150, d.scaledYen(100));
+		assertEquals(-500, d.scaledYen(-500), "gasto na loja não é escalado");
+		d.addYen(1000);
+		d.addYen(-400);
+		assertEquals(600, d.yen);
+		d.gainYen(100);
+		assertEquals(750, d.yen);
+		assertEquals(125, Fame.scaled(d, 100));
+		Difficulty.apply(d, Difficulty.VETERAN);
+		assertEquals(85, Fame.scaled(d, 100));
+		assertEquals(75, d.scaledYen(100));
+		assertEquals(80, Progression.scaledXp(d, 100));
+	}
+
+	@Test
+	void itemCountScalingNeverLosesAReward() {
+		assertEquals(1, Difficulty.scaleCount(1, 0.75f, 0.99f));
+		assertEquals(3, Difficulty.scaleCount(4, 0.75f, 0.5f));
+		assertEquals(2, Difficulty.scaleCount(1, 1.5f, 0.1f));
+		assertEquals(1, Difficulty.scaleCount(1, 1.5f, 0.9f));
+		assertEquals(6, Difficulty.scaleCount(4, 1.5f, 0.0f));
+		assertEquals(0, Difficulty.scaleCount(0, 1.5f, 0.0f));
+	}
+
+	@Test
+	void fortuneTimeStacksAndOnlyRunsWhenTicked() {
+		SorcererData d = new SorcererData();
+		FortuneLogic.use(d);
+		FortuneLogic.use(d);
+		assertEquals(2 * FortuneLogic.BOOST_TICKS, d.xpBoostTicks, "o acumulável é o tempo");
+		assertEquals(200, Progression.scaledXp(d, 100), "multiplicador fixo ×2");
+		assertFalse(FortuneLogic.tick(d, 5));
+		assertEquals(2 * FortuneLogic.BOOST_TICKS - 5, d.xpBoostTicks);
+		d.xpBoostTicks = 3;
+		assertTrue(FortuneLogic.tick(d, 5), "acaba e avisa");
+		assertEquals(0, d.xpBoostTicks);
+		assertFalse(FortuneLogic.tick(d, 5));
+		assertEquals(100, Progression.scaledXp(d, 100));
+		d.xpBoostTicks = Integer.MAX_VALUE - 10;
+		FortuneLogic.use(d);
+		assertEquals(Integer.MAX_VALUE, d.xpBoostTicks, "satura sem estourar");
+		assertEquals(0, FortuneLogic.boardChancePercent(Grade.GRADE_3));
+		assertEquals(2, FortuneLogic.boardChancePercent(Grade.GRADE_2));
+		assertEquals(3, FortuneLogic.boardChancePercent(Grade.GRADE_1));
+		assertEquals(4, FortuneLogic.boardChancePercent(Grade.SPECIAL));
+	}
+
+	@Test
 	void setGradeMarksBoardRefreshOnlyOnChange() {
 		SorcererData d = new SorcererData();
 		Progression.setGrade(d, d.grade);

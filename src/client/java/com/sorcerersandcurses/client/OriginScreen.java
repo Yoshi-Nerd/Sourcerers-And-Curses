@@ -3,6 +3,7 @@ package com.sorcerersandcurses.client;
 import com.sorcerersandcurses.client.gui.FlatButton;
 import com.sorcerersandcurses.client.gui.Ui;
 import com.sorcerersandcurses.logic.Attr;
+import com.sorcerersandcurses.logic.Difficulty;
 import com.sorcerersandcurses.logic.Origins;
 import com.sorcerersandcurses.net.ActionPayload;
 import java.util.ArrayList;
@@ -26,7 +27,10 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public final class OriginScreen extends Screen {
 	private static final int W = 460;
-	private static final int H = 304;
+	private static final int H = 336;
+	/** Linha da dificuldade (abaixo do gráfico). */
+	private static final int DIFF_Y = 284;
+	private static final int DIFF_W = 82;
 	private static final int HEADER_H = 28;
 	private static final int COL_W = 112;
 	private static final int[] RACE_COLORS = {0xFF63D3FF, 0xFFE5484D, 0xFFB46BF2, 0xFF6BE07A};
@@ -94,6 +98,9 @@ public final class OriginScreen extends Screen {
 	private final FlatButton[] vesselButtons = new FlatButton[Origins.VESSEL_ORIGIN_COUNT];
 	private final FlatButton[] originButtons = new FlatButton[Origins.CURSE_TYPE_COUNT];
 	private FlatButton confirm;
+	private final FlatButton[] diffButtons = new FlatButton[Difficulty.COUNT];
+	/** Dificuldade marcada na tela (só vale se o mundo ainda deixa escolher). */
+	private static int difficultyPick = -1;
 	private final List<FormattedCharSequence> lines = new ArrayList<>();
 	private final Component[] attrTags = new Component[Attr.COUNT];
 	private final Component[] raceNames = new Component[Origins.RACE_COUNT];
@@ -139,6 +146,14 @@ public final class OriginScreen extends Screen {
 			originButtons[o] = addRenderableWidget(new FlatButton(left + 22 + COL_W, y + o * 22, COL_W, 18,
 					Component.translatable(Origins.originLangKey(Origins.AWAKENED_CURSE, o)), CURSE_TYPE_COLORS[o], () -> origin = value));
 		}
+		if (difficultyPick < 0) {
+			difficultyPick = ClientSorcererState.difficulty;
+		}
+		for (int i = 0; i < Difficulty.COUNT; i++) {
+			final int value = i;
+			diffButtons[i] = addRenderableWidget(new FlatButton(left + 84 + i * (DIFF_W + 4), top + DIFF_Y, DIFF_W, 14,
+					Component.translatable("difficulty.sorcerers." + Difficulty.KEYS[i]), Difficulty.COLORS[i], () -> difficultyPick = value));
+		}
 		confirm = addRenderableWidget(new FlatButton(left + W - 166, top + H - 26, 154, 18,
 				Component.translatable("screen.sorcerers.origin.confirm"), Ui.GOLD, this::confirm));
 		for (int a = 0; a < Attr.COUNT; a++) {
@@ -160,6 +175,9 @@ public final class OriginScreen extends Screen {
 		int sentClan = Origins.canHaveClan(race) ? clan
 				: race == Origins.VESSEL ? vesselOrigin
 				: race == Origins.AWAKENED_CURSE ? origin : Origins.CLAN_NONE;
+		if (ClientSorcererState.canChooseDifficulty && difficultyPick >= 0) {
+			ClientPlayNetworking.send(new ActionPayload(ActionPayload.SET_DIFFICULTY, (byte) difficultyPick, 0));
+		}
 		ClientPlayNetworking.send(new ActionPayload(ActionPayload.CREATE_ORIGIN, (byte) race, sentClan));
 		onClose();
 	}
@@ -194,6 +212,12 @@ public final class OriginScreen extends Screen {
 			originButtons[o].active = curse && !locked;
 		}
 		confirm.active = !locked;
+		boolean canPick = ClientSorcererState.canChooseDifficulty && !locked;
+		int shownDiff = canPick ? difficultyPick : ClientSorcererState.difficulty;
+		for (int i = 0; i < diffButtons.length; i++) {
+			diffButtons[i].setSelected(i == shownDiff);
+			diffButtons[i].active = canPick;
+		}
 		int shownClan = clans ? clan : vessel ? 200 + vesselOrigin : curse ? 100 + origin : -1;
 		if (race == builtRace && shownClan == builtClan) {
 			return;
@@ -352,6 +376,11 @@ public final class OriginScreen extends Screen {
 			}
 		}
 		drawChart(g, left + 12, top + 176, W - 24, mouseX, mouseY);
+		g.drawString(font, Component.translatable("screen.sorcerers.origin.difficulty"), left + 12, top + DIFF_Y + 3, Ui.GOLD, false);
+		boolean canPick = ClientSorcererState.canChooseDifficulty && !ClientSorcererState.originChosen();
+		Ui.scaledText(g, font, Component.translatable(canPick ? "screen.sorcerers.origin.difficulty_warning"
+				: "screen.sorcerers.origin.difficulty_locked"), left + 12, top + DIFF_Y + 18, 0.7f,
+				canPick ? 0xFFFFC85A : Ui.TEXT_DIM, false);
 		if (ClientSorcererState.originChosen()) {
 			g.drawString(font, Component.translatable("screen.sorcerers.origin.locked"), left + 12, top + H - 20, Ui.RED, false);
 		} else {
@@ -433,6 +462,12 @@ public final class OriginScreen extends Screen {
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
+		for (int i = 0; i < diffButtons.length; i++) {
+			if (diffButtons[i].isHovered()) {
+				g.renderTooltip(font, font.split(Component.translatable("difficulty.sorcerers." + Difficulty.KEYS[i] + ".desc"), 220),
+						mouseX, mouseY);
+			}
+		}
 		if (hoverRace >= 0) {
 			g.renderTooltip(font, Component.translatable("screen.sorcerers.origin.chart.tip", raceNames[hoverRace],
 					Component.translatable("attribute.sorcerers." + Attr.KEYS[hoverAttr] + ".name"),

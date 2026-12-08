@@ -340,29 +340,29 @@ public final class QuestEvents {
 			}
 		}
 		if (q == Quests.CH2_PROMOTION) {
-			d.addYen(2000);
+			d.gainYen(2000);
 			d.markSheetDirty();
 			ItemStack cleaver = new ItemStack(SorcererItems.TOOLS[com.sorcerersandcurses.item.CursedTools.CLEAVER]);
-			if (!p.getInventory().add(cleaver)) {
-				p.drop(cleaver, false);
-			}
-			p.sendSystemMessage(Component.translatable("message.sorcerers.ch2_reward", 2000, cleaver.getHoverName()));
+			Component cleaverName = cleaver.getHoverName();
+			BoardLoot.give(p, cleaver);
+			p.sendSystemMessage(Component.translatable("message.sorcerers.ch2_reward", d.scaledYen(2000), cleaverName));
 		}
 		if (q == Quests.CH3_Q08) {
 			if (d.hasFlag(StoryFlags.JUNPEI_REDEEMED)) {
-				com.sorcerersandcurses.logic.Fame.add(d, 25);
+				com.sorcerersandcurses.logic.Fame.grant(d, 25);
 				d.markSheetDirty();
 			} else if (d.hasFlag(StoryFlags.JUNPEI_FALLEN)) {
 				com.sorcerersandcurses.logic.Progression.grantXp(d, 300);
-				d.addYen(400);
+				d.gainYen(400);
 				d.markSheetDirty();
 			}
 		}
 		if (q == Quests.CH3_PROMOTION) {
-			d.addYen(3500);
-			com.sorcerersandcurses.logic.Fame.add(d, 120);
+			d.gainYen(3500);
+			com.sorcerersandcurses.logic.Fame.grant(d, 120);
 			d.markSheetDirty();
-			p.sendSystemMessage(Component.translatable("message.sorcerers.ch3_reward", 3500, 120));
+			p.sendSystemMessage(Component.translatable("message.sorcerers.ch3_reward", d.scaledYen(3500),
+					com.sorcerersandcurses.logic.Fame.scaled(d, 120)));
 		}
 		int next = Quests.next(q);
 		if (next != Quests.NONE) {

@@ -13,7 +13,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class WorldSitesData extends SavedData {
 	public static final String DATA_NAME = "sorcerers_world_sites";
-	public static final int FORMAT_VERSION = 5;
+	public static final int FORMAT_VERSION = 6;
 
 	public static final Factory<WorldSitesData> FACTORY = new Factory<>(WorldSitesData::new, WorldSitesData::load, null);
 
@@ -32,6 +32,11 @@ public final class WorldSitesData extends SavedData {
 	public int cityZ;
 	/** Versão da planta usada na Cidade construída (0/1 = cidade antiga 104×104; ver CityLayout.LAYOUT_VERSION). */
 	public int cityLayoutVersion;
+
+	/** Dificuldade global (Difficulty.*); formato < 6 fica no padrão (Feiticeiro). */
+	public byte difficulty = com.sorcerersandcurses.logic.Difficulty.DEFAULT;
+	/** O primeiro personagem do mundo já escolheu: travada (op troca por /sc difficulty). */
+	public boolean difficultyChosen;
 
 	public final UUID[] npcUuids = new UUID[Quests.NPC_KEYS.length];
 	/** UUIDs dos NPCs do posto avançado na Cidade (índice = papel; só os de SiteLayout.CITY_NPC_ROLES). */
@@ -59,6 +64,8 @@ public final class WorldSitesData extends SavedData {
 		cityY = o.cityY;
 		cityZ = o.cityZ;
 		cityLayoutVersion = o.cityLayoutVersion;
+		difficulty = o.difficulty;
+		difficultyChosen = o.difficultyChosen;
 		System.arraycopy(o.npcUuids, 0, npcUuids, 0, npcUuids.length);
 		System.arraycopy(o.cityNpcUuids, 0, cityNpcUuids, 0, cityNpcUuids.length);
 	}
@@ -101,6 +108,9 @@ public final class WorldSitesData extends SavedData {
 		d.cityZ = tag.getInt("cityZ");
 		// Formato < 4 não tinha planta versionada: cidade construída = planta 1 (antiga).
 		d.cityLayoutVersion = tag.contains("cityLayout") ? tag.getInt("cityLayout") : (d.cityBuilt ? 1 : 0);
+		d.difficulty = com.sorcerersandcurses.logic.Difficulty.clamp(
+				tag.contains("difficulty") ? tag.getByte("difficulty") : com.sorcerersandcurses.logic.Difficulty.DEFAULT);
+		d.difficultyChosen = tag.getBoolean("difficultyChosen");
 		for (int r = 0; r < d.npcUuids.length; r++) {
 			String k = uuidKey(r);
 			if (tag.hasUUID(k)) {
@@ -128,6 +138,8 @@ public final class WorldSitesData extends SavedData {
 		tag.putInt("cityY", cityY);
 		tag.putInt("cityZ", cityZ);
 		tag.putInt("cityLayout", cityLayoutVersion);
+		tag.putByte("difficulty", difficulty);
+		tag.putBoolean("difficultyChosen", difficultyChosen);
 		for (int r = 0; r < npcUuids.length; r++) {
 			if (npcUuids[r] != null) {
 				tag.putUUID(uuidKey(r), npcUuids[r]);

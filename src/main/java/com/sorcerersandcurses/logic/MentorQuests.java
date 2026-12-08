@@ -452,8 +452,8 @@ public final class MentorQuests {
 			}
 			Progression.grantXp(d, REWARD_XP[id]);
 			d.trainingPoints += REWARD_TP[id];
-			d.addYen(REWARD_YEN[id]);
-			d.fame = Fame.clamp(d.fame + REWARD_FAME[id]);
+			d.gainYen(REWARD_YEN[id]);
+			Fame.grant(d, REWARD_FAME[id]);
 			if (isRenegade(id)) {
 				Karma.add(d, Karma.VILLAIN_SIDE_QUEST);
 			}

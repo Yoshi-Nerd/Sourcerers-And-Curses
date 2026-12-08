@@ -98,6 +98,11 @@ public final class SorcererSheetScreen extends SorcererTabs {
 	private Component fameLine = Component.empty();
 	private int fameColor = 0xFF9A93A8;
 	private Component yenLine = Component.empty();
+	/** Fase Final: dificuldade do mundo e tempo de campanha (refeito só quando o segundo muda). */
+	private Component difficultyLine = Component.empty();
+	private int difficultyColor = Ui.TEXT_DIM;
+	private Component campaignLine = Component.empty();
+	private long campaignShownSec = -1;
 	private List<Component> fameTooltip = List.of();
 	private Component karmaTierLabel = Component.empty();
 	private int karmaTierColor = 0xFFC8C2D0;
@@ -206,6 +211,12 @@ public final class SorcererSheetScreen extends SorcererTabs {
 	@Override
 	public void tick() {
 		refresh();
+		long sec = ClientSorcererState.campaignTicks / 20L;
+		if (sec != campaignShownSec) {
+			campaignShownSec = sec;
+			campaignLine = Component.translatable("screen.sorcerers.sheet.campaign",
+					String.format("%02d:%02d:%02d", sec / 3600L, (sec / 60L) % 60L, sec % 60L));
+		}
 	}
 
 	/** Refaz textos só quando algo exibido mudou. */
@@ -271,6 +282,10 @@ public final class SorcererSheetScreen extends SorcererTabs {
 		chipPoints = Integer.toString(ClientSorcererState.unspentPoints);
 		chipTp = Integer.toString(ClientSorcererState.trainingPoints);
 		yenLine = Component.translatable("screen.sorcerers.sheet.yen", ClientSorcererState.yen);
+		int diff = com.sorcerersandcurses.logic.Difficulty.clamp(ClientSorcererState.difficulty);
+		difficultyColor = com.sorcerersandcurses.logic.Difficulty.COLORS[diff];
+		difficultyLine = Component.translatable("screen.sorcerers.sheet.difficulty",
+				Component.translatable("difficulty.sorcerers." + com.sorcerersandcurses.logic.Difficulty.KEYS[diff]));
 
 		availableLine = mode == MODE_TP
 				? Component.translatable("screen.sorcerers.available.tp", cost, affordable)
@@ -437,6 +452,8 @@ public final class SorcererSheetScreen extends SorcererTabs {
 		} else if (ClientSorcererState.originChosen()) {
 			Ui.scaledText(g, font, TXT_KARMA_CURSE, leftX, py + 4, 0.75f, Ui.TEXT_DIM, false);
 		}
+		Ui.scaledText(g, font, difficultyLine, leftX, top + H - 38, 0.75f, difficultyColor, false);
+		Ui.scaledText(g, font, campaignLine, leftX, top + H - 28, 0.75f, Ui.TEXT_DIM, false);
 		Ui.scaledText(g, font, TXT_KEYS, leftX, top + H - 15, 0.75f, Ui.TEXT_DIM, false);
 
 		// ---------- Coluna do meio: atributos ----------

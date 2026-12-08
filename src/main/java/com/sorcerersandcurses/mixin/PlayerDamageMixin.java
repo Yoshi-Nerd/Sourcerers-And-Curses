@@ -27,6 +27,7 @@ public abstract class PlayerDamageMixin {
 				if (taken > 0f) {
 					amount *= 1f - Math.min(0.5f, taken); // árvore de classe + árvore Auras
 				}
+				amount *= com.sorcerersandcurses.player.DifficultyRules.damageTakenMult(source);
 				long tick = player.server.getTickCount();
 				amount *= com.sorcerersandcurses.player.OriginRules.damageTakenMultiplier(player, d, source, amount, tick);
 				amount *= com.sorcerersandcurses.technique.ApexTechniques.simpleDomainDamageMultiplier(player, d, source, tick);

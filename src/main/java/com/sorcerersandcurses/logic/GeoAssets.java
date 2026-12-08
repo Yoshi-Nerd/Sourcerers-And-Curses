@@ -15,9 +15,10 @@ public final class GeoAssets {
 
 	public static final String INVERTED_SPEAR = "inverted_spear";
 	public static final String GOJO_BLINDFOLD = "gojo_blindfold";
+	public static final String FORTUNE_TALISMAN = "fortune_talisman";
 
 	/** Itens segurados na mão (GeoItemRenderer). */
-	public static final String[] ITEMS = {INVERTED_SPEAR};
+	public static final String[] ITEMS = {INVERTED_SPEAR, FORTUNE_TALISMAN};
 	/** Peças vestidas (GeoArmorRenderer). */
 	public static final String[] ARMOR = {GOJO_BLINDFOLD};
 	/** Efeitos das técnicas (GeoFxEntity), mesmos ids de AssetCatalog.MODELS. */

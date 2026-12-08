@@ -37,6 +37,16 @@ public final class Fame {
 		return r + 1 < RANK_COUNT ? THRESHOLDS[r + 1] : 0;
 	}
 
+	/** Fama de recompensa de jogo, com o multiplicador da dificuldade. */
+	public static int scaled(SorcererData d, int amount) {
+		return amount <= 0 ? amount : Math.max(1, Math.round(amount * d.diffFameMult));
+	}
+
+	/** Fama de jogo (missões, Quadro, Cortina, Mestres): aplica a dificuldade. {@link #add} fica bruto. */
+	public static boolean grant(SorcererData d, int amount) {
+		return add(d, scaled(d, amount));
+	}
+
 	/** Soma Fama ao jogador. Retorna true se subiu de ranque de Reconhecimento. */
 	public static boolean add(SorcererData d, int amount) {
 		if (amount <= 0) {

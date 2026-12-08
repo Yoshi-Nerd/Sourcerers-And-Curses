@@ -680,8 +680,8 @@ public final class MissionBoard {
 		int fameGain = rewardFame(d.boardGrade[slot], d.boardType[slot], d.grade);
 		Progression.grantXp(d, xp);
 		d.trainingPoints += tp;
-		d.addYen(yenGain);
-		Fame.add(d, fameGain);
+		d.gainYen(yenGain);
+		Fame.grant(d, fameGain);
 		d.boardState[slot] = DONE;
 		d.boardActive = NONE;
 		d.boardStage = 0;
@@ -691,8 +691,8 @@ public final class MissionBoard {
 		if (!d.boardBonusClaimed && doneCount(d.boardState) == OFFERS) {
 			d.boardBonusClaimed = true;
 			d.trainingPoints += dailyBonusTp(d.grade);
-			d.addYen(dailyBonusYen(d.grade));
-			Fame.add(d, dailyBonusFame(d.grade));
+			d.gainYen(dailyBonusYen(d.grade));
+			Fame.grant(d, dailyBonusFame(d.grade));
 		}
 		d.boardDirty = true;
 		d.markSheetDirty();

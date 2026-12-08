@@ -83,6 +83,8 @@ public final class OriginRules {
 						PlayerTechniques.fx(p.serverLevel(), FxPayload.HUMANITY, p.getX(), p.getY(0.6), p.getZ());
 						p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5f, 1.4f);
 					}
+					d.setFlag(StoryFlags.DIFFICULTY_REPICK, false);
+					d.canChooseDifficulty = false;
 					onOriginChanged(p, d);
 					SorcererAdvancements.grant(p, SorcererAdvancements.ROOT);
 					if (d.hasFlag(StoryFlags.CE_UNLOCKED)) {
@@ -90,6 +92,7 @@ public final class OriginRules {
 					}
 				}
 			}
+			case ActionPayload.SET_DIFFICULTY -> DifficultyRules.choose(p, d, arg);
 			case ActionPayload.CHOOSE_CLASS -> {
 				if (Origins.chooseClass(d, arg)) {
 					p.displayClientMessage(Component.translatable("message.sorcerers.class_chosen",

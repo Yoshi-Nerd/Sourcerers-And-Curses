@@ -106,6 +106,7 @@ public final class ServerEvents {
 		});
 
 		ServerLifecycleEvents.SERVER_STARTED.register(com.sorcerersandcurses.world.WorldSites::onServerStarted);
+		ServerLifecycleEvents.SERVER_STARTED.register(DifficultyRules::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			DelayedHits.clear();
 			HeavyAttacks.clear();
@@ -127,6 +128,7 @@ public final class ServerEvents {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (source.getEntity() instanceof ServerPlayer player && player != entity) {
 				OriginRules.onKill(player, entity);
+				com.sorcerersandcurses.quest.BoardLoot.onBossKill(player, entity);
 				// Fase 6B Etapa 3: pose de vitória ao derrubar um chefe (Portador de Dedo, Mahito, Hanami).
 				if (entity instanceof com.sorcerersandcurses.technique.CursedSpiritEntity boss
 						&& boss.variant() >= com.sorcerersandcurses.technique.CursedSpiritEntity.VARIANT_FINGER_BEARER) {
@@ -158,6 +160,7 @@ public final class ServerEvents {
 				return;
 			}
 			MobGradeEvents.onLoad(entity, world);
+			DifficultyRules.onEntityLoad(entity);
 			if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
 				com.sorcerersandcurses.quest.QuestBossBars.track(living);
 			}
@@ -222,7 +225,16 @@ public final class ServerEvents {
 				}
 			}
 		});
-		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> PlayerSorcerer.onSpawn(newPlayer, !alive));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			// O Mais Honrado: quem morreu recomeça (ficha nova, inventário limpo, volta à tela de Origem).
+			boolean permadeath = !alive && DifficultyRules.onRespawnAfterDeath(newPlayer);
+			PlayerSorcerer.onSpawn(newPlayer, !alive);
+			if (permadeath) {
+				SorcererData nd = SorcererAttachments.get(newPlayer);
+				nd.markAttributesDirty();
+				OriginRules.onOriginChanged(newPlayer, nd);
+			}
+		});
 	}
 
 	private static void onServerTick(MinecraftServer server) {

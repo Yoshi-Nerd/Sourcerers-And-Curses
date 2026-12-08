@@ -290,17 +290,17 @@ public final class BoardEvents {
 		int xp = MissionBoard.rewardXp(grade, type, d.grade);
 		int tp = MissionBoard.rewardTp(grade, type, d.grade, d.fame);
 		int yen = MissionBoard.rewardYen(grade, type, d.grade);
-		int fameGain = MissionBoard.rewardFame(grade, type, d.grade);
-		int bonusFame = bonusClaimed ? MissionBoard.dailyBonusFame(d.grade) : 0;
+		int fameGain = Fame.scaled(d, MissionBoard.rewardFame(grade, type, d.grade));
+		int bonusFame = bonusClaimed ? Fame.scaled(d, MissionBoard.dailyBonusFame(d.grade)) : 0;
 		int oldRank = Fame.rank(d.fame - fameGain - bonusFame);
 		BoardLoot.give(p, grade);
 		p.sendSystemMessage(Component.translatable("message.sorcerers.board_done_yen",
-				typeName(type), gradeName(grade), com.sorcerersandcurses.logic.Progression.scaledXp(d, xp), tp, yen, fameGain));
+				typeName(type), gradeName(grade), com.sorcerersandcurses.logic.Progression.scaledXp(d, xp), tp, d.scaledYen(yen), fameGain));
 		p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75f, 0.9f);
 		com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.BOARD_FIRST);
 		if (bonusClaimed) {
 			p.sendSystemMessage(Component.translatable("message.sorcerers.board_bonus_yen",
-					MissionBoard.dailyBonusTp(d.grade), MissionBoard.dailyBonusYen(d.grade), bonusFame));
+					MissionBoard.dailyBonusTp(d.grade), d.scaledYen(MissionBoard.dailyBonusYen(d.grade)), bonusFame));
 			com.sorcerersandcurses.player.SorcererAdvancements.grant(p, com.sorcerersandcurses.player.SorcererAdvancements.BOARD_DAILY_CLEAR);
 		}
 		int newRank = Fame.rank(d.fame);

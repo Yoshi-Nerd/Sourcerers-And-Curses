@@ -1,0 +1,23 @@
+{
+  "parent": "sorcerers:root",
+  "display": {
+    "icon": {
+      "id": "sorcerers:fortune_talisman"
+    },
+    "title": {
+      "translate": "advancement.sorcerers.fortune_used.title"
+    },
+    "description": {
+      "translate": "advancement.sorcerers.fortune_used.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

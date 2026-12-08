@@ -201,8 +201,81 @@ def blindfold_icon():
                 out[y, x, 3] = 255
     return out
 
+# ======================================================================= Talismã da Fortuna
+
+FORTUNE_GOLD = "#ffd65a"   # luz dourada da escrita do selo
+
+
+def talisman_paper(ctx):
+    """Papel de ofuda envelhecido: creme com fibras (ruído), sombra puxando para o roxo e contorno marrom.
+    Na frente (norte), três linhas de escrita em dourado brilhante e uma faixa vermelha no topo e na base."""
+    t = 0.55 + ctx.noise(3.0, 3, 41) * 0.18
+    col = px.ramp("#8c6f55", "#e6d3a8", "#fff6da", t)
+    if ctx.face in ("north", "south"):
+        band = (ctx.y > 13.0) | (ctx.y < 3.5)
+        col[band] = px.ramp("#5a1420", "#a8262f", "#e2553f", t[band] * 0.9)
+        glyph = fortune_glyph_mask(ctx)
+        col[glyph] = px.rgb(FORTUNE_GOLD)
+    return px.outline(ctx, px.face_light(ctx, col), 0.5)
+
+
+def fortune_glyph_mask(ctx):
+    """Escrita estilizada (traço vertical + três travessões) no centro da frente e do verso."""
+    if ctx.face not in ("north", "south"):
+        return np.zeros((ctx.h, ctx.w), dtype=bool)
+    x, y = ctx.x, ctx.y
+    stem = (np.abs(x) < 0.3) & (y > 4.0) & (y < 12.5)
+    bars = (np.abs(x) < 1.3) & ((np.abs(y - 11.5) < 0.26) | (np.abs(y - 9.0) < 0.26) | (np.abs(y - 6.5) < 0.26))
+    dots = (np.abs(np.abs(x) - 1.0) < 0.3) & (np.abs(y - 5.0) < 0.3)
+    return stem | bars | dots
+
+
+def talisman_glow(ctx):
+    return px.glow_where(ctx, fortune_glyph_mask(ctx))
+
+
+def talisman_seal(ctx):
+    """Carimbo vermelho do selo (hanko) em relevo, com o centro em ouro emissivo."""
+    t = 0.5 + ctx.noise(4.0, 2, 7) * 0.2
+    col = px.ramp("#4a0f1c", "#b3202e", "#ff6a4a", t)
+    core = (np.abs(ctx.x) < 0.5) & (np.abs(ctx.y - 3.0) < 0.5) & (ctx.face == "north")
+    col[core] = px.rgb(FORTUNE_GOLD)
+    return px.outline(ctx, px.face_light(ctx, col), 0.5)
+
+
+def talisman_seal_glow(ctx):
+    if ctx.face != "north":
+        return np.zeros((ctx.h, ctx.w))
+    return px.glow_where(ctx, (np.abs(ctx.x) < 0.5) & (np.abs(ctx.y - 3.0) < 0.5))
+
+
+def talisman_cord(ctx):
+    t = 0.5 + ctx.noise(3.0, 2, 17) * 0.25
+    return px.outline(ctx, px.face_light(ctx, px.ramp("#3d0c16", "#9a1d2b", "#e8584a", t)), 0.55)
+
+
+def fortune_talisman():
+    """Talismã da Fortuna: ofuda de papel creme com faixas vermelhas, escrita dourada emissiva, carimbo hanko na
+    base e cordão vermelho com borla no topo. Flutua e respira devagar (idle). Pegada no centro (y = 8)."""
+    paper = [Cube("paper", -2.5, 2, -0.25, 2.5, 14, 0.25, talisman_paper, glow=talisman_glow)]
+    seal = [Cube("seal", -1, 2, -0.75, 1, 4, -0.25, talisman_seal, glow=talisman_seal_glow)]
+    cord = [Cube("cord_loop_l", -1, 14, -0.25, -0.5, 15.5, 0.25, talisman_cord),
+            Cube("cord_loop_r", 0.5, 14, -0.25, 1, 15.5, 0.25, talisman_cord),
+            Cube("cord_loop_t", -1, 15.5, -0.25, 1, 16, 0.25, talisman_cord),
+            Cube("tassel", -0.5, 0, -0.25, 0.5, 2, 0.25, talisman_cord)]
+    body = Bone("body", (0, 8, 0), parent="root", cubes=paper + seal + cord)
+    model = item_model("fortune_talisman", [], [body])
+    anims = {"idle": {"length": 2.4, "loop": True, "bones": {"body": {
+        "position": [(0.0, [0, 0, 0], "easeInOutSine"), (1.2, [0, 0.6, 0], "easeInOutSine"), (2.4, [0, 0, 0], "easeInOutSine")],
+        "rotation": [(0.0, [0, -6, -2], "easeInOutSine"), (1.2, [0, 6, 2], "easeInOutSine"), (2.4, [0, -6, -2], "easeInOutSine")],
+        "scale": [(0.0, [1, 1, 1], "easeInOutSine"), (1.2, [1.03, 1.03, 1.03], "easeInOutSine"), (2.4, [1, 1, 1], "easeInOutSine")]}}}}
+    return {"model": model, "anims": anims, "item_model": item_display(hand=(0, 0, 0), gui=(0, 0, 0), gui_offset=(0, -0.5, 0),
+            gui_scale=0.9, particle="minecraft:item/paper"), "icon": None, "preview_extra": None,
+            "title": "Talismã da Fortuna (fortune_talisman) - GeoItem"}
+
 
 PRESETS = {
+    "fortune_talisman": fortune_talisman,
     "inverted_spear": inverted_spear,
     "gojo_blindfold": gojo_blindfold,
 }

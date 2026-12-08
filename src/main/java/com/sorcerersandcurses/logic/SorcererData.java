@@ -287,8 +287,14 @@ public final class SorcererData {
 	public float diffYenMult = 1f;
 	public float diffFameMult = 1f;
 	public float diffItemMult = 1f;
-	/** Ticks restantes do bônus de XP do Talismã da Fortuna (×2); só desce com o jogador no mundo. */
+	/** Ticks restantes do bônus de XP do Talismã da Fortuna (×2); só desce com o jogador no mundo. Salvo. */
 	public int xpBoostTicks;
+	/** Tempo de campanha em ticks com o jogador no mundo (+5 no passo de 5 ticks). Salvo; só zera no Permadeath. */
+	public long campaignTicks;
+	/** Dificuldade do mundo em cache (Difficulty.*), para a ficha; não salvo (vem do WorldSitesData). */
+	public byte worldDifficulty = Difficulty.DEFAULT;
+	/** A tela de Origem pode escolher a dificuldade (mundo sem escolha ou renascido no Permadeath); não salvo. */
+	public boolean canChooseDifficulty;
 	/** Grau mudou: o Quadro re-sorteia as ofertas disponíveis no próximo passo (não salvo). */
 	public boolean boardGradeDirty;
 	/** Tick do servidor do último título de região mostrado, por região (índice = lastRegion; não salvo). */
@@ -331,6 +337,17 @@ public final class SorcererData {
 	}
 
 	/** Soma (ou subtrai) Ienes (¥) com limite seguro [0 .. 999.999.999]. */
+	/** Ienes de recompensa de jogo, com o multiplicador da dificuldade (só ganhos positivos). */
+	public void gainYen(int amount) {
+		if (amount > 0) {
+			addYen(scaledYen(amount));
+		}
+	}
+
+	public int scaledYen(int amount) {
+		return amount <= 0 ? amount : Math.max(1, Math.round(amount * diffYenMult));
+	}
+
 	public void addYen(int delta) {
 		long next = (long) yen + delta;
 		int clamped = (int) Math.max(0L, Math.min(999_999_999L, next));
@@ -447,6 +464,8 @@ public final class SorcererData {
 
 	/** Copia os campos persistentes de outro objeto (usado pelo comando de reset e testes). */
 	public void copyPersistentFrom(SorcererData o) {
+		xpBoostTicks = o.xpBoostTicks;
+		campaignTicks = o.campaignTicks;
 		level = o.level;
 		xp = o.xp;
 		unspentPoints = o.unspentPoints;

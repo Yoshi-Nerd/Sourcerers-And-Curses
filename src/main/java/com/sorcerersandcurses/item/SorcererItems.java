@@ -60,6 +60,9 @@ public final class SorcererItems {
 			new CursedFingerItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
 	/** Talismã de Retorno: teletransporta de volta ao pátio do Instituto (Fase 4.5). */
+	/** Talismã da Fortuna: +10 min de XP ×2 por uso (o tempo acumula). */
+	public static final Item FORTUNE_TALISMAN = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id("fortune_talisman"),
+			new FortuneTalismanItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
 	public static final Item RETURN_TALISMAN = Registry.register(BuiltInRegistries.ITEM, SorcerersMod.id("return_talisman"),
 			new ReturnTalismanItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 

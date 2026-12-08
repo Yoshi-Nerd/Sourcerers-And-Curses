@@ -26,6 +26,7 @@ public final class SorcererAdvancements {
 	public static final ResourceLocation BOARD_DAILY_CLEAR = SorcerersMod.id("board_daily_clear");
 	public static final ResourceLocation HIGH_GRADE_SLAYER = SorcerersMod.id("high_grade_slayer");
 	public static final ResourceLocation KARMA_EXTREME = SorcerersMod.id("karma_extreme");
+	public static final ResourceLocation FORTUNE_USED = SorcerersMod.id("fortune_used");
 
 	private static final String CRITERION = "done";
 

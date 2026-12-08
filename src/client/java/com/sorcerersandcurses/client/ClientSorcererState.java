@@ -98,6 +98,12 @@ public final class ClientSorcererState {
 	public static final long[] cooldownEnd = new long[Techniques.COUNT];
 	/** Ticks do cliente desde que o jogo abriu; avança em END_CLIENT_TICK. */
 	public static long clientTick;
+	/** Fase Final: dificuldade do mundo, se a tela de Origem pode escolher, bônus de XP e tempo de campanha. */
+	public static byte difficulty = com.sorcerersandcurses.logic.Difficulty.DEFAULT;
+	public static boolean canChooseDifficulty;
+	/** Extrapolados a cada tick do cliente fora de pausa (SorcererKeys), refeitos a cada SheetPayload. */
+	public static int xpBoostTicks;
+	public static long campaignTicks;
 
 	/**
 	 * Espelho do SorcererData do servidor, refeito só quando chega Ficha ou Técnicas (nunca por frame).
@@ -194,6 +200,10 @@ public final class ClientSorcererState {
 		cityX = p.cityX();
 		cityY = p.cityY();
 		cityZ = p.cityZ();
+		difficulty = p.difficulty();
+		canChooseDifficulty = p.canChooseDifficulty();
+		xpBoostTicks = p.xpBoostTicks();
+		campaignTicks = p.campaignSeconds() * 20L;
 		mirrorDirty = true;
 		sheetVersion++;
 	}

@@ -80,6 +80,8 @@ public record ActionPayload(byte action, byte arg, int amount) implements Custom
 	public static final byte LOCK_TARGET = 37;
 	/** Fase 6B: desafio do Treino guiado concluído (arg = desafio 0..2, amount = nota 0=S..3=C). */
 	public static final byte TRAINING_DONE = 38;
+	/** Fase Final: dificuldade escolhida na tela de Origem (arg = Difficulty.*). */
+	public static final byte SET_DIFFICULTY = 39;
 
 	/** Quantidades dos botões da Ficha. 0 = máximo possível. */
 	public static final int[] BULK_AMOUNTS = {1, 10, 100, 0};

@@ -27,12 +27,18 @@ public final class StoryFlags {
 	public static final long TRAINING_1_DONE = 1L << 13;
 	public static final long TRAINING_2_DONE = 1L << 14;
 	public static final long TRAINING_3_DONE = 1L << 15;
+	/** Permadeath (O Mais Honrado): o personagem renasceu e pode escolher outra dificuldade na tela de Origem. */
+	public static final long DIFFICULTY_REPICK = 1L << 16;
+	/** Talismã da Fortuna já dado pela primeira morte de Mahito / Hanami. */
+	public static final long FORTUNE_MAHITO = 1L << 17;
+	public static final long FORTUNE_HANAMI = 1L << 18;
 
 	/** Nomes na mesma ordem dos bits, usados pelo comando /sc flag. */
 	public static final String[] NAMES = {"ce_unlocked", "sukuna_vessel", "chapter_1_completed", "origin_chosen",
 			"initial_spawn_done", "simple_domain_learned", "rct_learned", "domain_learned", "chapter_2_completed",
 			"junpei_arc_completed", "junpei_redeemed", "junpei_fallen", "chapter_3_completed",
-			"training_1_done", "training_2_done", "training_3_done"};
+			"training_1_done", "training_2_done", "training_3_done",
+			"difficulty_repick", "fortune_mahito", "fortune_hanami"};
 
 	private StoryFlags() {}
 

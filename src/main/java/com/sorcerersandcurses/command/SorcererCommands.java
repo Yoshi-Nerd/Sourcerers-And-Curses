@@ -164,6 +164,15 @@ public final class SorcererCommands {
 					return 1;
 				})));
 
+		root.then(Commands.literal("difficulty").then(Commands.argument("value",
+				IntegerArgumentType.integer(0, com.sorcerersandcurses.logic.Difficulty.COUNT - 1)).executes(ctx -> {
+			byte v = (byte) IntegerArgumentType.getInteger(ctx, "value");
+			com.sorcerersandcurses.player.DifficultyRules.set(ctx.getSource().getServer(), v);
+			ctx.getSource().sendSuccess(() -> Component.translatable("command.sorcerers.difficulty.set",
+					Component.translatable("difficulty.sorcerers." + com.sorcerersandcurses.logic.Difficulty.KEYS[v])), true);
+			return 1;
+		})));
+
 		root.then(Commands.literal("shrine").executes(ctx -> {
 			ServerPlayer p = ctx.getSource().getPlayerOrException();
 			int sx = p.getBlockX() + 3;
