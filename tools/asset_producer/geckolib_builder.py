@@ -288,21 +288,29 @@ def item_model(ident, cubes, extra_bones=(), density=DENSITY):
     return Model(ident, "item", [Bone("root", (0, 0, 0), cubes=cubes)] + list(extra_bones), density)
 
 
-def item_display(hand=(0, 90, 0), gui=(0, 0, -45), gui_offset=(-3.5, -3.5, 0), gui_scale=0.5, particle="minecraft:item/iron_sword"):
-    """models/item/<id>.json de um GeoItem: builtin/entity + display de mão, GUI, chão e moldura."""
+def item_display(hand=(0, 90, 0), gui=(0, 0, -45), gui_offset=(-3.5, -3.5, 0), gui_scale=0.5, particle="minecraft:item/iron_sword",
+                 fp_scale=0.7, fp_offset=(1, 2, 1), tp_scale=0.85, tp_offset=(0, 0, 1), ground_scale=0.5, ground_offset=(0, 1, 0),
+                 fixed_offset=None, fixed_scale=None):
+    """models/item/<id>.json de um GeoItem: builtin/entity + display de mão, GUI, chão e moldura.
+
+    O GeckoLib desenha o modelo a partir de y = 0,51 bloco: um modelo de 16 px de altura (pegada em y = 8) fica
+    centralizado no slot com gui_offset y = -8,16 * gui_scale."""
     rx, ry, rz = hand
+    fo = fixed_offset if fixed_offset is not None else (gui_offset[0] + 0.5, gui_offset[1] + 0.5, 0)
+    fs = fixed_scale if fixed_scale is not None else gui_scale * 1.2
     return {
         "parent": "builtin/entity",
         "gui_light": "front",
         "textures": {"particle": particle},
         "display": {
-            "thirdperson_righthand": {"rotation": [rx, ry, rz], "translation": [0, 0, 1], "scale": [0.85, 0.85, 0.85]},
-            "thirdperson_lefthand": {"rotation": [rx, -ry, -rz], "translation": [0, 0, 1], "scale": [0.85, 0.85, 0.85]},
-            "firstperson_righthand": {"rotation": [rx, ry, rz + 20], "translation": [1, 2, 1], "scale": [0.7, 0.7, 0.7]},
-            "firstperson_lefthand": {"rotation": [rx, -ry, -rz - 20], "translation": [-1, 2, 1], "scale": [0.7, 0.7, 0.7]},
-            "ground": {"rotation": [0, 0, 0], "translation": [0, 1, 0], "scale": [0.5, 0.5, 0.5]},
+            "thirdperson_righthand": {"rotation": [rx, ry, rz], "translation": list(tp_offset), "scale": [tp_scale] * 3},
+            "thirdperson_lefthand": {"rotation": [rx, -ry, -rz], "translation": list(tp_offset), "scale": [tp_scale] * 3},
+            "firstperson_righthand": {"rotation": [rx, ry, rz + 20], "translation": list(fp_offset), "scale": [fp_scale] * 3},
+            "firstperson_lefthand": {"rotation": [rx, -ry, -rz - 20], "translation": [-fp_offset[0], fp_offset[1], fp_offset[2]],
+                                     "scale": [fp_scale] * 3},
+            "ground": {"rotation": [0, 0, 0], "translation": list(ground_offset), "scale": [ground_scale] * 3},
             "gui": {"rotation": list(gui), "translation": list(gui_offset), "scale": [gui_scale] * 3},
-            "fixed": {"rotation": list(gui), "translation": [gui_offset[0] + 0.5, gui_offset[1] + 0.5, 0], "scale": [gui_scale * 1.2] * 3},
+            "fixed": {"rotation": list(gui), "translation": list(fo), "scale": [fs] * 3},
             "head": {"rotation": [0, 0, 0], "translation": [0, 8, 0], "scale": [1, 1, 1]},
         },
     }

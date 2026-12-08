@@ -269,8 +269,11 @@ def fortune_talisman():
         "position": [(0.0, [0, 0, 0], "easeInOutSine"), (1.2, [0, 0.6, 0], "easeInOutSine"), (2.4, [0, 0, 0], "easeInOutSine")],
         "rotation": [(0.0, [0, -6, -2], "easeInOutSine"), (1.2, [0, 6, 2], "easeInOutSine"), (2.4, [0, -6, -2], "easeInOutSine")],
         "scale": [(0.0, [1, 1, 1], "easeInOutSine"), (1.2, [1.03, 1.03, 1.03], "easeInOutSine"), (2.4, [1, 1, 1], "easeInOutSine")]}}}}
-    return {"model": model, "anims": anims, "item_model": item_display(hand=(0, 0, 0), gui=(0, 0, 0), gui_offset=(0, -0.5, 0),
-            gui_scale=0.9, particle="minecraft:item/paper"), "icon": None, "preview_extra": None,
+    # Slot: escala 0,8 (13 px de altura) centralizada (y = -8,16 * 0,8). Mão: papel pequeno, pegada no terço de baixo.
+    return {"model": model, "anims": anims, "item_model": item_display(hand=(0, 0, 0), gui=(0, 0, 0), gui_offset=(0, -6.5, 0),
+            gui_scale=0.8, particle="minecraft:item/paper", fp_scale=0.45, fp_offset=(1, -0.5, 1), tp_scale=0.5,
+            tp_offset=(0, -1.5, 0.5), ground_scale=0.4, ground_offset=(0, -1, 0), fixed_offset=(0, -7, 0), fixed_scale=0.85),
+            "icon": None, "preview_extra": None,
             "title": "Talismã da Fortuna (fortune_talisman) - GeoItem"}
 
 
