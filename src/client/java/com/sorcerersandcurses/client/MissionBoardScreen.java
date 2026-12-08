@@ -23,6 +23,10 @@ public final class MissionBoardScreen extends SorcererTabs {
 	private static final int GAP = 8;
 	private static final int CARD_W = (W - PAD * 2 - GAP * 2) / MissionBoard.OFFERS; // 141
 	private static final int CARD_H = 184;
+	private static final float REWARD_SCALE = 0.82f;
+	private static final int REWARD_COL_W = (CARD_W - 16) / 2;
+	/** XP, TP, ienes, Fama. */
+	private static final int[] REWARD_COLORS = {0xFF9FE3FF, 0xFFB8F5A0, 0xFFFFD65A, 0xFFE0B0FF};
 	private static final int DONE_COLOR = 0xFF7BD88F;
 	private static final int ACTIVE_COLOR = 0xFFFFC85A;
 	private static final int MUTED_COLOR = 0xFF7E768A;
@@ -44,7 +48,9 @@ public final class MissionBoardScreen extends SorcererTabs {
 	private final int[] recLevels = new int[MissionBoard.OFFERS];
 	private final int[] gradeWidths = new int[MissionBoard.OFFERS];
 	private final Component[] typeLabels = new Component[MissionBoard.OFFERS];
-	private final Component[] rewardLabels = new Component[MissionBoard.OFFERS];
+	/** Recompensas em grade 2×2 por card (XP | TP / ¥ | Fama), com a escala já ajustada à coluna. */
+	private final Component[] rewardParts = new Component[MissionBoard.OFFERS * ClientBoardState.REWARD_PARTS];
+	private final float[] rewardScales = new float[MissionBoard.OFFERS * ClientBoardState.REWARD_PARTS];
 	private final Component[] statusLabels = new Component[MissionBoard.OFFERS];
 	private final int[] statusColors = new int[MissionBoard.OFFERS];
 	private final boolean[] belowGrade = new boolean[MissionBoard.OFFERS];
@@ -72,7 +78,10 @@ public final class MissionBoardScreen extends SorcererTabs {
 			modLines[i] = new ArrayList<>();
 			gradeLabels[i] = Component.empty();
 			typeLabels[i] = Component.empty();
-			rewardLabels[i] = Component.empty();
+			for (int k = 0; k < ClientBoardState.REWARD_PARTS; k++) {
+				rewardParts[i * ClientBoardState.REWARD_PARTS + k] = Component.empty();
+				rewardScales[i * ClientBoardState.REWARD_PARTS + k] = REWARD_SCALE;
+			}
 			statusLabels[i] = Component.empty();
 		}
 	}
@@ -181,7 +190,12 @@ public final class MissionBoardScreen extends SorcererTabs {
 			recLabels[i] = RecLevelLabel.text(recLevels[i]);
 			gradeWidths[i] = font.width(gradeLabels[i]);
 			typeLabels[i] = ClientBoardState.typeName(i);
-			rewardLabels[i] = ClientBoardState.rewardText(i);
+			int base = i * ClientBoardState.REWARD_PARTS;
+			ClientBoardState.rewardParts(i, rewardParts, base);
+			for (int k = 0; k < ClientBoardState.REWARD_PARTS; k++) {
+				int w = font.width(rewardParts[base + k]);
+				rewardScales[base + k] = w <= 0 ? REWARD_SCALE : Math.min(REWARD_SCALE, (REWARD_COL_W - 2) / (float) w);
+			}
 			belowGrade[i] = ClientBoardState.grade[i] < ClientSorcererState.grade;
 
 			objLines[i].addAll(font.split(ClientBoardState.objectiveText(i), CARD_W - 16));
@@ -295,7 +309,7 @@ public final class MissionBoardScreen extends SorcererTabs {
 			}
 
 			if (ClientBoardState.active == i) {
-				int barY = cy + CARD_H - 72;
+				int barY = cy + CARD_H - 81;
 				int barW = CARD_W - 16;
 				int target = Math.max(1, MissionBoard.stageCount(ClientBoardState.type[i],
 						ClientBoardState.grade[i], ClientBoardState.arg[i], ClientBoardState.stage));
@@ -306,10 +320,16 @@ public final class MissionBoardScreen extends SorcererTabs {
 				}
 			}
 
-			int rewardY = cy + CARD_H - 63;
-			Ui.scaledText(g, font, rewardLabels[i], tx, rewardY, 0.82f, 0xFF9FE3FF, false);
+			// Grade 2×2: cada recompensa na sua célula, sempre dentro do card (escala reduzida se não couber).
+			int rewardY = cy + CARD_H - 72;
+			int base = i * ClientBoardState.REWARD_PARTS;
+			for (int k = 0; k < ClientBoardState.REWARD_PARTS; k++) {
+				float rx = tx + (k & 1) * REWARD_COL_W;
+				float ry = rewardY + (k >> 1) * 9;
+				Ui.scaledText(g, font, rewardParts[base + k], rx, ry, rewardScales[base + k], REWARD_COLORS[k], false);
+			}
 			if (belowGrade[i]) {
-				Ui.scaledText(g, font, belowLabel, tx, rewardY + 9, 0.78f, 0xFFD4A75A, false);
+				Ui.scaledText(g, font, belowLabel, tx, rewardY + 18, 0.78f, 0xFFD4A75A, false);
 			}
 		}
 

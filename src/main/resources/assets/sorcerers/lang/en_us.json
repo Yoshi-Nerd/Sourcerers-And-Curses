@@ -2596,5 +2596,9 @@
   "advancement.sorcerers.max_fame.title": "Legendary",
   "advancement.sorcerers.max_fame.desc": "Reach the highest Fame rank.",
   "advancement.sorcerers.honored_story.title": "The Honored One",
-  "advancement.sorcerers.honored_story.desc": "Finish the story on The Honored One difficulty."
+  "advancement.sorcerers.honored_story.desc": "Finish the story on The Honored One difficulty.",
+  "screen.sorcerers.board.reward_part_xp": "+%s XP",
+  "screen.sorcerers.board.reward_part_tp": "+%s TP",
+  "screen.sorcerers.board.reward_part_yen": "¥%s",
+  "screen.sorcerers.board.reward_part_fame": "+%s Fame"
 }

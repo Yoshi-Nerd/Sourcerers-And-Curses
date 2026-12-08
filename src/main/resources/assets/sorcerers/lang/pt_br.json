@@ -2596,5 +2596,9 @@
   "advancement.sorcerers.max_fame.title": "Lendário",
   "advancement.sorcerers.max_fame.desc": "Alcance o ranque máximo de Fama.",
   "advancement.sorcerers.honored_story.title": "O Mais Honrado",
-  "advancement.sorcerers.honored_story.desc": "Conclua a história na dificuldade O Mais Honrado."
+  "advancement.sorcerers.honored_story.desc": "Conclua a história na dificuldade O Mais Honrado.",
+  "screen.sorcerers.board.reward_part_xp": "+%s XP",
+  "screen.sorcerers.board.reward_part_tp": "+%s TP",
+  "screen.sorcerers.board.reward_part_yen": "¥%s",
+  "screen.sorcerers.board.reward_part_fame": "+%s Fama"
 }

@@ -107,11 +107,17 @@ public final class ClientBoardState {
 		};
 	}
 
-	public static Component rewardText(int slot) {
+	/** Recompensas do card em 4 partes (XP, TP, ienes, Fama), para a grade 2×2 do Quadro. */
+	public static final int REWARD_PARTS = 4;
+
+	public static void rewardParts(int slot, Component[] out, int offset) {
 		int xp = MissionBoard.rewardXp(grade[slot], type[slot], ClientSorcererState.grade);
 		int tp = MissionBoard.rewardTp(grade[slot], type[slot], ClientSorcererState.grade, ClientSorcererState.fame);
 		int yen = MissionBoard.rewardYen(grade[slot], type[slot], ClientSorcererState.grade);
 		int fame = MissionBoard.rewardFame(grade[slot], type[slot], ClientSorcererState.grade);
-		return Component.translatable("screen.sorcerers.board.reward_yen", xp, tp, yen, fame);
+		out[offset] = Component.translatable("screen.sorcerers.board.reward_part_xp", xp);
+		out[offset + 1] = Component.translatable("screen.sorcerers.board.reward_part_tp", tp);
+		out[offset + 2] = Component.translatable("screen.sorcerers.board.reward_part_yen", yen);
+		out[offset + 3] = Component.translatable("screen.sorcerers.board.reward_part_fame", fame);
 	}
 }
